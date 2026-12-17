@@ -6,7 +6,7 @@ All notable changes to the Cinevia server, converter and protocol. Format:
 
 ## [Unreleased]
 
-## [1.0] – first public release (December 2026)
+## [1.0.0] – 2026-12-17, first public release
 
 The first public state of Cinevia. Development happened in a private repository before; this release
 starts a fresh history.
@@ -25,6 +25,8 @@ starts a fresh history.
   motion smoothing on macOS.
 - **MCP** at `/mcp`: every function of the web interface, plus `diagnose` and `bericht_erstellen` for
   help with operation and bug reports.
+- **Getting started over MCP**: tool `zustand`, prompts `cinevia_einfuehrung` and `cinevia_fehlersuche`, help
+  resources `cinevia://hilfe/{thema}`; `server.json` for the official MCP Registry.
 - **Protocol** `1.0.0` release candidate with OpenAPI 3.1, message codes, rights matrix and the
   conformance test `protokoll-pruefen` (stages A–C).
 - **Installation** for Raspberry Pi OS, Debian and Ubuntu (arm64, amd64): `install.sh`, `.deb`,
@@ -35,5 +37,5 @@ starts a fresh history.
 - Tested on our own hardware (Raspberry Pi with RAID, Apple TV 4K, Mac); other setups are new ground.
   Reports are very welcome.
 
-[Unreleased]: https://github.com/cinevia-app/cinevia/compare/v1.0...HEAD
-[1.0]: https://github.com/cinevia-app/cinevia/releases/tag/v1.0
+[Unreleased]: https://github.com/cinevia-app/cinevia/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/cinevia-app/cinevia/releases/tag/v1.0.0
