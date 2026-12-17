@@ -104,9 +104,11 @@ struct GeraeteTests {
             // S28: Strom mit dem Geraete-Token -> verbunden, geraet.verbunden beim Beobachter
             // Unter Last (voller Lauf, CI) verband sich der Beobachter spaeter als das Geraet und verpasste
             // geraet.verbunden; deshalb auf seinen Kopf warten und ihm genug Laufzeit geben
-            let beob = try Strom(u, token: fernToken, sekunden: 90)
+            // Stroeme leben so lange wie der Test darf (Suite 8 min): auf GitHub-Runnern dauerte er 227 s, mit 90 s war
+            // `beob` vor dem Warten auf geraet.getrennt schon zu (curl --max-time)
+            let beob = try Strom(u, token: fernToken, sekunden: 480)
             #expect(await beob.warte { beob.verbunden })
-            let geraetStrom = try Strom(u, token: tvToken, sekunden: 90)
+            let geraetStrom = try Strom(u, token: tvToken, sekunden: 480)
             #expect(await beob.warte { beob.ereignisse.contains { $0.typ == "geraet.verbunden" && $0.daten["geraet_id"] as? String == tv.id } })
             #expect(try lies(Geraet.self, try await H.curl(u, "/api/v1/geraete/\(tv.id)")).verbunden)
 
@@ -166,7 +168,7 @@ struct GeraeteTests {
             // kam der Kopf spaet, curl war schon beendet. Jetzt wie beim Beobachter: lange Laufzeit, erst auf den
             // Kopf warten, dann auf den Zustand. Das Ende nach dem Entkoppeln (unten) beweist so der Server, nicht
             // die Laufzeit von curl.
-            let wieder = try Strom(u, token: tvToken, sekunden: 90)
+            let wieder = try Strom(u, token: tvToken, sekunden: 480)
             #expect(await wieder.warte({ wieder.verbunden }, sekunden: 30))
             #expect(await wieder.warte({ (try? lies(Geraet.self, try await H.curl(u, "/api/v1/geraete/\(tv.id)")).verbunden) == true }, sekunden: 30))
             #expect(try await H.curl(u, "/api/v1/geraete/\(tv.id)", ["-X", "DELETE"] + mit(fernToken), anmelden: false).status == 403)
