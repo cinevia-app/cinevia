@@ -13,7 +13,13 @@ name: Release
 on:
   push:
     tags: ["v*"]
+  # Von Hand fuer einen schon gesetzten Tag (Version ohne v), etwa wenn der Lauf am Tag scheiterte und nur der
+  # Workflow/Bau-Kontext korrigiert wurde: baut vom gewaehlten Zweig und haengt alles an das Release v<version>.
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Version ohne v, z. B. 1.0.0 (Release v1.0.0)"
+        required: true
 
 permissions:
   contents: write     # Release-Entwurf und Assets
@@ -87,9 +93,9 @@ jobs:
         with:
           images: ${{ env.IMAGE }}
           tags: |
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
+            type=semver,pattern={{version}},value=${{ inputs.version }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ inputs.version }}
+            type=raw,value=latest
           labels: |
             org.opencontainers.image.title=Cinevia server
             org.opencontainers.image.licenses=Apache-2.0
@@ -120,6 +126,7 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           draft: true
+          tag_name: ${{ inputs.version && format('v{0}', inputs.version) || github.ref_name }}
           body_path: notes.md
           files: |
             dist/*.tar.gz
