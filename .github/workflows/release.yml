@@ -90,7 +90,7 @@ jobs:
             org.opencontainers.image.title=Cinevia server
             org.opencontainers.image.licenses=Apache-2.0
             io.modelcontextprotocol.server.name=io.github.cinevia-app/cinevia
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with:
           context: .
           file: Dockerfile.dist
