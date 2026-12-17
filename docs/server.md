@@ -152,6 +152,7 @@ Kopplung und Tokens (Sitzung 13): Versuchsgrenze je Quelladresse (10 Fehlversuch
 | `/pairing` | GET, HEAD | `verwalten` | Wartende Kopplungen mit Code, neueste zuerst; damit zeigt der Web-Client den Code an, den sonst nur das Log nennt (Server-Sitzung 31) |
 | `/pairing/{id}` | GET | keins | nach Beschreibung |
 | `/pairing/{id}/bestaetigen` | POST | keins | nach Beschreibung |
+| `/pairing/{id}/freigeben` | POST | `verwalten` | Wartende Kopplung am Server freigeben (Web-Oberflaeche, `sudo cinevia-server kopplung bestaetigen <code>`); das Geraet holt den Code dann per `GET /pairing/{id}` (Server-Sitzung 86) |
 | `/tokens` | GET, POST | `verwalten` | nach Beschreibung |
 | `/tokens/{id}` | DELETE | eigenes Token, fremde mit `verwalten` | nach Beschreibung |
 | `/titel` | GET, HEAD | `lesen` | nach Beschreibung (`suche`, `status`, `art`, `serie`, `umwandlung`, `limit`, `nach`); `serie` als TMDB-ID oder `id` aus `/serien`; `poster` nach dem Abgleich, Folgen ohne eigenes erben das der Serie; `umwandlung` je Eintrag mit DVD-Fassung (`moeglich`, `wartet`, `laeuft`, `fertig`), als Filter mehrfach; `weiter=` statt `nach=` gibt `400` (`cursor_heisst_nach`) |
