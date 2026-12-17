@@ -123,7 +123,7 @@ jobs:
         run: |
           awk '/^## \[/{n++} n==2{print} n>2{exit}' CHANGELOG.md > notes.md
           [ -s notes.md ] || echo "See CHANGELOG.md" > notes.md
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           draft: true
           tag_name: ${{ inputs.version && format('v{0}', inputs.version) || github.ref_name }}
