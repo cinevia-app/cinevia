@@ -20,15 +20,17 @@ jobs:
     name: Linux (build + tests)
     runs-on: ubuntu-24.04
     container: swift:6.4.2-noble
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - name: System packages
         run: apt-get update -q && apt-get install -yq --no-install-recommends libsqlite3-dev ffmpeg curl
       - name: Build
         run: swift build --build-tests
+      # Viele Server-Tests haben Zeitfenster (Abholfrist, Ereignisse); die ganze Suite auf einmal ueberlastet
+      # den kleinen Runner, deshalb begrenzt
       - name: Test server and converter
-        run: swift test --parallel
+        run: swift test --parallel --num-workers 2
       - name: Test packages (core, protocol, MCP, conformance)
         run: |
           set -e
@@ -39,7 +41,7 @@ jobs:
   macos:
     name: macOS (build + tests + web client)
     runs-on: xcode-27   # macOS 27 mit Xcode 27 (Swift 6.4 wie im Linux-Container); macos-26 hat nur Xcode 26
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: maxim-lobanov/setup-xcode@v1
@@ -49,7 +51,7 @@ jobs:
       - name: Build
         run: swift build --build-tests
       - name: Test server and converter
-        run: swift test --parallel
+        run: swift test --parallel --num-workers 2
       - name: Test packages
         run: |
           set -e
