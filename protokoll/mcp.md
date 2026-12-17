@@ -157,7 +157,7 @@ Tokens, Profile mit PIN und Altersfreigabe bleiben beim Menschen am Geraet; Wege
 
 <!-- paritaet:anfang (erzeugt: ruby scripts/protokoll-abgleich.rb --schreiben; Quelle x-mcp/x-mcp-ausnahme in openapi.yaml) -->
 98 Operationen: 44 mit Werkzeug, 6 nur mit Ressource, 48 begruendete Ausnahmen, 0 Luecken.
-37 Werkzeuge (35 im Server), 8 Ressourcen und Vorlagen.
+38 Werkzeuge (36 im Server), 8 Ressourcen und Vorlagen.
 
 | Operation | Recht | MCP-Gegenstueck oder Ausnahme |
 |---|---|---|

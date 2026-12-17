@@ -212,6 +212,10 @@ public enum TSDemux {
         return r
     }
 
+    /// Laenge als 16 Bit big-endian (eigene Funktion: aeltere Swift-Compiler leiten aus
+    /// `[UInt8(..), UInt8(..)] + x` sonst `[Any]` ab, etwa Xcode 26 auf den GitHub-Runnern).
+    static func laenge16(_ n: Int) -> [UInt8] { [UInt8(n >> 8 & 0xFF), UInt8(n & 0xFF)] }
+
     /// AVCDecoderConfigurationRecord (ISO/IEC 14496-15, 5.3.3.1), Laengen mit 4 Byte.
     public static func avcC(sps: [UInt8], pps: [UInt8]) -> [UInt8]? { avcC(sps: [sps], pps: [pps]) }
 
@@ -219,9 +223,9 @@ public enum TSDemux {
     public static func avcC(sps alle: [[UInt8]], pps: [[UInt8]]) -> [UInt8]? {
         guard let sps = alle.first, sps.count >= 4, !pps.isEmpty, alle.count < 32, pps.count < 256 else { return nil }
         var r: [UInt8] = [1, sps[1], sps[2], sps[3], 0xFF, 0xE0 | UInt8(alle.count)]
-        for x in alle { r += [UInt8(x.count >> 8), UInt8(x.count & 0xFF)] + x }
+        for x in alle { r += Self.laenge16(x.count); r += x }
         r.append(UInt8(pps.count))
-        for x in pps { r += [UInt8(x.count >> 8), UInt8(x.count & 0xFF)] + x }
+        for x in pps { r += Self.laenge16(x.count); r += x }
         if [100, 110, 122, 144].contains(sps[1]), let v = Strom.h264(Array(sps.dropFirst())) {
             let t = UInt8((v.bittiefe ?? 8) - 8)
             r += [0xFC | 1, 0xF8 | t, 0xF8 | t, 0]     // 4:2:0, Bittiefe Luma und Chroma, keine SPS-Erweiterung
@@ -244,7 +248,7 @@ public enum TSDemux {
         r += [UInt8((maxSub + 1) << 3) | verschachtelt << 2 | 3, 3]
         for (typ, liste) in [(UInt8(32), vps), (33, alle), (34, pps)] {
             r += [0x80 | typ, UInt8(liste.count >> 8), UInt8(liste.count & 0xFF)]
-            for n in liste { r += [UInt8(n.count >> 8), UInt8(n.count & 0xFF)] + n }
+            for n in liste { r += Self.laenge16(n.count); r += n }
         }
         return r
     }
