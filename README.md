@@ -1,23 +1,32 @@
+<div align="center">
+
+<a href="https://cinevia-app.github.io"><img src="docs/bilder/logo.png" width="112" height="112" alt="Cinevia logo"></a>
+
 # Cinevia
 
-**Your films belong to you.** Cinevia is an open media server for the Raspberry Pi and Linux that
-catalogues your films, Blu-ray and DVD backups and plays them, unchanged and in full quality, on Apple TV,
-iPhone, iPad and Mac. It speaks MCP, so an AI assistant can help you install, run and improve it, if you
-want one to.
+**Your films belong to you.**<br>
+Open media server for Raspberry Pi and Linux: your films, Blu-ray and DVD backups in full quality
+on Apple&nbsp;TV, iPhone, iPad and Mac. No account, no transcoding. Speaks MCP.
 
-<!-- BILD: Hero-Bild 1280×640, Apple-TV-Oberfläche mit erfundenen Titeln (keine Studio-Poster) -->
-![Cinevia on Apple TV (placeholder)](docs/bilder/hero.svg)
+[![Licence: Apache-2.0](https://img.shields.io/github/license/cinevia-app/cinevia?color=7d3cc8)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/cinevia-app/cinevia?sort=semver&color=7d3cc8)](https://github.com/cinevia-app/cinevia/releases)
+[![CI](https://github.com/cinevia-app/cinevia/actions/workflows/ci.yml/badge.svg)](https://github.com/cinevia-app/cinevia/actions/workflows/ci.yml)
+[![Platforms: Raspberry Pi, Linux arm64/amd64, Docker](https://img.shields.io/badge/platforms-Raspberry%20Pi%20%C2%B7%20Linux%20%C2%B7%20Docker-555)](docs/installation.en.md)
+[![MCP server](https://img.shields.io/badge/MCP-server-7d3cc8)](docs/mcp-einstieg.en.md)
 
 [Website](https://cinevia-app.github.io) ·
-[Installation](#install) ·
+[Quick start](#quick-start) ·
 [Apple apps](https://github.com/cinevia-app/cinevia-apple) ·
-[MCP](docs/mcp-einstieg.en.md) ·
-[Setup assistant](https://github.com/cinevia-app/cinevia-setup) ·
+[MCP](#help-from-your-assistant-mcp) ·
+[Docs](#documentation) ·
 [Support](https://juergenkoller.software/en/cinevia/support/) ·
-[Contributing](CONTRIBUTING.md) ·
 [Deutsch](#deutsch)
 
-## Why
+<img src="docs/bilder/geraete.jpg" width="880" alt="Cinevia on Apple TV, Mac, iPad and iPhone (demo mode, invented titles)">
+
+</div>
+
+## What is Cinevia
 
 - **Own, don't rent.** No account, no subscription, no region lock, no telemetry. Films stay on your disks.
 - **Full quality.** The server never transcodes: a 4K UHD disc plays with its full bit rate and lossless
@@ -42,13 +51,18 @@ want one to.
 Architecture in one line: **dumb server, smart client.** The server knows *what* is there and delivers
 bytes; the client decides *how* to play it.
 
-<!-- BILD: Schema Regal → Pi/NAS → Apple TV, iPhone, Mac -->
-![How Cinevia fits together (placeholder)](docs/bilder/aufbau.svg)
+```mermaid
+flowchart LR
+  disks["Your films<br/>MKV · MP4 · ISO · Blu-ray/DVD folders"] --> server["cinevia-server<br/>Raspberry Pi · Linux · Docker"]
+  server -- "HTTPS · bytes as they are" --> apps["Cinevia apps<br/>Apple TV · iPhone · iPad · Mac"]
+  server -- "/web/" --> web["Web client"]
+  server -- "MCP" --> ai["Your assistant<br/>(optional)"]
+```
 
-## Install
+## Quick start
 
 Raspberry Pi OS, Debian or Ubuntu on arm64 or amd64. Details, Docker and building from source:
-[docs/installation.md](docs/installation.md).
+[docs/installation.en.md](docs/installation.en.md) (deutsch: [docs/installation.md](docs/installation.md)).
 
 ```bash
 # download the installer and the checksums of the latest release, verify, run
@@ -119,6 +133,19 @@ devices, and buying it funds the work. To list your client here, open an issue w
 - Writing a client: [`docs/fremd-client.md`](docs/fremd-client.md); conformance:
   [`protokoll/konformitaet.md`](protokoll/konformitaet.md).
 
+## Documentation
+
+| Topic | Where |
+|---|---|
+| Installation (script, `.deb`, Docker, from source) | [docs/installation.en.md](docs/installation.en.md) · [deutsch](docs/installation.md) |
+| Running the server: folders, updates, backup, logs | [docs/betrieb.md](docs/betrieb.md) |
+| Assistants and MCP | [docs/mcp-einstieg.en.md](docs/mcp-einstieg.en.md) · [deutsch](docs/mcp-einstieg.md) · [AGENTS.md](AGENTS.md) |
+| Protocol: REST, events, MCP tools, rights | [protokoll/openapi.yaml](protokoll/openapi.yaml) · [protokoll/mcp.md](protokoll/mcp.md) |
+| Writing your own client, conformance test | [docs/fremd-client.md](docs/fremd-client.md) · [protokoll/konformitaet.md](protokoll/konformitaet.md) |
+| Converter (audio, DVD, previews) | [docs/umwandler.md](docs/umwandler.md) |
+| Changes per version | [CHANGELOG.md](CHANGELOG.md) · [Releases](https://github.com/cinevia-app/cinevia/releases) |
+| Help for people | [Support page](https://juergenkoller.software/en/cinevia/support/) · [Discussions](https://github.com/cinevia-app/cinevia/discussions) |
+
 ## Security
 
 TLS by default with a pinned key, tokens with rights per device, pairing with a six-digit code shown only
@@ -156,7 +183,7 @@ katalogisiert deine Filme, Blu-ray- und DVD-Sicherungen und spielt sie unveränd
 Apple TV, iPhone, iPad und Mac ab. Kein Konto, kein Abo, keine Telemetrie; der Server wandelt nie um, ein
 Pi reicht.
 
-- **Installieren:** siehe [Install](#install) oben oder [docs/installation.md](docs/installation.md)
+- **Installieren:** siehe [Quick start](#quick-start) oben oder [docs/installation.md](docs/installation.md)
   (Deutsch und Englisch). Oder sag deiner KI: *„Installiere Cinevia auf meinem Raspberry Pi.“*
 - **Hilfe:** [Support-Seite](https://juergenkoller.software/cinevia/support/) mit [Server einrichten](https://juergenkoller.software/cinevia/support/#server) und
   [Gerät koppeln](https://juergenkoller.software/cinevia/support/#koppeln). Den Code zum Koppeln zeigt der Server: `https://<rechner>:8443/web/#/kopplung`
