@@ -23,7 +23,7 @@ struct RegistryTests {
         let remote = try #require(d["remotes"]?.liste?.first)
         #expect(remote["type"]?.text == "streamable-http" && remote["url"]?.text?.hasSuffix(MCPAnbindung.pfad) == true)
         let paket = try #require(d["packages"]?.liste?.first)
-        #expect(paket["registryType"]?.text == "oci" && paket["version"]?.text == Version.nummer)
+        #expect(paket["registryType"]?.text == "oci" && paket["version"] == nil, "OCI: Version nur im Image-Tag (Registry lehnt das Feld ab)")
         #expect(paket["identifier"]?.text == "ghcr.io/cinevia-app/cinevia-server:\(Version.nummer)")
 
         let meta = try #require(d["_meta"]?["io.modelcontextprotocol.registry/publisher-provided"])

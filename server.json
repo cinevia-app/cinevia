@@ -42,7 +42,6 @@
     {
       "registryType": "oci",
       "identifier": "ghcr.io/cinevia-app/cinevia-server:1.0.0",
-      "version": "1.0.0",
       "runtimeHint": "docker",
       "transport": {
         "type": "streamable-http",

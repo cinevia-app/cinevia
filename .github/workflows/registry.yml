@@ -1,0 +1,30 @@
+# Eintrag in der offiziellen MCP Registry (server.json) per GitHub-OIDC: nur so darf unter
+# io.github.cinevia-app/* veroeffentlicht werden (der interaktive Login kennt keine Org-Rollen).
+# Voraussetzung: das Image aus server.json ist oeffentlich und traegt das Label
+# io.modelcontextprotocol.server.name. Von Hand starten, nachdem der Release (release.yml) durch ist.
+name: MCP Registry
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  PUBLISHER_URL: https://github.com/modelcontextprotocol/registry/releases/download/v1.8.34/mcp-publisher_linux_amd64.tar.gz
+  PUBLISHER_SHA256: 30151c42b54148b753b35822aad96b3c408455adbd253a88a41acf94b00a8692
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: mcp-publisher
+        run: |
+          curl -fsSLo publisher.tar.gz "$PUBLISHER_URL"
+          echo "$PUBLISHER_SHA256  publisher.tar.gz" | sha256sum -c -
+          tar -xzf publisher.tar.gz mcp-publisher
+      - run: ./mcp-publisher validate
+      - run: ./mcp-publisher login github-oidc
+      - run: ./mcp-publisher publish
