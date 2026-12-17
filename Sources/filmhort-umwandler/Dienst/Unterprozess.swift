@@ -170,6 +170,11 @@ final class Unterprozess: @unchecked Sendable {
             case .verwerfen: posix_spawn_file_actions_addopen(&fa, 1, "/dev/null", O_WRONLY, 0)
             }
             posix_spawn_file_actions_adddup2(&fa, fehler[1], 2)
+            #if !canImport(Darwin)
+            // Dritte Sicherung (glibc): alles ab 3 im Kind schliessen, atomar. Deckt Deskriptoren, die ein anderer
+            // Thread zwischen der Liste oben und posix_spawn ohne CLOEXEC oeffnet (GitHub-CI: Leser erbte fd 62).
+            if let ab = Self.schliessenAb { _ = ab(&fa, 3) }
+            #endif
 
             var flags = Int32(POSIX_SPAWN_SETPGROUP) | Int32(POSIX_SPAWN_SETSIGMASK) | Int32(POSIX_SPAWN_SETSIGDEF)
             #if canImport(Darwin)
@@ -272,6 +277,16 @@ final class Unterprozess: @unchecked Sendable {
     /// oeffnet). Die Seiten, die ein Kind bekommen soll, gehen per dup2 auf 0 bis 2 und bleiben dort offen. Liste aus
     /// `/proc/self/fd` mit opendir/readdir (nicht Foundation: das liest /proc unter Linux falsch, Server-Sitzung 83);
     /// geht das nicht, alle Nummern bis zur Grenze. Unter macOS erledigt das `POSIX_SPAWN_CLOEXEC_DEFAULT`.
+    #if !canImport(Darwin)
+    typealias SchliessenAbFunktion = @convention(c) (UnsafeMutablePointer<posix_spawn_file_actions_t>?, Int32) -> Int32
+    /// `posix_spawn_file_actions_addclosefrom_np` (glibc ab 2.34), zur Laufzeit gesucht: musl (statische Release-Binaries)
+    /// hat es nicht, dort bleibt es bei `fremdeDeskriptorenSchliessenBeimStart`.
+    static let schliessenAb: SchliessenAbFunktion? = {
+        guard let f = dlsym(nil, "posix_spawn_file_actions_addclosefrom_np") else { return nil }
+        return unsafeBitCast(f, to: SchliessenAbFunktion.self)
+    }()
+    #endif
+
     static func fremdeDeskriptorenSchliessenBeimStart() {
         #if os(Linux)
         func markiere(_ fd: Int32) {
