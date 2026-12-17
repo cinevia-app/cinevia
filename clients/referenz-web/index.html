@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Cinevia – Referenz-Client</title>
+  <link rel="stylesheet" href="stil.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <!-- Bedienung ohne Maus (Server-Sitzung 43): Sprung zum Inhalt; zwei Live-Regionen, ueber die app.js vorliest
+       (kern/tastatur.js: gleiche Texte und fortlaufende Staende gedrosselt), statt sichtbare Zeilen selbst als
+       Live-Region zu fuehren (die sind oft verborgen, wenn ihr Text kommt, oder zaehlen jede Sekunde) -->
+  <a class="sprung" href="#hauptinhalt" data-t="seite.sprung">Zum Inhalt</a>
+  <div id="vorlesen" class="nur-vorlesen" role="status" aria-live="polite" aria-atomic="true"></div>
+  <div id="vorlesen-dringend" class="nur-vorlesen" role="alert" aria-live="assertive" aria-atomic="true"></div>
+  <header class="kopf">
+    <h1>Cinevia <span class="dezent" data-t="kopf.untertitel">Referenz-Client</span></h1>
+    <div id="verbindungsstand" class="stand"></div>
+    <label id="profilwahl" class="profilwahl" hidden><span data-t="kopf.profil">Profil</span>
+      <select id="profil"></select>
+    </label>
+    <label class="sprachwahl"><span data-t="kopf.sprache">Sprache</span>
+      <select id="sprache"></select>
+    </label>
+    <button id="entkoppeln" type="button" class="leise" hidden data-t="kopf.entkoppeln">Entkoppeln</button>
+    <nav id="navigation" class="navigation" aria-label="Bereiche" data-t-aria-label="nav.bereiche" hidden>
+      <a href="#/" data-t="nav.titel">Titel</a>
+      <a href="#/auftraege" data-t="nav.auftraege">Aufträge</a>
+      <a href="#/standbilder" data-t="nav.standbilder">Standbilder</a>
+      <a href="#/einstellungen" data-t="nav.einstellungen">Einstellungen</a>
+      <a href="#/quellen" data-t="nav.quellen">Quellen</a>
+      <a href="#/server" data-t="nav.server">Server</a>
+      <a href="#/einrichtung" data-t="nav.einrichtung">Einrichtung</a>
+      <a href="#/kopplung" data-t="nav.kopplung">Koppeln</a>
+    </nav>
+  </header>
+
+  <main id="hauptinhalt" tabindex="-1">
+    <p id="neustart-hinweis" class="meldung warnung neustart" hidden></p>
+    <p id="meldung" class="meldung" hidden></p>
+    <!-- Wartende Kopplung (Server-Sitzung 86): auf jeder Seite ausser #/kopplung und #/einrichtung, nur mit verwalten -->
+    <section id="kopplung-hinweis" class="kopplung-hinweis" hidden aria-labelledby="kopplung-hinweis-kopf">
+      <h2 id="kopplung-hinweis-kopf" data-t="kopplung.hinweis_kopf">Ein Gerät möchte sich koppeln</h2>
+      <ul id="kopplung-hinweis-liste" class="kopplungen-gross"></ul>
+    </section>
+
+    <!-- 1. Server waehlen -->
+    <section id="ansicht-verbinden" class="ansicht" hidden>
+      <h2 tabindex="-1" data-t="nav.server">Server</h2>
+      <form id="form-verbinden" class="zeile">
+        <label for="adresse" data-t="verbinden.adresse">Adresse</label>
+        <input id="adresse" name="adresse" type="text" inputmode="url" autocomplete="url"
+               placeholder="leer = dieser Server, sonst z. B. 192.168.178.148:48443" data-t-placeholder="verbinden.adresse_platzhalter">
+        <button type="submit" data-t="verbinden.los">Verbinden</button>
+      </form>
+      <dl id="server-auskunft" class="auskunft" hidden></dl>
+    </section>
+
+    <!-- 2. Koppeln -->
+    <section id="ansicht-koppeln" class="ansicht" hidden>
+      <h2 tabindex="-1" data-t="koppeln.kopf">Koppeln</h2>
+      <p class="dezent" data-t="koppeln.hilfe">Damit dieses Gerät den Server nutzen darf, einmal koppeln: Namen lassen oder ändern, „Kopplung
+        anfragen“, dann den Code eingeben, den der Server im Browser seiner Einrichtung zeigt.</p>
+      <form id="form-anfragen" class="zeile">
+        <label for="geraetename" data-t="koppeln.geraetename">Gerätename</label>
+        <input id="geraetename" type="text" maxlength="64">
+        <button type="submit" data-t="koppeln.anfragen">Kopplung anfragen</button>
+      </form>
+      <div id="kopplung-code" hidden>
+        <p data-t="koppeln.code_hilfe">Der Server zeigt jetzt einen sechsstelligen Code: im Browser, mit dem er eingerichtet wurde (Seite
+          „Einrichtung“, Schritt 4), oder auf einem schon gekoppelten Gerät unter „Einrichtung“. Den Code hier
+          eingeben und „Bestätigen“. Er gilt einige Minuten; danach die Kopplung neu anfragen.</p>
+        <form id="form-bestaetigen" class="zeile">
+          <label for="code" data-t="koppeln.code">Code</label>
+          <input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7">
+          <button type="submit" data-t="koppeln.bestaetigen">Bestätigen</button>
+        </form>
+        <details id="kopplung-schluessel" class="dezent" hidden>
+          <summary data-t="koppeln.schluessel">Schlüssel des Servers (zum Vergleichen, für Fachleute)</summary>
+          <p id="kopplung-fingerabdruck"></p>
+        </details>
+      </div>
+      <details class="handtoken">
+        <summary data-t="koppeln.handtoken">Token von Hand eintragen</summary>
+        <p class="dezent" data-t="koppeln.handtoken_hilfe">Für Tokens, die am Server mit <code>token anlegen</code> erzeugt wurden.</p>
+        <form id="form-token" class="zeile">
+          <label for="token" data-t="koppeln.token">Token</label>
+          <input id="token" type="password" autocomplete="off" placeholder="mh1_…">
+          <button type="submit" data-t="koppeln.uebernehmen">Übernehmen</button>
+        </form>
+      </details>
+    </section>
+
+    <!-- Wartende Kopplungen anderer Geraete (Server-Sitzung 86): Ziel des Knopfs "Server-Seite oeffnen" der App
+         (/web/#/kopplung). Ohne Zugang die Wege hinein: Kommandozeile, Einmal-Link, Einrichtung -->
+    <section id="ansicht-kopplung" class="ansicht" hidden>
+      <h2 tabindex="-1" data-t="kopplung.kopf">Gerät koppeln</h2>
+      <p class="dezent" data-t="kopplung.hilfe">Ein Gerät, das sich koppeln möchte, erscheint hier mit Namen und Code. Den Code am Gerät eingeben oder hier „Freigeben“ wählen. Zeigt das Gerät eine Kennung, muss sie mit der hier gleich sein.</p>
+      <ul id="kopplung-liste" class="kopplungen-gross" aria-live="polite"></ul>
+      <div id="kopplung-ohne-zugang" hidden>
+        <p data-t="kopplung.ohne_zugang">Dieser Browser ist noch nicht angemeldet und darf die Codes nicht sehen. So kommst du an den Code:</p>
+        <ol class="wege">
+          <li data-t="kopplung.weg_terminal">Am Server-Rechner im Terminal: {code:sudo cinevia-server kopplung} zeigt den Code sofort.</li>
+          <li data-t="kopplung.weg_link">Oder am Server-Rechner {code:sudo cinevia-server web-link} eingeben und den Link hier im Browser öffnen. Dann zeigt diese Seite den Code.</li>
+          <li data-t="kopplung.weg_geraet">Oder auf einem Gerät, das den Server verwaltet (etwa der Browser, mit dem er eingerichtet wurde), diese Seite öffnen.</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- Einrichtung eines frischen Servers (einrichtung: offen), danach unter #/einrichtung -->
+    <section id="ansicht-einrichtung" class="ansicht" hidden>
+      <h2 tabindex="-1" data-t="nav.einrichtung">Einrichtung</h2>
+      <p class="dezent" data-t="einrichtung.hilfe">In vier Schritten ist der Server bereit: Zugang anlegen, Ordner mit Filmen wählen, Umwandeln
+        prüfen, Geräte koppeln.</p>
+      <div id="einrichtung-zugang">
+        <h3 data-t="einrichtung.zugang_kopf">1. Dein Zugang</h3>
+        <p class="dezent" data-t="einrichtung.zugang_hilfe">Dieser Browser bekommt alle Rechte, auch zum Verwalten. Das geht nur aus dem eigenen Netz
+          und nur einmal; weitere Geräte koppeln sich danach mit einem Code.</p>
+        <form id="form-einrichten" class="zeile">
+          <label for="einrichtung-name" data-t="einrichtung.name">Name</label>
+          <input id="einrichtung-name" type="text" maxlength="64" value="Browser">
+          <button type="submit" data-t="einrichtung.zugang_los">Zugang anlegen</button>
+        </form>
+      </div>
+      <div id="einrichtung-weiter" hidden>
+        <h3 id="einrichtung-ordner" tabindex="-1" data-t="einrichtung.ordner_kopf">2. Ordner mit Filmen</h3>
+        <p class="dezent" data-t="einrichtung.ordner_hilfe">Gefunden auf den angeschlossenen Platten. Angekreuzte Ordner liest der Server ein; ein Ordner
+          in einem angekreuzten ist schon dabei. Fehlt eine Platte: anstecken, ein paar Sekunden warten, dann
+          „Neu suchen“.</p>
+        <ul id="einrichtung-laufwerke" class="einrichtung-laufwerke"></ul>
+        <p class="zeile"><button id="einrichtung-suchen" type="button" data-t="einrichtung.suchen">Neu suchen</button>
+          <button id="einrichtung-uebernehmen" type="button" data-t="einrichtung.uebernehmen">Übernehmen</button></p>
+        <!-- Liste 63 Punkt 3, Auftrag 59: linksNachAussen bleibt an; der Hinweis sagt, wann man es abschaltet -->
+        <p class="dezent" data-t="einrichtung.links_hilfe">Verknüpfungen (Links) in diesen Ordnern folgt der Server, auch auf eine andere Platte, nie aber ins
+          Datenverzeichnis oder in Systemordner, und nur, wenn der Link dir oder dem Server gehört. Schreiben alle unter einem
+          Benutzer in die Ordner (etwa Samba mit „force user“), schaltet <code>"linksNachAussen": false</code> in
+          konfiguration.json das ab.</p>
+        <div id="einrichtung-quellen" class="ergebnis" hidden></div>
+        <p id="einrichtung-einlesen" class="ergebnis" hidden></p>
+        <h3 data-t="einrichtung.umwandeln_kopf">3. Umwandeln</h3>
+        <p class="dezent" data-t="einrichtung.umwandeln_hilfe">Was ein Fernseher nicht direkt abspielen kann, wandelt der Umwandler um. Die Vorgaben passen
+          für den Anfang; ändern unter <a href="#/einstellungen">Einstellungen</a>.</p>
+        <dl id="einrichtung-umwandler" class="auskunft"></dl>
+        <div id="einrichtung-sicherung" hidden>
+          <h4 data-t="einrichtung.sicherung_kopf">Tägliche Sicherung</h4>
+          <p class="dezent" data-t="einrichtung.sicherung_hilfe">Zugänge, Kopplungen, Fortschritt und Einstellungen sichert der Server jeden Tag in einen Ordner, am besten auf einer Platte statt auf der Karte des Pi. Es bleiben 7 Stände; mehr unter <a href="#/einstellungen">Einstellungen</a>.</p>
+          <p class="zeile">
+            <label for="einrichtung-sicherung-ordner" data-t="einrichtung.sicherung_ordner">Ordner</label>
+            <select id="einrichtung-sicherung-ordner"></select>
+            <label for="einrichtung-sicherung-zeit" data-t="einrichtung.sicherung_zeit">täglich um</label>
+            <input id="einrichtung-sicherung-zeit" type="text" value="03:30" size="5" pattern="[0-9]{2}:[0-9]{2}">
+            <button id="einrichtung-sicherung-an" type="button" data-t="einrichtung.sicherung_an">Sicherung einschalten</button>
+          </p>
+          <p id="einrichtung-sicherung-hinweis" class="dezent" hidden></p>
+        </div>
+        <h3 data-t="einrichtung.koppeln_kopf">4. Geräte koppeln</h3>
+        <p class="dezent" data-t="einrichtung.koppeln_hilfe">In der App auf dem Fernseher oder Telefon diesen Server wählen. Der Code, den das Gerät
+          verlangt, erscheint hier. Ein weiterer Rechner oder ein Telefon ohne App öffnet im Browser diese Adresse und
+          fragt dort die Kopplung an:</p>
+        <p><code id="einrichtung-adresse"></code></p>
+        <ul id="einrichtung-kopplungen" class="kopplungen" aria-label="Geräte, die sich koppeln möchten" data-t-aria-label="einrichtung.kopplungen"></ul>
+        <p class="zeile"><button id="einrichtung-fertig" type="button" data-t="einrichtung.fertig">Fertig, zu den Filmen</button></p>
+      </div>
+    </section>
+
+    <!-- 3. Titelliste -->
+    <section id="ansicht-liste" class="ansicht" hidden>
+      <h2 tabindex="-1"><span data-t="liste.kopf">Titel</span> <a href="#/pruefen" class="leise klein" data-t="liste.pruefen">Prüfen</a></h2>
+      <div class="zeile">
+        <label for="suche" data-t="liste.suche">Suche</label>
+        <input id="suche" type="search" placeholder="Titel, Jahr, Besetzung, Regie" data-t-placeholder="liste.suche_platzhalter" autocomplete="off">
+      </div>
+      <div class="zeile">
+        <label for="genre" data-t="liste.genre">Genre</label>
+        <select id="genre"><option value="" data-t="liste.alle">alle</option></select>
+        <label for="sortierung" data-t="liste.reihenfolge">Reihenfolge</label>
+        <select id="sortierung">
+          <option value="" data-t="liste.sort_katalog">Katalog</option>
+          <option value="name" data-t="einrichtung.name">Name</option>
+          <option value="-jahr" data-t="liste.sort_jahr">Jahr, neueste zuerst</option>
+          <option value="-hinzugefuegt" data-t="liste.sort_hinzugefuegt">zuletzt hinzugefügt</option>
+          <option value="laufzeit" data-t="liste.sort_laufzeit">Laufzeit, kürzeste zuerst</option>
+        </select>
+        <label><input id="nur-gemerkt" type="checkbox"> <span data-t="liste.nur_gemerkt">nur Merkliste</span></label>
+      </div>
+      <p id="liste-stand" class="dezent" role="status"></p>
+      <ul id="titelliste" class="titelliste" aria-label="Titel" data-t-aria-label="liste.titel"></ul>
+      <button id="mehr" type="button" hidden data-t="liste.mehr">Weitere laden</button>
+    </section>
+
+    <!-- 3b. Pruefen: moeglicherweise gleiche Filme (Recht pflegen) -->
+    <section id="ansicht-pruefen" class="ansicht" hidden>
+      <p><a href="#/" class="leise" data-t="pruefen.zurueck">← Zur Liste</a></p>
+      <h2 tabindex="-1" data-t="pruefen.gleiche_kopf">Möglicherweise derselbe Film</h2>
+      <p class="dezent" data-t="pruefen.gleiche_hilfe">Gleiche TMDB- oder Wikidata-ID, aber anderer Dateiname. „Zusammenlegen“ macht
+        einen Titel mit allen Fassungen daraus (der erste bleibt), „Verschiedene Filme“ hält sie
+        dauerhaft getrennt. Beides braucht das Recht <code>pflegen</code>.</p>
+      <p id="pruefen-stand" class="dezent" role="status"></p>
+      <ul id="gleiche-filme" class="gruppen"></ul>
+      <h2 data-t="pruefen.zuordnung_kopf">Zuordnung prüfen</h2>
+      <p class="dezent" data-t="pruefen.zuordnung_hilfe">Titel, deren Zuordnung offen oder nur vorgeschlagen ist, mit den besten Kandidaten aus dem
+        Abgleich: Bild, Jahr und Punkte, darunter die Gründe. Die Bilder holt der Server.</p>
+      <p id="zuordnungen-stand" class="dezent" role="status"></p>
+      <ul id="zuordnungen" class="gruppen"></ul>
+    </section>
+
+    <!-- 5. Verwaltung: Auftraege (lesen; Einreihen, Wiederholen, Abbrechen mit pflegen) -->
+    <section id="ansicht-auftraege" class="ansicht" hidden>
+      <h2 tabindex="-1"><span data-t="auftraege.kopf">Aufträge</span> <button id="auftraege-neu-laden" type="button" class="leise klein" data-t="auftraege.neu_laden">Neu laden</button></h2>
+      <dl id="uebersicht" class="auskunft"></dl>
+      <h3 data-t="auftraege.einreihen_kopf">DVDs einreihen</h3>
+      <p class="dezent" data-t="auftraege.einreihen_hilfe">Legt <code>video_umwandeln</code> für DVD-Titel an, die sich umwandeln lassen. Erst die
+        Vorschau zählt, „Einreihen“ legt an (Recht <code>pflegen</code>).</p>
+      <form id="form-einreihen" class="zeile">
+        <label for="einreihen-grenze" data-t="auftraege.hoechstens">Höchstens</label>
+        <input id="einreihen-grenze" type="number" min="1" max="500" value="100">
+        <label><input id="einreihen-vorschaubilder" type="checkbox"> <span data-t="auftraege.mit_vorschaubildern">mit Vorschaubildern</span></label>
+        <button id="einreihen-vorschau" type="submit" data-t="auftraege.vorschau">Vorschau</button>
+        <button id="einreihen-los" type="button" disabled data-t="auftraege.einreihen">Einreihen</button>
+      </form>
+      <div id="einreihung" class="ergebnis" hidden></div>
+      <h3 data-t="auftraege.liste_kopf">Liste</h3>
+      <div class="zeile">
+        <label for="auftraege-art" data-t="auftraege.art">Art</label>
+        <select id="auftraege-art">
+          <option value="" data-t="liste.alle">alle</option>
+          <option value="video_umwandeln" data-t="auftraege.art_dvd">video_umwandeln (DVD)</option>
+          <option value="untertitel_erkennen">untertitel_erkennen</option>
+          <option value="ton_umwandeln">ton_umwandeln</option>
+          <option value="glaetten">glaetten</option>
+          <option value="vorschaubild">vorschaubild</option>
+          <option value="hintergrundbild">hintergrundbild</option>
+          <option value="scan">scan</option>
+        </select>
+        <label for="auftraege-status" data-t="auftraege.status">Status</label>
+        <select id="auftraege-status">
+          <option value="" data-t="liste.alle">alle</option>
+          <option value="wartet" data-t="status.wartet">wartet</option>
+          <option value="laeuft" data-t="status.laeuft">läuft</option>
+          <option value="fertig" data-t="status.fertig">fertig</option>
+          <option value="fehler" data-t="status.fehler">Fehler</option>
+          <option value="abgebrochen" data-t="status.abgebrochen">abgebrochen</option>
+        </select>
+      </div>
+      <ul id="auftraege" class="auftraege"></ul>
+      <button id="auftraege-mehr" type="button" hidden data-t="liste.mehr">Weitere laden</button>
+    </section>
+
+    <!-- 6. Einstellungen (Recht verwalten) -->
+    <section id="ansicht-standbilder" class="ansicht" hidden>
+      <h2 tabindex="-1"><span data-t="standbilder.kopf">Standbilder</span> <button id="standbilder-neu-laden" type="button" class="leise klein" data-t="auftraege.neu_laden">Neu laden</button></h2>
+      <p class="dezent" data-t="standbilder.hilfe">Hintergründe, die der Umwandler aus den eigenen Dateien gezogen hat. Sie erscheinen erst nach der Freigabe (Recht {code:verwalten}); ein Standbild kann jede Szene des Films zeigen. Verwerfen zieht ein neues Bild an einer anderen Stelle.</p>
+      <p id="standbilder-stand" class="dezent" aria-live="polite"></p>
+      <ul id="standbilder" class="standbilder"></ul>
+    </section>
+
+    <section id="ansicht-einstellungen" class="ansicht" hidden>
+      <h2 tabindex="-1" data-t="nav.einstellungen">Einstellungen</h2>
+      <p class="dezent" data-t="einstellungen.hilfe">Gelten ab der nächsten Vergabe und über einen Neustart hinaus; laufende Aufträge rechnen zu
+        Ende. Leer heißt aus bzw. ohne Grenze. Braucht das Recht <code>verwalten</code>.</p>
+      <form id="form-einstellungen" class="formular">
+        <label for="e-umwandlung_nachtfenster" data-t="einstellungen.nachtfenster">Nachtfenster</label>
+        <input id="e-umwandlung_nachtfenster" name="umwandlung_nachtfenster" type="text" placeholder="23:00-06:30" pattern="[0-9]{2}:[0-9]{2}-[0-9]{2}:[0-9]{2}">
+        <span class="dezent herkunft" data-feld="umwandlung_nachtfenster"></span>
+        <label for="e-umwandlung_reihenfolge" data-t="liste.reihenfolge">Reihenfolge</label>
+        <select id="e-umwandlung_reihenfolge" name="umwandlung_reihenfolge">
+          <option value="weiterschauen" data-t="einstellungen.weiterschauen">zuerst, was gerade geschaut wird</option>
+          <option value="angelegt" data-t="einstellungen.angelegt">wie angelegt</option>
+        </select>
+        <span class="dezent herkunft" data-feld="umwandlung_reihenfolge"></span>
+        <label for="e-umwandlung_gleichzeitig" data-t="einstellungen.gleichzeitig">Gleichzeitig</label>
+        <input id="e-umwandlung_gleichzeitig" name="umwandlung_gleichzeitig" type="number" min="1" max="16">
+        <span class="dezent herkunft" data-feld="umwandlung_gleichzeitig"></span>
+        <label for="e-umwandlung_je_tag" data-t="einstellungen.je_tag">Je Tag</label>
+        <input id="e-umwandlung_je_tag" name="umwandlung_je_tag" type="number" min="1" max="1000">
+        <span class="dezent herkunft" data-feld="umwandlung_je_tag"></span>
+        <label for="e-sicherung_taeglich" data-t="einstellungen.sicherung_taeglich">Sicherung täglich</label>
+        <input id="e-sicherung_taeglich" name="sicherung_taeglich" type="text" placeholder="03:30" pattern="[0-9]{2}:[0-9]{2}">
+        <span class="dezent herkunft" data-feld="sicherung_taeglich"></span>
+        <label for="e-untertitel_automatisch" data-t="einstellungen.untertitel_automatisch">Untertitel nachts erkennen</label>
+        <select id="e-untertitel_automatisch" name="untertitel_automatisch">
+          <option value="an" data-t="einstellungen.an">an</option>
+          <option value="aus" data-t="einstellungen.aus">aus</option>
+        </select>
+        <span class="dezent herkunft" data-feld="untertitel_automatisch"></span>
+        <label for="e-untertitel_je_tag" data-t="einstellungen.untertitel_je_tag">Untertitel je Nacht</label>
+        <input id="e-untertitel_je_tag" name="untertitel_je_tag" type="number" min="1" max="1000">
+        <span class="dezent herkunft" data-feld="untertitel_je_tag"></span>
+        <label for="e-sicherung_ordner" data-t="einstellungen.sicherung_ordner">Sicherungsordner</label>
+        <input id="e-sicherung_ordner" name="sicherung_ordner" type="text" list="e-sicherung_orte" spellcheck="false">
+        <datalist id="e-sicherung_orte"></datalist>
+        <span class="dezent herkunft" data-feld="sicherung_ordner"></span>
+        <label for="e-sicherung_behalten" data-t="einstellungen.sicherung_behalten">Stände behalten</label>
+        <input id="e-sicherung_behalten" name="sicherung_behalten" type="number" min="3" max="90">
+        <span class="dezent herkunft" data-feld="sicherung_behalten"></span>
+        <label for="e-begleitton_automatisch" data-t="einstellungen.begleitton_automatisch">Begleitton automatisch</label>
+        <select id="e-begleitton_automatisch" name="begleitton_automatisch">
+          <option value="aus" data-t="einstellungen.aus">aus</option>
+          <option value="an" data-t="einstellungen.an">an</option>
+        </select>
+        <span class="dezent herkunft" data-feld="begleitton_automatisch"></span>
+        <div class="knoepfe">
+          <button type="submit" data-t="einstellungen.speichern">Speichern</button>
+          <button id="einstellungen-zuruecksetzen" type="button" class="leise" data-t="einstellungen.zuruecksetzen">Über die API gesetzte Werte verwerfen</button>
+        </div>
+      </form>
+      <p id="sicherung-letzte" class="dezent"></p>
+      <!-- TMDB (Server-Sitzung 65): eigener Schluessel des Kunden, nur schreibbar; Nennung nach den TMDB-Bedingungen -->
+      <div id="tmdb" hidden>
+        <h3 data-t="tmdb.kopf">Filmdaten von TMDB (freiwillig)</h3>
+        <p class="dezent" data-t="tmdb.hilfe">Mit einem eigenen, kostenlosen Schlüssel von TMDB holt der Server Poster und eine zweite Laufzeit von TMDB. Es gelten die Nutzungsbedingungen von TMDB. Ohne Schlüssel bleibt alles wie bisher.</p>
+        <p class="dezent"><a href="https://www.themoviedb.org/api-terms-of-use" target="_blank" rel="noopener noreferrer" data-t="tmdb.bedingungen">Nutzungsbedingungen von TMDB</a> ·
+          <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener noreferrer" data-t="tmdb.schluessel_holen">Schlüssel bei TMDB anlegen</a></p>
+        <p class="dezent" lang="en">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+        <form id="form-tmdb" class="formular">
+          <label for="e-tmdb_schluessel" data-t="tmdb.schluessel">TMDB-Schlüssel</label>
+          <input id="e-tmdb_schluessel" name="tmdb_schluessel" type="password" autocomplete="off" spellcheck="false">
+          <span id="tmdb-stand" class="dezent herkunft-tmdb" aria-live="polite"></span>
+          <div class="knoepfe">
+            <button type="submit" data-t="tmdb.speichern">Schlüssel speichern</button>
+            <button id="tmdb-ausschalten" type="button" class="leise" data-t="tmdb.ausschalten">TMDB ausschalten</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- 7. Quellen (lesen; Aufraeumen und Einlesen mit pflegen, Dateien mit verwalten) -->
+    <section id="ansicht-quellen" class="ansicht" hidden>
+      <h2 tabindex="-1" data-t="nav.quellen">Quellen</h2>
+      <ul id="quellen" class="quellen"></ul>
+      <div id="quelle" hidden>
+        <h3 id="quelle-name" tabindex="-1"></h3>
+        <p id="quelle-stand" class="dezent"></p>
+        <div id="quelle-links-teil" hidden>
+          <h4 data-t="quellen.links_kopf">Links</h4>
+          <p class="dezent" data-t="quellen.links_hilfe">Symbolische Links in dieser Quelle. Der Server folgt ihnen auf Ordner und Dateien, auch auf eine zweite Platte; warum einer nicht verfolgt wird, steht daneben.</p>
+          <ul id="quelle-links" class="verwaist"></ul>
+        </div>
+        <h4 data-t="quellen.verwaist_kopf">Verwaiste Sidecars</h4>
+        <p class="dezent" data-t="quellen.verwaist_hilfe">Die Datei fehlt, ihre Sidecar liegt noch da. Aufräumen verschiebt die Sidecars nach
+          <code>.verwaist/</code> (gelöscht wird nichts) und nimmt ihre Titel aus dem Katalog; Titel mit
+          Fortschritt oder auf der Merkliste bleiben. Erst die Vorschau, dann bestätigen (Recht <code>pflegen</code>).</p>
+        <ul id="verwaist" class="verwaist"></ul>
+        <p class="zeile"><button id="aufraeumen-vorschau" type="button" data-t="auftraege.vorschau">Vorschau</button>
+          <button id="aufraeumen-los" type="button" disabled data-t="quellen.aufraeumen">Aufräumen</button></p>
+        <div id="aufraeumen-ergebnis" class="ergebnis" hidden></div>
+        <h4 data-t="quellen.befunde_kopf">Befunde</h4>
+        <p class="dezent" data-t="quellen.befunde_hilfe">Je verwaiste Sidecar: liegt eine Datei gleichen Namens oder gleicher Größe anderswo in den
+          Quellen, und was zu tun wäre (zurückverschieben, Prüfsumme vergleichen, behalten, aufräumen). Nur Auskunft,
+          es ändert sich nichts (Recht <code>verwalten</code>).</p>
+        <p class="zeile"><button id="befunde-laden" type="button" data-t="quellen.befunde_zeigen">Befunde zeigen</button>
+          <span id="befunde-stand" class="dezent" role="status"></span></p>
+        <ul id="befunde" class="verwaist"></ul>
+        <h4 data-t="quellen.einlesen_kopf">Einlesen</h4>
+        <p class="dezent" data-t="quellen.einlesen_hilfe">Liest die Quelle jetzt ein, statt auf den Zeitplan oder die Ruhe nach einer Änderung zu
+          warten; mit Ordner nur diesen Unterordner (Recht <code>pflegen</code>).</p>
+        <p class="zeile"><label for="scannen-pfad" data-t="quellen.ordner">Ordner</label>
+          <input id="scannen-pfad" type="text" placeholder="leer: ganze Quelle" data-t-placeholder="quellen.ordner_platzhalter">
+          <label><input id="scannen-pruefsummen" type="checkbox"> <span data-t="quellen.mit_pruefsummen">mit Prüfsummen</span></label>
+          <button id="scannen-los" type="button" data-t="quellen.jetzt_einlesen">Jetzt einlesen</button></p>
+        <p id="scannen-stand" class="dezent" aria-live="off" hidden></p>
+        <h4 data-t="quellen.dateien_kopf">Dateien</h4>
+        <p class="dezent" data-t="quellen.dateien_hilfe">So liegen die Dateien auf dem Datenträger, mit Titeln und Sidecar (Recht <code>verwalten</code>).</p>
+        <p class="zeile"><label for="inhalt-filter" data-t="quellen.zeigen">Zeigen</label>
+          <select id="inhalt-filter">
+            <option value="" data-t="liste.alle">alle</option>
+            <option value="sidecar=fehlt" data-t="quellen.filter_ohne_sidecar">ohne Sidecar</option>
+            <option value="sidecar=verwaist" data-t="quellen.filter_verwaist">verwaiste Sidecars</option>
+            <option value="medienart=video" data-t="quellen.filter_video">Video</option>
+            <option value="medienart=abbild" data-t="quellen.filter_abbild">Abbilder</option>
+          </select>
+          <button id="inhalt-laden" type="button" data-t="quellen.anzeigen">Anzeigen</button></p>
+        <ul id="inhalt" class="verwaist"></ul>
+        <p class="zeile"><button id="inhalt-mehr" type="button" hidden data-t="quellen.mehr">Mehr</button></p>
+      </div>
+    </section>
+
+    <!-- 8. Server (ohne Recht) -->
+    <section id="ansicht-server" class="ansicht" hidden>
+      <h2 tabindex="-1"><span data-t="server.kopf">Server</span> <button id="server-neu-laden" type="button" class="leise klein" data-t="auftraege.neu_laden">Neu laden</button></h2>
+      <ul id="fortschritt-zeile" class="fortschritt" aria-label="Fortschritt: Einlesen, Technik, Sicherung, Prüfung" data-t-aria-label="server.fortschritt" hidden></ul>
+      <p id="server-last" class="meldung warnung" hidden></p>
+      <dl id="server-stand" class="auskunft"></dl>
+      <div id="aktualisierung" hidden>
+        <h3 data-t="server.aktualisierung_kopf">Aktualisierung</h3>
+        <dl id="aktualisierung-stand" class="auskunft"></dl>
+        <p class="zeile">
+          <button id="aktualisierung-pruefen" type="button" class="leise" data-t="server.jetzt_nachsehen">Jetzt nachsehen</button>
+          <button id="aktualisierung-einspielen" type="button" hidden data-t="server.einspielen">Einspielen</button>
+          <button id="aktualisierung-trotz-stream" type="button" class="leise" hidden data-t="server.trotz_stream">Trotz Stream einspielen</button>
+          <button id="kanal-zertifikat-ansehen" type="button" class="leise" hidden data-t="server.kanal_zertifikat">Zertifikat des Kanals</button>
+          <button id="kanal-vertrauen-entfernen" type="button" class="leise" hidden data-t="server.vertrauen_entfernen">Bestätigten Fingerabdruck entfernen</button>
+        </p>
+        <div id="kanal-zertifikat" hidden>
+          <h4 tabindex="-1" data-t="server.kanal_zertifikat">Zertifikat des Kanals</h4>
+          <dl id="kanal-zertifikat-stand" class="auskunft"></dl>
+          <p id="kanal-zertifikat-hinweis" hidden data-t="server.kanal_hinweis">Der Kanal zeigt ein eigenes Zertifikat. Den Fingerabdruck mit dem vergleichen,
+            den der Betreiber des Kanals nennt (Befehl in docs/betrieb.md, Selbstaktualisierung). Nur bei Gleichheit bestätigen;
+            das Vertrauen gilt dann nur für diese Kanaladresse, nie für Clients oder andere Rechner.</p>
+          <p class="zeile"><button id="kanal-vertrauen-bestaetigen" type="button" hidden data-t="server.fingerabdruck_bestaetigen">Fingerabdruck bestätigen</button></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Titel und Wiedergabe -->
+    <section id="ansicht-titel" class="ansicht" hidden>
+      <p><button id="zurueck" type="button" class="leise" data-t="pruefen.zurueck">← Zur Liste</button></p>
+      <div id="hintergrund" class="hintergrund" hidden><img id="hintergrund-bild" alt=""></div>
+      <h2 tabindex="-1" id="titel-name"></h2>
+      <p id="titel-zeile" class="dezent"></p>
+      <!-- Poster mit Bildnachweis; Vorschaubild und Kandidatenbild eingepasst statt hochkant beschnitten -->
+      <figure id="poster" class="poster" hidden>
+        <img id="poster-bild" alt="">
+        <figcaption id="poster-nachweis" class="dezent klein"></figcaption>
+      </figure>
+      <dl id="metadaten" class="metadaten" hidden></dl>
+
+      <div id="player-bereich" hidden>
+        <div class="video-rahmen">
+          <video id="video" controls playsinline preload="metadata" aria-label="Film" data-t-aria-label="titel.film"></video>
+          <!-- Bilduntertitel vom Server (PGS, VobSub) als eigene Ebene ueber dem Video -->
+          <div id="bildtitel" class="bildtitel" aria-hidden="true"></div>
+        </div>
+        <div class="steuerzeile">
+          <label><span data-t="titel.ton">Ton</span> <select id="tonspur"></select></label>
+          <label><span data-t="titel.untertitel">Untertitel</span> <select id="untertitel"></select></label>
+          <span id="bildtitel-stand" class="dezent" role="status"></span>
+          <span id="fortschritt-stand" class="dezent"></span>
+          <span id="versatz-stand" class="dezent"></span>
+        </div>
+        <div id="kapitel-bereich">
+          <h3 data-t="titel.kapitel">Kapitel</h3>
+          <ol id="kapitel" class="kapitel" aria-label="Kapitel" data-t-aria-label="titel.kapitel"></ol>
+          <p id="kapitel-hinweis" class="dezent" hidden></p>
+        </div>
+      </div>
+
+      <p><button id="abspielen" type="button" data-t="titel.abspielen">Abspielen</button>
+        <button id="merken" type="button" aria-pressed="false" hidden><span aria-hidden="true">☆ </span><span data-t="titel.merken">Merken</span></button>
+        <span id="fortsetzen-hinweis" class="dezent"></span></p>
+      <div id="angebot" class="angebot" hidden></div>
+
+      <h3 data-t="titel.fassungen">Fassungen</h3>
+      <div id="fassungen"></div>
+      <div id="erkennen-bereich" hidden>
+        <h3 id="erkennen-kopf" data-t="erkennen.kopf">Bilduntertitel als Text erkennen</h3>
+        <p class="dezent" data-t="erkennen.hilfe">Legt <code>untertitel_erkennen</code> an: ein Umwandler mit tesseract liest die Bildspur (PGS, VobSub),
+          das Ergebnis wird eine Textspur ab 10001 („erkannt“), die auch Apple-Geräte im HLS zeigen. Die Bildspur bleibt.
+          Recht <code>pflegen</code>; nur für Dateien, nicht für Abbilder.</p>
+        <form id="form-erkennen" class="zeile" aria-labelledby="erkennen-kopf">
+          <label for="erkennen-spur" data-t="erkennen.spur">Spur</label>
+          <select id="erkennen-spur"></select>
+          <label for="erkennen-sprache" data-t="kopf.sprache">Sprache</label>
+          <input id="erkennen-sprache" size="7" placeholder="wie die Spur" data-t-placeholder="erkennen.sprache_platzhalter" autocomplete="off" aria-describedby="erkennen-sprache-hilfe">
+          <span id="erkennen-sprache-hilfe" class="dezent" data-t="erkennen.sprache_hilfe">leer = Sprache der Spur; sonst z. B. ger, eng, de</span>
+          <button id="erkennen-los" type="submit" data-t="erkennen.los">Erkennen</button>
+        </form>
+        <p id="erkennen-stand" class="dezent" role="status"></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="fuss dezent" data-t="fuss">
+    Referenz-Client für das offene Mediathek-Protokoll (<code>/api/v1</code>). Reines HTML, CSS und
+    JavaScript, ohne Build und ohne Fremdpakete.
+  </footer>
+</body>
+</html>

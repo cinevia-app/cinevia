@@ -1,0 +1,100 @@
+{
+ "name": "h264-1080i2997-pulldown",
+ "datei": "h264-1080i2997-pulldown.mkv",
+ "container": "mkv",
+ "dauer": 10.01,
+ "video": {
+  "codec": "h264",
+  "breite": 1920,
+  "hoehe": 1080,
+  "bildrate": "30000/1001",
+  "bildrate_wert": 29.97,
+  "bilder": 300,
+  "abtastung": "zeilensprung",
+  "hdr": "sdr",
+  "farbraum": "bt709",
+  "uebertragung": "bt709",
+  "bittiefe": 8,
+  "zaehler": {
+   "hoehe": 80,
+   "feld": 24,
+   "bit_x": 8,
+   "bit_y": 8,
+   "marke": [
+    "weiss",
+    "schwarz"
+   ],
+   "bits": 24,
+   "reihenfolge": "hoechstes_zuerst",
+   "blitz": [
+    656,
+    8,
+    24,
+    24
+   ],
+   "weiss": 235,
+   "schwarz": 16,
+   "zaehlt": "filmbilder",
+   "zeitcode_rate": 24
+  },
+  "halbbild_zuerst": "oben",
+  "pulldown": "3:2",
+  "film_bildrate": "24000/1001",
+  "film_bilder": 240,
+  "pulldown_muster": "23"
+ },
+ "audio": [
+  {
+   "spur": 1,
+   "codec": "ac3",
+   "sprache_datei": "ger",
+   "sprache": "ger",
+   "kanaele": 2,
+   "abtastrate": 48000,
+   "frequenzen": [
+    440,
+    450
+   ]
+  },
+  {
+   "spur": 2,
+   "codec": "ac3",
+   "sprache_datei": "eng",
+   "sprache": "eng",
+   "kanaele": 2,
+   "abtastrate": 48000,
+   "frequenzen": [
+    660,
+    670
+   ]
+  }
+ ],
+ "untertitel": [],
+ "kapitel": [
+  {
+   "nummer": 1,
+   "start": 0.0,
+   "titel": "Kapitel 1"
+  },
+  {
+   "nummer": 2,
+   "start": 2.5,
+   "titel": "Kapitel 2"
+  },
+  {
+   "nummer": 3,
+   "start": 5.0,
+   "titel": "Kapitel 3"
+  },
+  {
+   "nummer": 4,
+   "start": 7.5,
+   "titel": "Kapitel 4"
+  }
+ ],
+ "klick": {
+  "frequenz": 3000,
+  "dauer": 0.01,
+  "zeiten": "jede volle Sekunde"
+ }
+}

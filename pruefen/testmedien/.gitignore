@@ -1,0 +1,4 @@
+# Erzeugt von pruefen/testmedien.sh; eingecheckt sind nur die Sollwerte.
+*
+!.gitignore
+!*.soll.json

@@ -1,0 +1,11 @@
+# Gilt fuer docker build . (BuildKit liest <Dockerfile>.dockerignore).
+**/.build
+**/.swiftpm
+**/*.log
+.git
+dist
+pruefen
+protokoll
+docs
+clients/referenz-web/test
+clients/referenz-web/werkzeuge

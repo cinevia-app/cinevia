@@ -1,0 +1,7809 @@
+{
+  "quelle_sha256": "f539f692289269c0a8da5e6f6d9f40d5d963777f46548e3343b8ceef44146cdc",
+  "schemas": [
+    "Katalogexport",
+    "Fehler",
+    "MeldungsWerte",
+    "Cursor",
+    "Recht",
+    "Medienart",
+    "Quelleneintrag",
+    "Ich",
+    "Profil",
+    "ProfilAnlage",
+    "ProfilAenderung",
+    "ProfilWahl",
+    "ProfilGeaendert",
+    "AuditEintrag",
+    "AbbildOrdner",
+    "Quelleninhalt",
+    "ServerAuskunft",
+    "SicherungGeprueft",
+    "Aktualisierung",
+    "KanalVertrauen",
+    "KanalZertifikat",
+    "KanalVertrauenSetzen",
+    "AktualisierungZustand",
+    "AktualisierungWeg",
+    "AktualisierungGrund",
+    "Freigabe",
+    "AktualisierungEinspielen",
+    "NeustartAnkuendigung",
+    "Einrichtung",
+    "Last",
+    "Gesundheit",
+    "GesundheitGrund",
+    "EinrichtungAnfrage",
+    "EinrichtungErgebnis",
+    "Laufwerke",
+    "Laufwerk",
+    "QuelleAnlage",
+    "PairingAnfrage",
+    "PairingVorgang",
+    "PairingWartend",
+    "PairingErgebnis",
+    "Token",
+    "Zuordnungsstatus",
+    "TitelArt",
+    "Umwandlungsstand",
+    "TitelKurz",
+    "ListenEintrag",
+    "ListeGeaendert",
+    "SerienBezug",
+    "Titel",
+    "BildNachweis",
+    "Pruefbericht",
+    "Pruefebene",
+    "Pruefergebnis",
+    "PruefungKurz",
+    "Identitaet",
+    "Beleg",
+    "IdentitaetAenderung",
+    "PruefEintrag",
+    "DateiArt",
+    "Datei",
+    "Speicherort",
+    "Technik",
+    "Container",
+    "VideoCodec",
+    "HDR",
+    "AudioCodec",
+    "UntertitelFormat",
+    "AudioSpur",
+    "UntertitelSpur",
+    "UntertitelBilder",
+    "Kapitel",
+    "Quelle",
+    "Quellenlink",
+    "VerwaisteSidecar",
+    "VerwaisteSidecarEintrag",
+    "Standbild",
+    "StandbildListe",
+    "StandbildVerworfen",
+    "Quellenbefunde",
+    "Quellenbefund",
+    "Aufraeumen",
+    "GeraetArt",
+    "Faehigkeiten",
+    "Faehigkeitsregel",
+    "Regelbedingung",
+    "Regelfolge",
+    "Geraet",
+    "Wiedergabezustand",
+    "WiedergabeStart",
+    "Steuerbefehl",
+    "BefehlQuittung",
+    "Fortschritt",
+    "FortschrittMeldung",
+    "Versatz",
+    "VersatzMeldung",
+    "AushandelnAnfrage",
+    "AushandelnAntwort",
+    "Angebot",
+    "Grund",
+    "AuftragArt",
+    "AuftragStatus",
+    "AuftragsStapel",
+    "StapelErgebnis",
+    "Einstellungen",
+    "EinlesenStand",
+    "EinstellungenAenderung",
+    "Auftragsuebersicht",
+    "Einreihen",
+    "Einreihung",
+    "AuftragAnlage",
+    "Auftrag",
+    "Ereignis",
+    "Metadaten",
+    "Genre",
+    "GenreListe",
+    "Suchergebnis",
+    "Serie",
+    "Serienliste",
+    "Pruefliste",
+    "GleicheFilme",
+    "GleicheFilmeEntscheidung",
+    "GleicheFilmeErgebnis",
+    "PairingBestaetigung",
+    "TokenAnlage",
+    "TokenNeu",
+    "ScanAnfrage",
+    "GeraetAenderung",
+    "AuftragAbholung",
+    "Umwandlerstand",
+    "ErgebnisVerweis",
+    "AuftragMeldung",
+    "Sidecar",
+    "SidecarTitel"
+  ],
+  "aufzaehlungen": {
+    "Recht": [
+      "lesen",
+      "abspielen",
+      "steuern",
+      "pflegen",
+      "umwandeln",
+      "verwalten",
+      "messen"
+    ],
+    "Medienart": [
+      "video",
+      "abbild",
+      "ton",
+      "untertitel",
+      "sonstige"
+    ],
+    "Quelleneintrag.sidecar": [
+      "vorhanden",
+      "fehlt",
+      "verwaist"
+    ],
+    "Quelleneintrag.verfuegbar_grund": [
+      "abbild_fehlt",
+      "quelle_nicht_erreichbar",
+      "wird_kopiert"
+    ],
+    "ProfilGeaendert.art": [
+      "angelegt",
+      "geaendert",
+      "entfernt"
+    ],
+    "ServerAuskunft.erweiterungen[]": [
+      "hls_remux",
+      "abbild_inhalt",
+      "untertitel_bilder",
+      "untertitel_webvtt_ocr",
+      "foederation",
+      "umwandler",
+      "mcp",
+      "dlna",
+      "befunde",
+      "aktualisierung",
+      "quellen_laufzeit",
+      "einrichtung",
+      "winkel",
+      "treffer_grund",
+      "gesundheit",
+      "metriken",
+      "pairing_wartend",
+      "neustart_ankuendigung",
+      "hls_abbild",
+      "begleitton",
+      "pairing_freigabe"
+    ],
+    "SicherungGeprueft.ergebnis": [
+      "ok",
+      "fehler"
+    ],
+    "KanalVertrauen.art": [
+      "system",
+      "fingerabdruck",
+      "ca_datei"
+    ],
+    "KanalVertrauen.quelle": [
+      "konfiguration",
+      "web",
+      "vorgabe"
+    ],
+    "AktualisierungZustand": [
+      "keine",
+      "verfuegbar",
+      "laeuft",
+      "fertig",
+      "fehlgeschlagen"
+    ],
+    "AktualisierungWeg": [
+      "automatisch",
+      "selbst",
+      "von_hand"
+    ],
+    "AktualisierungGrund": [
+      "kanal_nicht_erreichbar",
+      "freigabe_ungueltig",
+      "laden_abgebrochen",
+      "pruefsumme_falsch",
+      "signatur_falsch",
+      "einspielen_nicht_moeglich",
+      "einspielen_fehlgeschlagen",
+      "neue_fassung_startet_nicht",
+      "platz_knapp",
+      "stream_laeuft"
+    ],
+    "Einrichtung": [
+      "offen",
+      "fertig"
+    ],
+    "GesundheitGrund": [
+      "platz_knapp",
+      "sicherung_platz_knapp",
+      "neustart_nach_absturz",
+      "umwandler_ohne_werkzeug",
+      "sicherung_nicht_wiederherstellbar"
+    ],
+    "PairingVorgang.status": [
+      "wartet",
+      "gekoppelt",
+      "abgelaufen",
+      "verworfen"
+    ],
+    "Zuordnungsstatus": [
+      "bestaetigt",
+      "vorschlag",
+      "offen"
+    ],
+    "TitelArt": [
+      "film",
+      "folge",
+      "extra"
+    ],
+    "TitelKurz.treffer_grund": [
+      "titel",
+      "titel_anfang",
+      "titel_woerter",
+      "titel_teilwort",
+      "originaltitel",
+      "serie",
+      "besetzung",
+      "regie",
+      "tippfehler",
+      "inhalt",
+      "jahr"
+    ],
+    "TitelKurz.verfuegbar_grund": [
+      "abbild_fehlt",
+      "quelle_nicht_erreichbar",
+      "wird_kopiert"
+    ],
+    "TitelKurz.formate[]": [
+      "uhd",
+      "bluray",
+      "dvd"
+    ],
+    "Pruefbericht.abweichungen[].schwere": [
+      "muss",
+      "soll"
+    ],
+    "Pruefbericht.menues": [
+      "nicht_geprueft"
+    ],
+    "Pruefebene": [
+      "innen",
+      "referenzvergleich",
+      "referenz_disc",
+      "aussen"
+    ],
+    "Pruefergebnis": [
+      "bestanden",
+      "abweichungen",
+      "nicht_geprueft"
+    ],
+    "Identitaet.herkunft": [
+      "bestand",
+      "sidecar",
+      "disc",
+      "tmdb",
+      "wikidata",
+      "nfo",
+      "dateiname",
+      "nutzer"
+    ],
+    "Beleg.feld": [
+      "titel",
+      "jahr",
+      "laufzeit",
+      "regie",
+      "poster",
+      "disc_titel",
+      "disc_id",
+      "folge",
+      "notiz"
+    ],
+    "Beleg.quelle": [
+      "bestand",
+      "sidecar",
+      "disc",
+      "tmdb",
+      "wikidata",
+      "nfo",
+      "dateiname",
+      "nutzer"
+    ],
+    "PruefEintrag.kandidaten[].quelle": [
+      "bestand",
+      "sidecar",
+      "disc",
+      "tmdb",
+      "wikidata",
+      "nfo",
+      "dateiname",
+      "nutzer"
+    ],
+    "DateiArt": [
+      "mkv",
+      "iso",
+      "img",
+      "bdmv_ordner",
+      "video_ts_ordner",
+      "mp4",
+      "m2ts",
+      "mka"
+    ],
+    "Datei.rolle": [
+      "original",
+      "umwandlung",
+      "begleitton"
+    ],
+    "Datei.herkunft": [
+      "original",
+      "umwandler"
+    ],
+    "Container": [
+      "mkv",
+      "m2ts",
+      "mpeg_ps",
+      "iso",
+      "img",
+      "mp4",
+      "hls",
+      "mka"
+    ],
+    "VideoCodec": [
+      "hevc",
+      "h264",
+      "mpeg2",
+      "vc1",
+      "av1"
+    ],
+    "HDR": [
+      "sdr",
+      "hdr10",
+      "hdr10plus",
+      "hlg",
+      "dv5",
+      "dv7",
+      "dv8"
+    ],
+    "AudioCodec": [
+      "ac3",
+      "eac3",
+      "dts",
+      "dtshd",
+      "truehd",
+      "pcm",
+      "aac",
+      "mp2",
+      "flac",
+      "alac",
+      "opus"
+    ],
+    "UntertitelFormat": [
+      "pgs",
+      "vobsub",
+      "webvtt",
+      "srt",
+      "ass",
+      "tx3g"
+    ],
+    "UntertitelSpur.angeboten[]": [
+      "webvtt",
+      "bilder",
+      "roh"
+    ],
+    "Quelle.art": [
+      "lokal",
+      "nfs_mount",
+      "smb_mount",
+      "server_foederation"
+    ],
+    "Quellenlink.art": [
+      "ordner",
+      "datei"
+    ],
+    "Quellenlink.grund": [
+      "ausserhalb",
+      "gesperrt",
+      "fremder_eigentuemer",
+      "schleife",
+      "ziel_fehlt"
+    ],
+    "VerwaisteSidecarEintrag.haengt[]": [
+      "fortschritt",
+      "merkliste"
+    ],
+    "Standbild.freigabe": [
+      "ungeprueft",
+      "freigegeben"
+    ],
+    "Quellenbefund.grund": [
+      "abbild_fehlt",
+      "sidecar_verwaist",
+      "begleitton_verwaist"
+    ],
+    "Quellenbefund.kandidat.passt": [
+      "name_und_groesse",
+      "name",
+      "groesse"
+    ],
+    "Quellenbefund.vorschlag": [
+      "verschieben",
+      "neu_rechnen",
+      "behalten",
+      "sidecar_verwaisen"
+    ],
+    "GeraetArt": [
+      "tv",
+      "telefon",
+      "tablet",
+      "rechner",
+      "web",
+      "skript"
+    ],
+    "Faehigkeiten.bildrate_glaettung": [
+      "live",
+      "vorab",
+      "keine"
+    ],
+    "Geraet.status": [
+      "gekoppelt",
+      "entkoppelt"
+    ],
+    "Wiedergabezustand.status": [
+      "leer",
+      "laedt",
+      "spielt",
+      "pausiert",
+      "beendet",
+      "fehler"
+    ],
+    "Steuerbefehl.befehl": [
+      "pause",
+      "weiter",
+      "stopp",
+      "springen",
+      "relativ",
+      "kapitel",
+      "audio_spur",
+      "untertitel",
+      "lautstaerke"
+    ],
+    "AushandelnAntwort.vorschlag.aktion": [
+      "umwandlung_anfordern",
+      "glaetten_anfordern",
+      "quelle_pruefen"
+    ],
+    "Angebot.art": [
+      "original",
+      "abbild_inhalt",
+      "remux",
+      "umwandlung"
+    ],
+    "Angebot.protokoll": [
+      "range",
+      "hls"
+    ],
+    "Angebot.untertitel[].weg": [
+      "eingebettet",
+      "webvtt",
+      "bilder",
+      "datei"
+    ],
+    "Angebot.eignung": [
+      "voll",
+      "eingeschraenkt"
+    ],
+    "AuftragArt": [
+      "scan",
+      "import",
+      "anreicherung",
+      "umwandlung",
+      "glaetten",
+      "ton_umwandeln",
+      "video_umwandeln",
+      "vorschaubild",
+      "pruefsumme",
+      "untertitel_erkennen",
+      "hintergrundbild"
+    ],
+    "AuftragStatus": [
+      "wartet",
+      "laeuft",
+      "fertig",
+      "fehler",
+      "abgebrochen"
+    ],
+    "Einstellungen.umwandlung_reihenfolge": [
+      "weiterschauen",
+      "angelegt"
+    ],
+    "EinstellungenAenderung.umwandlung_reihenfolge": [
+      "weiterschauen",
+      "angelegt"
+    ],
+    "Auftragsuebersicht.wartet_auf": [
+      "nachtfenster",
+      "gleichzeitig",
+      "tagesgrenze"
+    ],
+    "Auftragsuebersicht.begleitton.angehalten": [
+      "aus",
+      "platz",
+      "wiedergabe"
+    ],
+    "Ereignis.typ": [
+      "scan.begonnen",
+      "scan.fortschritt",
+      "scan.beendet",
+      "titel.neu",
+      "titel.geaendert",
+      "titel.entfernt",
+      "zuordnung.geaendert",
+      "quelle.erreichbar",
+      "quelle.nicht_erreichbar",
+      "geraet.verbunden",
+      "geraet.getrennt",
+      "geraet.befehl",
+      "wiedergabe.zustand",
+      "fortschritt.geaendert",
+      "versatz.geaendert",
+      "liste.geaendert",
+      "profil.geaendert",
+      "auftrag.geaendert",
+      "auftrag.fertig",
+      "strom.luecke",
+      "aktualisierung.geaendert",
+      "server.neustart_angekuendigt",
+      "server.neustart_abgesagt"
+    ],
+    "GleicheFilmeEntscheidung.entscheidung": [
+      "zusammenlegen",
+      "getrennt"
+    ],
+    "GleicheFilmeErgebnis.entscheidung": [
+      "zusammenlegen",
+      "getrennt"
+    ],
+    "Sidecar.datei.herkunft": [
+      "original",
+      "umwandler"
+    ]
+  },
+  "felder": {
+    "Katalogexport": [
+      "auftraege",
+      "erstellt",
+      "format",
+      "getrennt",
+      "profile",
+      "programm",
+      "quelle",
+      "serienabgleich",
+      "titel",
+      "version",
+      "zugang"
+    ],
+    "Fehler": [
+      "aktuell",
+      "auftrag_id",
+      "code",
+      "detail",
+      "detail_code",
+      "detail_werte",
+      "felder",
+      "instance",
+      "status",
+      "title",
+      "type"
+    ],
+    "Fehler.felder[]": [
+      "feld",
+      "meldung",
+      "meldung_code",
+      "meldung_werte"
+    ],
+    "Quelleneintrag": [
+      "datei_ids",
+      "geaendert_am",
+      "groesse",
+      "medienart",
+      "pfad",
+      "sha256",
+      "sidecar",
+      "verfuegbar_grund"
+    ],
+    "Ich": [
+      "geraet_id",
+      "gueltig_bis",
+      "name",
+      "profil_id",
+      "rechte",
+      "token_id"
+    ],
+    "Profil": [
+      "angelegt_am",
+      "farbe",
+      "fsk",
+      "geaendert_am",
+      "id",
+      "name",
+      "ohne_fsk_zeigen",
+      "pin_gesetzt",
+      "standard",
+      "symbol"
+    ],
+    "ProfilAnlage": [
+      "farbe",
+      "fsk",
+      "name",
+      "ohne_fsk_zeigen",
+      "pin",
+      "standard",
+      "symbol"
+    ],
+    "ProfilAenderung": [
+      "farbe",
+      "fsk",
+      "name",
+      "ohne_fsk_zeigen",
+      "pin",
+      "standard",
+      "symbol"
+    ],
+    "ProfilWahl": [
+      "pin",
+      "profil_id"
+    ],
+    "ProfilGeaendert": [
+      "art",
+      "profil",
+      "profil_id"
+    ],
+    "AuditEintrag": [
+      "art",
+      "text",
+      "von",
+      "zeit",
+      "ziel"
+    ],
+    "AbbildOrdner": [
+      "eintraege",
+      "pfad"
+    ],
+    "AbbildOrdner.eintraege[]": [
+      "groesse",
+      "name",
+      "verzeichnis"
+    ],
+    "Quelleninhalt": [
+      "eintraege",
+      "weiter"
+    ],
+    "ServerAuskunft": [
+      "aktualisierung_verfuegbar",
+      "einrichtung",
+      "erweiterungen",
+      "fingerabdruck",
+      "last",
+      "mcp_pfad",
+      "name",
+      "pairing_offen",
+      "protokoll_version",
+      "protokoll_versionen",
+      "schluessel_fingerabdruck",
+      "server_id",
+      "sicherung_geprueft",
+      "software"
+    ],
+    "ServerAuskunft.software": [
+      "name",
+      "version"
+    ],
+    "SicherungGeprueft": [
+      "am",
+      "befund",
+      "befund_code",
+      "ergebnis",
+      "stand"
+    ],
+    "Aktualisierung": [
+      "detail",
+      "detail_code",
+      "detail_werte",
+      "grund",
+      "hinweis",
+      "kanal",
+      "kanal_vertrauen",
+      "neustart_noetig",
+      "neustart_um",
+      "prozent",
+      "schritt",
+      "verfuegbar",
+      "version",
+      "wartet_bis",
+      "weg",
+      "zuletzt_geprueft",
+      "zustand"
+    ],
+    "KanalVertrauen": [
+      "art",
+      "ca_datei",
+      "fingerabdruck",
+      "gesetzt_am",
+      "quelle"
+    ],
+    "KanalZertifikat": [
+      "aussteller",
+      "betreff",
+      "fingerabdruck",
+      "gueltig_bis",
+      "port",
+      "rechner",
+      "selbst_signiert",
+      "system_vertraut",
+      "vertraut",
+      "zertifikat_sha256"
+    ],
+    "KanalVertrauenSetzen": [
+      "fingerabdruck"
+    ],
+    "Freigabe": [
+      "datum",
+      "hinweis",
+      "version"
+    ],
+    "AktualisierungEinspielen": [
+      "trotz_stream",
+      "version"
+    ],
+    "NeustartAnkuendigung": [
+      "grund",
+      "sekunden",
+      "um",
+      "version"
+    ],
+    "Last": [
+      "iowait_prozent",
+      "katalog_ms",
+      "kerne",
+      "loadavg",
+      "stream_laeuft"
+    ],
+    "Gesundheit": [
+      "aktualisierung_verfuegbar",
+      "einrichtung",
+      "gruende",
+      "katalog_bereit",
+      "laufzeit_sekunden",
+      "sicherung_geprueft",
+      "status",
+      "version"
+    ],
+    "EinrichtungAnfrage": [
+      "name"
+    ],
+    "EinrichtungErgebnis": [
+      "fingerabdruck",
+      "name",
+      "rechte",
+      "schluessel_fingerabdruck",
+      "token",
+      "token_id"
+    ],
+    "Laufwerke": [
+      "eintraege"
+    ],
+    "Laufwerk": [
+      "dateisystem",
+      "frei",
+      "groesse",
+      "ist_quelle",
+      "pfad",
+      "vorschlaege"
+    ],
+    "Laufwerk.vorschlaege[]": [
+      "ist_quelle",
+      "pfad",
+      "videos"
+    ],
+    "QuelleAnlage": [
+      "pfad"
+    ],
+    "PairingAnfrage": [
+      "client",
+      "faehigkeiten",
+      "geraet_art",
+      "geraet_name",
+      "plattform"
+    ],
+    "PairingAnfrage.client": [
+      "name",
+      "version"
+    ],
+    "PairingVorgang": [
+      "code",
+      "code_laenge",
+      "fingerabdruck",
+      "freigegeben",
+      "geraet_name",
+      "gueltig_bis",
+      "id",
+      "kennung",
+      "schluessel_fingerabdruck",
+      "status"
+    ],
+    "PairingWartend": [
+      "code",
+      "code_laenge",
+      "fingerabdruck",
+      "freigegeben",
+      "geraet_art",
+      "geraet_name",
+      "gueltig_bis",
+      "id",
+      "kennung",
+      "plattform",
+      "schluessel_fingerabdruck",
+      "status"
+    ],
+    "PairingErgebnis": [
+      "fingerabdruck",
+      "geraet_id",
+      "rechte",
+      "schluessel_fingerabdruck",
+      "token",
+      "token_id"
+    ],
+    "Token": [
+      "angelegt_am",
+      "geraet_id",
+      "gueltig_bis",
+      "id",
+      "name",
+      "rechte",
+      "zuletzt_benutzt"
+    ],
+    "TitelKurz": [
+      "art",
+      "aufloesung",
+      "formate",
+      "gemerkt",
+      "genres",
+      "hdr",
+      "hintergrund",
+      "hintergrund_herkunft",
+      "id",
+      "jahr",
+      "laufzeit",
+      "laufzeit_soll",
+      "logo",
+      "originaltitel",
+      "poster",
+      "poster_herkunft",
+      "relevanz",
+      "serie",
+      "status",
+      "titel",
+      "tmdb_id",
+      "treffer_grund",
+      "umwandlung",
+      "verfuegbar",
+      "verfuegbar_grund"
+    ],
+    "ListenEintrag": [
+      "hinzugefuegt_am",
+      "liste",
+      "titel",
+      "titel_id"
+    ],
+    "ListenEintrag.titel": [
+      "art",
+      "aufloesung",
+      "formate",
+      "gemerkt",
+      "genres",
+      "hdr",
+      "hintergrund",
+      "hintergrund_herkunft",
+      "id",
+      "jahr",
+      "laufzeit",
+      "laufzeit_soll",
+      "logo",
+      "originaltitel",
+      "poster",
+      "poster_herkunft",
+      "relevanz",
+      "serie",
+      "status",
+      "titel",
+      "tmdb_id",
+      "treffer_grund",
+      "umwandlung",
+      "verfuegbar",
+      "verfuegbar_grund"
+    ],
+    "ListeGeaendert": [
+      "enthalten",
+      "konto",
+      "liste",
+      "titel_id"
+    ],
+    "SerienBezug": [
+      "folge",
+      "folgentitel",
+      "id",
+      "staffel",
+      "titel",
+      "tmdb_id",
+      "wikidata_id"
+    ],
+    "Titel": [
+      "angelegt_am",
+      "art",
+      "bilder",
+      "fassungen",
+      "geaendert_am",
+      "gemerkt",
+      "id",
+      "identitaet",
+      "letzte_pruefung",
+      "metadaten"
+    ],
+    "Titel.bilder": [
+      "hintergrund",
+      "hintergrund_herkunft",
+      "hintergrund_nachweis",
+      "logo",
+      "logo_nachweis",
+      "poster",
+      "poster_grund",
+      "poster_herkunft",
+      "poster_nachweis"
+    ],
+    "BildNachweis": [
+      "lizenz",
+      "lizenz_url",
+      "nennung",
+      "quelle",
+      "seite",
+      "urheber"
+    ],
+    "Pruefbericht": [
+      "abweichungen",
+      "datei_id",
+      "ebenen",
+      "ergebnis",
+      "geprueft_am",
+      "geraet",
+      "id",
+      "menues",
+      "nicht_geprueft",
+      "playlists",
+      "pruefplan",
+      "software",
+      "titel_id"
+    ],
+    "Pruefbericht.geraet": [
+      "art",
+      "ausgabe",
+      "geraet_id",
+      "modell"
+    ],
+    "Pruefbericht.software": [
+      "engine",
+      "name",
+      "system",
+      "version"
+    ],
+    "Pruefbericht.abweichungen[]": [
+      "ist",
+      "meldung",
+      "merkmal",
+      "playlist",
+      "schwere",
+      "soll",
+      "spur",
+      "zeit"
+    ],
+    "Pruefbericht.nicht_geprueft[]": [
+      "grund",
+      "merkmal"
+    ],
+    "PruefungKurz": [
+      "bericht_id",
+      "datei_id",
+      "ergebnis",
+      "geprueft_am",
+      "modell"
+    ],
+    "Identitaet": [
+      "belege",
+      "gesperrt",
+      "gesperrt_am",
+      "gesperrt_von",
+      "herkunft",
+      "jahr",
+      "laufzeit_soll",
+      "originaltitel",
+      "serie",
+      "status",
+      "titel",
+      "tmdb_id",
+      "wikidata_id"
+    ],
+    "Beleg": [
+      "feld",
+      "hinweis",
+      "hinweis_code",
+      "hinweis_werte",
+      "passt",
+      "quelle",
+      "toleranz",
+      "vergleich_quelle",
+      "vergleich_wert",
+      "wert",
+      "wert_code",
+      "wert_werte"
+    ],
+    "IdentitaetAenderung": [
+      "art",
+      "gesperrt",
+      "jahr",
+      "notiz",
+      "originaltitel",
+      "serie",
+      "status",
+      "titel",
+      "tmdb_id",
+      "wikidata_id"
+    ],
+    "PruefEintrag": [
+      "grund",
+      "grund_code",
+      "grund_werte",
+      "kandidaten",
+      "titel",
+      "unpassende_belege"
+    ],
+    "PruefEintrag.kandidaten[]": [
+      "bild",
+      "gruende",
+      "jahr",
+      "originaltitel",
+      "punkte",
+      "quelle",
+      "titel",
+      "tmdb_id",
+      "wikidata_id"
+    ],
+    "PruefEintrag.kandidaten[].gruende[]": [
+      "text",
+      "text_code",
+      "text_werte"
+    ],
+    "Datei": [
+      "abgeleitet_von",
+      "art",
+      "bezeichnung",
+      "groesse",
+      "herkunft",
+      "id",
+      "rolle",
+      "sha256",
+      "speicherorte",
+      "technik",
+      "titel_id"
+    ],
+    "Speicherort": [
+      "erreichbar",
+      "groesse",
+      "id",
+      "pfad",
+      "quelle_id",
+      "sha256",
+      "zuletzt_gesehen"
+    ],
+    "Technik": [
+      "audio",
+      "bitrate",
+      "bitrate_spitze",
+      "container",
+      "dauer",
+      "kapitel_anzahl",
+      "playlist",
+      "untertitel",
+      "video"
+    ],
+    "Technik.playlist": [
+      "name",
+      "nummer",
+      "weitere",
+      "winkel"
+    ],
+    "Technik.video": [
+      "anzeige_breite",
+      "anzeige_hoehe",
+      "bildrate",
+      "breite",
+      "codec",
+      "film_bildrate",
+      "hdr",
+      "hoehe",
+      "profil",
+      "seitenverhaeltnis",
+      "zeilensprung"
+    ],
+    "AudioSpur": [
+      "abgeleitet_von",
+      "atmos",
+      "bezeichnung",
+      "codec",
+      "datei_id",
+      "kanaele",
+      "kern",
+      "sprache",
+      "spur",
+      "standard"
+    ],
+    "UntertitelSpur": [
+      "angeboten",
+      "datei",
+      "erkannt",
+      "erzwungen",
+      "format",
+      "sdh",
+      "sprache",
+      "spur",
+      "standard"
+    ],
+    "UntertitelBilder": [
+      "aufloesung",
+      "eintraege",
+      "spur"
+    ],
+    "UntertitelBilder.aufloesung": [
+      "breite",
+      "hoehe"
+    ],
+    "UntertitelBilder.eintraege[]": [
+      "bild",
+      "breite",
+      "ende",
+      "erzwungen",
+      "hoehe",
+      "nummer",
+      "start",
+      "x",
+      "y"
+    ],
+    "Kapitel": [
+      "nummer",
+      "start",
+      "titel",
+      "vorschau"
+    ],
+    "Quelle": [
+      "art",
+      "bandbreite",
+      "dateien",
+      "entfernbar",
+      "erreichbar",
+      "id",
+      "links",
+      "name",
+      "nicht_lesbar",
+      "nicht_lesbar_ordner",
+      "verwaiste_sidecars",
+      "wurzel",
+      "zuletzt_gescannt"
+    ],
+    "Quelle.bandbreite[]": [
+      "bit_pro_s",
+      "gemessen_am",
+      "standort"
+    ],
+    "Quellenlink": [
+      "art",
+      "grund",
+      "pfad",
+      "verfolgt",
+      "ziel"
+    ],
+    "VerwaisteSidecar": [
+      "art",
+      "fehlt_seit",
+      "groesse",
+      "pfad",
+      "titel"
+    ],
+    "VerwaisteSidecarEintrag": [
+      "haengt",
+      "id",
+      "im_katalog",
+      "jahr",
+      "serie",
+      "titel"
+    ],
+    "Standbild": [
+      "angelegt_am",
+      "auftrag_id",
+      "bild",
+      "breite",
+      "freigabe",
+      "geprueft_am",
+      "hoehe",
+      "jahr",
+      "sekunde",
+      "titel",
+      "titel_id",
+      "verworfen"
+    ],
+    "StandbildListe": [
+      "eintraege",
+      "freigabe_noetig"
+    ],
+    "StandbildVerworfen": [
+      "auftrag",
+      "grund",
+      "titel_id",
+      "verworfene_sekunden"
+    ],
+    "Quellenbefunde": [
+      "abbild_fehlt",
+      "befunde",
+      "begleitton_verwaist",
+      "gelesen_am",
+      "mit_kandidat",
+      "quelle_id",
+      "sidecar_verwaist",
+      "titel_im_katalog",
+      "vorschlaege"
+    ],
+    "Quellenbefund": [
+      "art",
+      "fehlt_seit",
+      "groesse",
+      "grund",
+      "kandidat",
+      "kandidaten",
+      "pfad",
+      "titel",
+      "vorschlag",
+      "vorschlag_code",
+      "vorschlag_text",
+      "vorschlag_werte"
+    ],
+    "Quellenbefund.kandidat": [
+      "datei_ids",
+      "groesse",
+      "passt",
+      "pfad",
+      "quelle_id"
+    ],
+    "Aufraeumen": [
+      "bleibt",
+      "fehler",
+      "meldung",
+      "meldung_code",
+      "meldung_werte",
+      "probe",
+      "quelle_id",
+      "titel_entfernt",
+      "verschoben",
+      "ziel"
+    ],
+    "Aufraeumen.bleibt[]": [
+      "grund",
+      "grund_code",
+      "grund_werte",
+      "pfad",
+      "titel_ids"
+    ],
+    "Faehigkeiten": [
+      "audio",
+      "audio_durchreichen",
+      "audio_eingeschraenkt",
+      "bildrate_glaettung",
+      "bildrate_max",
+      "bildraten",
+      "container",
+      "hdr",
+      "max_aufloesung",
+      "max_bitrate",
+      "regeln",
+      "untertitel",
+      "video"
+    ],
+    "Faehigkeiten.max_aufloesung": [
+      "breite",
+      "hoehe"
+    ],
+    "Faehigkeitsregel": [
+      "hinweis",
+      "nur",
+      "wenn"
+    ],
+    "Regelbedingung": [
+      "ab_aufloesung",
+      "container",
+      "video"
+    ],
+    "Regelbedingung.ab_aufloesung": [
+      "breite",
+      "hoehe"
+    ],
+    "Regelfolge": [
+      "audio",
+      "hdr",
+      "max_bitrate",
+      "untertitel",
+      "video"
+    ],
+    "Geraet": [
+      "art",
+      "faehigkeiten",
+      "id",
+      "name",
+      "plattform",
+      "profil_id",
+      "status",
+      "steuerbar",
+      "verbunden",
+      "zuletzt_verbunden",
+      "zustand"
+    ],
+    "Wiedergabezustand": [
+      "audio_spur",
+      "datei_id",
+      "dauer",
+      "lautstaerke",
+      "meldung",
+      "position",
+      "status",
+      "titel_id",
+      "untertitel_spur",
+      "zeit"
+    ],
+    "WiedergabeStart": [
+      "audio_sprache",
+      "audio_spur",
+      "datei_id",
+      "position",
+      "titel_id",
+      "untertitel_sprache",
+      "untertitel_spur"
+    ],
+    "Steuerbefehl": [
+      "befehl",
+      "kapitel",
+      "position",
+      "sekunden",
+      "spur",
+      "wert"
+    ],
+    "BefehlQuittung": [
+      "befehl_id",
+      "geraet_id",
+      "zugestellt_am"
+    ],
+    "Fortschritt": [
+      "datei_id",
+      "dauer",
+      "geaendert_am",
+      "geraet_id",
+      "gesehen",
+      "position",
+      "profil_id",
+      "titel_id"
+    ],
+    "FortschrittMeldung": [
+      "datei_id",
+      "dauer",
+      "geaendert_am",
+      "gesehen",
+      "position"
+    ],
+    "Versatz": [
+      "datei_id",
+      "geaendert_am",
+      "geraet_id",
+      "profil_id",
+      "ton_ms",
+      "untertitel_ms"
+    ],
+    "VersatzMeldung": [
+      "ton_ms",
+      "untertitel_ms"
+    ],
+    "AushandelnAnfrage": [
+      "bildrate",
+      "faehigkeiten",
+      "geraet_id",
+      "sprachen",
+      "standort",
+      "titel_id"
+    ],
+    "AushandelnAntwort": [
+      "abgelehnt",
+      "angebote",
+      "titel_id",
+      "vorschlag"
+    ],
+    "AushandelnAntwort.abgelehnt[]": [
+      "datei_id",
+      "gruende"
+    ],
+    "AushandelnAntwort.vorschlag": [
+      "aktion",
+      "auftrag",
+      "text",
+      "text_code",
+      "text_werte"
+    ],
+    "Angebot": [
+      "art",
+      "audio",
+      "bildrate",
+      "bitrate",
+      "container",
+      "datei_id",
+      "eignung",
+      "einschraenkungen",
+      "hdr_effektiv",
+      "playlist",
+      "protokoll",
+      "rang",
+      "speicherort_id",
+      "untertitel",
+      "url",
+      "video_codec"
+    ],
+    "Angebot.audio[]": [
+      "codec",
+      "datei_id",
+      "sprache",
+      "spur",
+      "ueber_kern",
+      "url"
+    ],
+    "Angebot.untertitel[]": [
+      "datei",
+      "erzwungen",
+      "sdh",
+      "sprache",
+      "spur",
+      "weg"
+    ],
+    "Grund": [
+      "code",
+      "regel",
+      "text",
+      "text_code",
+      "text_werte"
+    ],
+    "AuftragsStapel": [
+      "art",
+      "parameter",
+      "serie_id",
+      "staffel",
+      "titel_ids",
+      "ziel"
+    ],
+    "StapelErgebnis": [
+      "abgelehnt",
+      "eintraege",
+      "neu"
+    ],
+    "StapelErgebnis.abgelehnt[]": [
+      "grund",
+      "grund_code",
+      "grund_werte",
+      "titel_id"
+    ],
+    "Einstellungen": [
+      "begleitton_automatisch",
+      "einlesen",
+      "herkunft",
+      "nachtfenster_offen",
+      "naechste_sicherung",
+      "sicherung_behalten",
+      "sicherung_geprueft",
+      "sicherung_letzte",
+      "sicherung_ordner",
+      "sicherung_taeglich",
+      "sicherung_wiederhergestellt",
+      "standbild_freigabe",
+      "tmdb_schluessel_gesetzt",
+      "umwandlung_gleichzeitig",
+      "umwandlung_je_tag",
+      "umwandlung_nachtfenster",
+      "umwandlung_reihenfolge",
+      "umwandlungen_je_tag",
+      "untertitel_automatisch",
+      "untertitel_je_tag"
+    ],
+    "Einstellungen.sicherung_wiederhergestellt": [
+      "am",
+      "stand",
+      "version"
+    ],
+    "EinlesenStand": [
+      "bremse",
+      "laeuft_seit",
+      "schritt",
+      "technik_fertig",
+      "technik_gesamt",
+      "zuletzt",
+      "zuletzt_sekunden",
+      "zuletzt_technik"
+    ],
+    "EinstellungenAenderung": [
+      "begleitton_automatisch",
+      "sicherung_behalten",
+      "sicherung_ordner",
+      "sicherung_taeglich",
+      "standbild_freigabe",
+      "tmdb_schluessel",
+      "umwandlung_gleichzeitig",
+      "umwandlung_je_tag",
+      "umwandlung_nachtfenster",
+      "umwandlung_reihenfolge",
+      "umwandlungen_je_tag",
+      "untertitel_automatisch",
+      "untertitel_je_tag",
+      "zuruecksetzen"
+    ],
+    "Auftragsuebersicht": [
+      "anzahl",
+      "begleitton",
+      "belegt",
+      "belegt_video",
+      "fertig_etwa",
+      "film_sekunden",
+      "frei",
+      "gemessen",
+      "geschwindigkeit",
+      "gleichzeitig",
+      "heute_begonnen",
+      "je_tag",
+      "laeuft_seit",
+      "meldung",
+      "meldung_code",
+      "meldung_werte",
+      "nachtfenster",
+      "nachtfenster_offen",
+      "naechster_fertig",
+      "naechster_start",
+      "platz_geschaetzt",
+      "restzeit",
+      "umwandler",
+      "video",
+      "wartet_auf"
+    ],
+    "Auftragsuebersicht.frei[]": [
+      "frei",
+      "quelle_id"
+    ],
+    "Auftragsuebersicht.begleitton": [
+      "angehalten",
+      "automatisch",
+      "betroffen",
+      "fehler",
+      "laeuft",
+      "mit",
+      "ungueltig",
+      "wartet"
+    ],
+    "Einreihen": [
+      "grenze",
+      "parameter",
+      "probe",
+      "vorschaubilder"
+    ],
+    "Einreihung": [
+      "abgelehnt",
+      "dauer",
+      "filme",
+      "folgen",
+      "meldung",
+      "meldung_code",
+      "meldung_werte",
+      "moeglich",
+      "nachtfenster",
+      "nachtfenster_offen",
+      "neu",
+      "probe",
+      "titel",
+      "uebersprungen",
+      "uebrig",
+      "vorschaubilder"
+    ],
+    "Einreihung.titel[]": [
+      "auftrag_id",
+      "dauer",
+      "folge",
+      "jahr",
+      "platz",
+      "serie_id",
+      "staffel",
+      "titel",
+      "titel_id"
+    ],
+    "Einreihung.abgelehnt[]": [
+      "grund",
+      "grund_code",
+      "grund_werte",
+      "titel_id"
+    ],
+    "Einreihung.uebersprungen[]": [
+      "folgen",
+      "grund",
+      "grund_code",
+      "grund_werte",
+      "pfad",
+      "quelle_id",
+      "titel_id"
+    ],
+    "AuftragAnlage": [
+      "art",
+      "datei_id",
+      "parameter",
+      "quelle_id",
+      "titel_id",
+      "ziel"
+    ],
+    "AuftragAnlage.ziel": [
+      "audio",
+      "bildrate",
+      "container",
+      "max_aufloesung",
+      "max_bitrate",
+      "spuren",
+      "video"
+    ],
+    "AuftragAnlage.ziel.max_aufloesung": [
+      "breite",
+      "hoehe"
+    ],
+    "Auftrag": [
+      "angelegt_am",
+      "art",
+      "bearbeiter",
+      "beendet_am",
+      "begonnen_am",
+      "datei_id",
+      "ergebnis",
+      "ergebnis_datei_id",
+      "fortschritt",
+      "id",
+      "meldung",
+      "meldung_code",
+      "meldung_werte",
+      "parameter",
+      "platz",
+      "quelle_id",
+      "restzeit",
+      "status",
+      "titel_id",
+      "ziel"
+    ],
+    "Auftrag.ergebnis": [
+      "eintraege",
+      "erzwungen",
+      "pruefung"
+    ],
+    "Ereignis": [
+      "daten",
+      "id",
+      "typ",
+      "zeit"
+    ],
+    "Metadaten": [
+      "abgerufen_am",
+      "beschreibung",
+      "besetzung",
+      "bewertung",
+      "erscheinungsdatum",
+      "familien",
+      "folgenbeschreibung",
+      "folgentitel",
+      "fsk",
+      "genre_ids",
+      "genres",
+      "imdb_id",
+      "inhalt",
+      "laufzeit",
+      "originaltitel",
+      "quellen",
+      "regie",
+      "sprache",
+      "textsprache"
+    ],
+    "Metadaten.familien[]": [
+      "id",
+      "name"
+    ],
+    "Genre": [
+      "anzahl",
+      "genres",
+      "id",
+      "name"
+    ],
+    "GenreListe": [
+      "eintraege",
+      "sprache"
+    ],
+    "Suchergebnis": [
+      "eintraege",
+      "gesamt",
+      "weiter"
+    ],
+    "Serie": [
+      "erste_folge",
+      "folgen",
+      "gesehen",
+      "hintergrund",
+      "id",
+      "logo",
+      "naechste_folge",
+      "poster",
+      "staffeln",
+      "titel",
+      "tmdb_id",
+      "verfuegbar",
+      "wikidata_id"
+    ],
+    "Serie.staffeln[]": [
+      "folgen",
+      "nummer"
+    ],
+    "Serienliste": [
+      "eintraege",
+      "gesamt",
+      "weiter"
+    ],
+    "Pruefliste": [
+      "eintraege",
+      "gesamt",
+      "gleiche_filme",
+      "je_status",
+      "weiter"
+    ],
+    "Pruefliste.je_status": [
+      "offen",
+      "vorschlag"
+    ],
+    "GleicheFilme": [
+      "grund",
+      "grund_code",
+      "grund_werte",
+      "titel",
+      "tmdb_id",
+      "wikidata_id"
+    ],
+    "GleicheFilmeEntscheidung": [
+      "entscheidung",
+      "titel"
+    ],
+    "GleicheFilmeErgebnis": [
+      "bleibt",
+      "entfernt",
+      "entscheidung"
+    ],
+    "PairingBestaetigung": [
+      "code"
+    ],
+    "TokenAnlage": [
+      "gueltig_bis",
+      "name",
+      "rechte"
+    ],
+    "TokenNeu": [
+      "angelegt_am",
+      "geraet_id",
+      "gueltig_bis",
+      "id",
+      "name",
+      "rechte",
+      "token",
+      "zuletzt_benutzt"
+    ],
+    "ScanAnfrage": [
+      "pfad",
+      "pruefsummen"
+    ],
+    "GeraetAenderung": [
+      "faehigkeiten",
+      "name",
+      "pin",
+      "profil_id"
+    ],
+    "AuftragAbholung": [
+      "empfang_bestaetigen",
+      "fehlt",
+      "frist",
+      "kann",
+      "umwandler"
+    ],
+    "AuftragAbholung.kann": [
+      "arten",
+      "audio",
+      "aufloesung_max",
+      "bildrate_max",
+      "video"
+    ],
+    "AuftragAbholung.kann.aufloesung_max": [
+      "breite",
+      "hoehe"
+    ],
+    "AuftragAbholung.umwandler": [
+      "name",
+      "version"
+    ],
+    "Umwandlerstand": [
+      "arten",
+      "fehlt",
+      "name",
+      "umwandler",
+      "zuletzt"
+    ],
+    "Umwandlerstand.umwandler": [
+      "name",
+      "version"
+    ],
+    "ErgebnisVerweis": [
+      "pfad"
+    ],
+    "AuftragMeldung": [
+      "ergebnis_datei_id",
+      "ergebnis_pfad",
+      "fortschritt",
+      "meldung",
+      "meldung_code",
+      "meldung_werte",
+      "restzeit",
+      "status"
+    ],
+    "Sidecar": [
+      "datei",
+      "format",
+      "geschrieben_am",
+      "titel",
+      "version"
+    ],
+    "Sidecar.datei": [
+      "art",
+      "groesse",
+      "herkunft",
+      "pfade",
+      "sha256",
+      "technik",
+      "umwandlung"
+    ],
+    "Sidecar.datei.umwandlung": [
+      "art",
+      "erzeugt_am",
+      "parameter",
+      "quelle",
+      "umwandler",
+      "ziel"
+    ],
+    "Sidecar.datei.technik": [
+      "audio",
+      "bitrate",
+      "bitrate_spitze",
+      "container",
+      "dauer",
+      "kapitel_anzahl",
+      "playlist",
+      "untertitel",
+      "video"
+    ],
+    "SidecarTitel": [
+      "art",
+      "dauer",
+      "identitaet",
+      "playlist",
+      "titel_id"
+    ]
+  },
+  "fehlercodes": [
+    "ungueltige_anfrage",
+    "nicht_angemeldet",
+    "origin_abgelehnt",
+    "recht_fehlt",
+    "nicht_gefunden",
+    "titel_gesperrt",
+    "etag_veraltet",
+    "geraet_nicht_erreichbar",
+    "quelle_nicht_erreichbar",
+    "scan_laeuft",
+    "fortschritt_veraltet",
+    "pairing_abgelaufen",
+    "code_falsch",
+    "nicht_unterstuetzt",
+    "format_nicht_verfuegbar",
+    "untertitel_wird_gelesen",
+    "methode_nicht_erlaubt",
+    "bereich_unerfuellbar",
+    "datei_nicht_lesbar",
+    "datei_in_bewegung",
+    "zu_viele_anfragen",
+    "fassung_vorhanden",
+    "auftrag_nicht_zugeteilt",
+    "auftrag_neu_vergeben",
+    "auftrag_beendet",
+    "auftrag_nicht_wiederholbar",
+    "schon_eingerichtet",
+    "nur_lokales_netz",
+    "keine_aktualisierung",
+    "aktualisierung_laeuft",
+    "stream_laeuft",
+    "kanal_nicht_erreichbar",
+    "kanal_ohne_tls",
+    "kanal_vertrauen_konfiguration",
+    "kanal_fingerabdruck_passt_nicht",
+    "quelle_ueberschneidung",
+    "quelle_fest",
+    "nicht_vertraeglich",
+    "token_erneuert",
+    "altersfreigabe",
+    "pin_falsch",
+    "profil_standard",
+    "intern"
+  ],
+  "grundcodes": [
+    "container",
+    "video_codec",
+    "hdr",
+    "hdr_rueckfall",
+    "audio_codec",
+    "audio_nur_kern",
+    "sprache",
+    "bitrate",
+    "aufloesung",
+    "bildrate",
+    "quelle_offline",
+    "untertitel"
+  ],
+  "beispiele": [
+    {
+      "ort": "GET /server antwort 200 example",
+      "typ": "ServerAuskunft",
+      "wert": {
+        "name": "Wohnzimmer-Pi",
+        "server_id": "srv-7f3a91",
+        "protokoll_version": "1.0.0-rc.1",
+        "protokoll_versionen": [
+          "1.0.0-rc.1"
+        ],
+        "software": {
+          "name": "mediathek-server",
+          "version": "0.3.0"
+        },
+        "fingerabdruck": "5c:1e:...:9a",
+        "schluessel_fingerabdruck": "7ERbAYFCrst4BrZBx/zn0vTQBdaKg2WYep/dCaAL/Do=",
+        "erweiterungen": [
+          "hls_remux",
+          "untertitel_bilder",
+          "foederation",
+          "mcp",
+          "befunde",
+          "aktualisierung",
+          "quellen_laufzeit",
+          "einrichtung"
+        ],
+        "mcp_pfad": "/mcp",
+        "pairing_offen": true
+      }
+    },
+    {
+      "ort": "GET /gesundheit antwort 200 ok",
+      "typ": "Gesundheit",
+      "wert": {
+        "status": "ok",
+        "version": "0.3.0",
+        "laufzeit_sekunden": 3600,
+        "katalog_bereit": true,
+        "einrichtung": "fertig"
+      }
+    },
+    {
+      "ort": "GET /gesundheit antwort 200 eingeschraenkt",
+      "typ": "Gesundheit",
+      "wert": {
+        "status": "eingeschraenkt",
+        "version": "0.3.0",
+        "laufzeit_sekunden": 120,
+        "katalog_bereit": true,
+        "einrichtung": "fertig",
+        "gruende": [
+          "platz_knapp",
+          "neustart_nach_absturz"
+        ]
+      }
+    },
+    {
+      "ort": "GET /gesundheit antwort 429 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Too Many Requests",
+        "status": 429,
+        "code": "zu_viele_anfragen",
+        "detail": "Es warten schon 8 Kopplungen."
+      }
+    },
+    {
+      "ort": "POST /einrichtung anfrage example",
+      "typ": "EinrichtungAnfrage",
+      "wert": {
+        "name": "Verwaltung im Browser"
+      }
+    },
+    {
+      "ort": "POST /einrichtung antwort 201 example",
+      "typ": "EinrichtungErgebnis",
+      "wert": {
+        "token": "mh1_q8V3...Zk",
+        "token_id": "tok-1",
+        "name": "Verwaltung im Browser",
+        "rechte": [
+          "lesen",
+          "abspielen",
+          "steuern",
+          "pflegen",
+          "verwalten",
+          "messen"
+        ],
+        "schluessel_fingerabdruck": "7ERbAYFCrst4BrZBx/zn0vTQBdaKg2WYep/dCaAL/Do="
+      }
+    },
+    {
+      "ort": "POST /einrichtung antwort 400 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "ungueltige_anfrage",
+        "detail": "Feld tmdb_id: ganze Zahl erwartet",
+        "felder": [
+          {
+            "feld": "tmdb_id",
+            "meldung": "ganze Zahl erwartet"
+          }
+        ]
+      }
+    },
+    {
+      "ort": "POST /einrichtung antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "POST /einrichtung antwort 409 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Conflict",
+        "status": 409,
+        "code": "schon_eingerichtet",
+        "detail": "Der Server ist schon eingerichtet."
+      }
+    },
+    {
+      "ort": "POST /einrichtung antwort 429 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Too Many Requests",
+        "status": 429,
+        "code": "zu_viele_anfragen",
+        "detail": "Es warten schon 8 Kopplungen."
+      }
+    },
+    {
+      "ort": "GET /einrichtung/laufwerke antwort 200 example",
+      "typ": "Laufwerke",
+      "wert": {
+        "eintraege": [
+          {
+            "pfad": "/media/filme",
+            "dateisystem": "ext4",
+            "groesse": 4000787030016,
+            "frei": 1250000000000,
+            "ist_quelle": false,
+            "vorschlaege": [
+              {
+                "pfad": "/media/filme",
+                "videos": 412,
+                "ist_quelle": false
+              },
+              {
+                "pfad": "/media/filme/Filme",
+                "videos": 300,
+                "ist_quelle": false
+              },
+              {
+                "pfad": "/media/filme/Serien",
+                "videos": 112,
+                "ist_quelle": false
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "ort": "GET /einrichtung/laufwerke antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "GET /aktualisierung antwort 200 verfuegbar",
+      "typ": "Aktualisierung",
+      "wert": {
+        "version": "0.3.0",
+        "kanal": "https://example.org/filmhort/freigabe.json",
+        "zuletzt_geprueft": "2026-11-11T03:12:00Z",
+        "verfuegbar": {
+          "version": "0.3.1",
+          "datum": "2026-11-10",
+          "hinweis": "HLS-Segmente stueckweise"
+        },
+        "zustand": "verfuegbar",
+        "weg": "automatisch"
+      }
+    },
+    {
+      "ort": "GET /aktualisierung antwort 200 fehlgeschlagen",
+      "typ": "Aktualisierung",
+      "wert": {
+        "version": "0.3.0",
+        "kanal": "https://example.org/filmhort/freigabe.json",
+        "zuletzt_geprueft": "2026-11-11T03:12:00Z",
+        "verfuegbar": {
+          "version": "0.3.1"
+        },
+        "zustand": "fehlgeschlagen",
+        "grund": "signatur_falsch",
+        "detail": "Signatur des Archivs passt zu keinem Schluessel dieses Servers",
+        "weg": "automatisch"
+      }
+    },
+    {
+      "ort": "GET /aktualisierung antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "POST /aktualisierung/pruefen antwort 200 example",
+      "typ": "Aktualisierung",
+      "wert": {
+        "version": "0.3.0",
+        "kanal": "https://example.org/filmhort/freigabe.json",
+        "zuletzt_geprueft": "2026-11-11T03:12:00Z",
+        "verfuegbar": {
+          "version": "0.3.1",
+          "datum": "2026-11-10",
+          "hinweis": "HLS-Segmente stueckweise"
+        },
+        "zustand": "verfuegbar",
+        "weg": "automatisch"
+      }
+    },
+    {
+      "ort": "POST /aktualisierung/pruefen antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "POST /aktualisierung/einspielen anfrage erwartet",
+      "typ": "AktualisierungEinspielen",
+      "wert": {
+        "version": "0.3.1"
+      }
+    },
+    {
+      "ort": "POST /aktualisierung/einspielen anfrage trotz_stream",
+      "typ": "AktualisierungEinspielen",
+      "wert": {
+        "version": "0.3.1",
+        "trotz_stream": true
+      }
+    },
+    {
+      "ort": "POST /aktualisierung/einspielen antwort 202 begonnen",
+      "typ": "Aktualisierung",
+      "wert": {
+        "version": "0.3.0",
+        "kanal": "https://example.org/filmhort/freigabe.json",
+        "verfuegbar": {
+          "version": "0.3.1"
+        },
+        "zustand": "laeuft",
+        "schritt": "laden",
+        "prozent": 0,
+        "weg": "automatisch"
+      }
+    },
+    {
+      "ort": "POST /aktualisierung/einspielen antwort 202 wartet_auf_stream",
+      "typ": "Aktualisierung",
+      "wert": {
+        "version": "0.3.0",
+        "kanal": "https://example.org/filmhort/freigabe.json",
+        "verfuegbar": {
+          "version": "0.3.1"
+        },
+        "zustand": "laeuft",
+        "schritt": "warten",
+        "wartet_bis": "2026-11-11T20:25:00Z",
+        "weg": "automatisch"
+      }
+    },
+    {
+      "ort": "POST /aktualisierung/einspielen antwort 202 angekuendigt",
+      "typ": "Aktualisierung",
+      "wert": {
+        "version": "0.3.0",
+        "kanal": "https://example.org/filmhort/freigabe.json",
+        "verfuegbar": {
+          "version": "0.3.1"
+        },
+        "zustand": "laeuft",
+        "schritt": "ankuendigung",
+        "neustart_um": "2026-11-11T20:15:30Z",
+        "weg": "automatisch"
+      }
+    },
+    {
+      "ort": "POST /aktualisierung/einspielen antwort 400 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "ungueltige_anfrage",
+        "detail": "Feld tmdb_id: ganze Zahl erwartet",
+        "felder": [
+          {
+            "feld": "tmdb_id",
+            "meldung": "ganze Zahl erwartet"
+          }
+        ]
+      }
+    },
+    {
+      "ort": "POST /aktualisierung/einspielen antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "POST /aktualisierung/einspielen antwort 409 keine_aktualisierung",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Conflict",
+        "status": 409,
+        "code": "keine_aktualisierung",
+        "detail": "Fassung 0.3.1 wird nicht angeboten."
+      }
+    },
+    {
+      "ort": "POST /aktualisierung/einspielen antwort 409 stream_laeuft",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Conflict",
+        "status": 409,
+        "code": "stream_laeuft",
+        "detail": "Es laeuft noch ein Stream, und es wurde schon 10 Minuten gewartet. Spaeter erneut versuchen oder mit trotz_stream einspielen (der Neustart wird den Zuschauern angekuendigt).",
+        "detail_code": "stream_laeuft",
+        "detail_werte": {
+          "minuten": 10
+        }
+      }
+    },
+    {
+      "ort": "GET /aktualisierung/kanal/zertifikat antwort 200 example",
+      "typ": "KanalZertifikat",
+      "wert": {
+        "rechner": "gitlab.example",
+        "port": 43001,
+        "fingerabdruck": "q5c0yU5k0bWQh9tB8m3H1oXj0dGm2Q9a4v7n6s1x2Yc=",
+        "zertifikat_sha256": "3B:AE:EC:3B:E7:26:4B:B4:D6:12:BD:A1:F5:8E:80:C4:AF:8A:34:33:04:1B:D5:77:78:13:7F:C8:72:40:97:44",
+        "betreff": "gitlab.local",
+        "aussteller": "gitlab.local",
+        "gueltig_bis": "2027-08-01T00:00:00Z",
+        "selbst_signiert": true,
+        "system_vertraut": false,
+        "vertraut": false
+      }
+    },
+    {
+      "ort": "GET /aktualisierung/kanal/zertifikat antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "PUT /aktualisierung/kanal/vertrauen anfrage example",
+      "typ": "KanalVertrauenSetzen",
+      "wert": {
+        "fingerabdruck": "q5c0yU5k0bWQh9tB8m3H1oXj0dGm2Q9a4v7n6s1x2Yc="
+      }
+    },
+    {
+      "ort": "PUT /aktualisierung/kanal/vertrauen antwort 200 example",
+      "typ": "Aktualisierung",
+      "wert": {
+        "version": "0.3.0",
+        "kanal": "https://gitlab.example:43001/medien/cinevia/-/releases/permalink/latest/downloads/freigaben.json",
+        "zuletzt_geprueft": "2026-11-12T06:10:00Z",
+        "zustand": "keine",
+        "weg": "selbst",
+        "kanal_vertrauen": {
+          "art": "fingerabdruck",
+          "fingerabdruck": "q5c0yU5k0bWQh9tB8m3H1oXj0dGm2Q9a4v7n6s1x2Yc=",
+          "quelle": "web",
+          "gesetzt_am": "2026-11-12T06:10:00Z"
+        }
+      }
+    },
+    {
+      "ort": "PUT /aktualisierung/kanal/vertrauen antwort 400 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "ungueltige_anfrage",
+        "detail": "Feld tmdb_id: ganze Zahl erwartet",
+        "felder": [
+          {
+            "feld": "tmdb_id",
+            "meldung": "ganze Zahl erwartet"
+          }
+        ]
+      }
+    },
+    {
+      "ort": "PUT /aktualisierung/kanal/vertrauen antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "PUT /aktualisierung/kanal/vertrauen antwort 409 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Conflict",
+        "status": 409,
+        "code": "kanal_fingerabdruck_passt_nicht",
+        "detail": "Der Kanal zeigt jetzt den Fingerabdruck Zm9v..., nicht q5c0... Nichts gespeichert; das Zertifikat neu ansehen.",
+        "detail_code": "kanal_fingerabdruck_passt_nicht"
+      }
+    },
+    {
+      "ort": "DELETE /aktualisierung/kanal/vertrauen antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "GET /metrics antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "GET /metrics antwort 429 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Too Many Requests",
+        "status": 429,
+        "code": "zu_viele_anfragen",
+        "detail": "Es warten schon 8 Kopplungen."
+      }
+    },
+    {
+      "ort": "GET /pairing antwort 200 example",
+      "typ": "Liste<PairingWartend>",
+      "wert": {
+        "eintraege": [
+          {
+            "id": "pair-41c2",
+            "status": "wartet",
+            "code_laenge": 6,
+            "gueltig_bis": "2026-11-08T14:05:00Z",
+            "geraet_name": "Wohnzimmer",
+            "geraet_art": "tv",
+            "plattform": "tvos",
+            "code": "381204"
+          }
+        ]
+      }
+    },
+    {
+      "ort": "GET /pairing antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "POST /pairing anfrage example",
+      "typ": "PairingAnfrage",
+      "wert": {
+        "geraet_name": "Wohnzimmer",
+        "geraet_art": "tv",
+        "plattform": "tvos",
+        "client": {
+          "name": "Beispiel-Client",
+          "version": "1.0.0"
+        }
+      }
+    },
+    {
+      "ort": "POST /pairing antwort 201 example",
+      "typ": "PairingVorgang",
+      "wert": {
+        "id": "pair-41c2",
+        "status": "wartet",
+        "code_laenge": 6,
+        "gueltig_bis": "2026-11-08T14:05:00Z",
+        "fingerabdruck": "5c:1e:...:9a",
+        "schluessel_fingerabdruck": "7ERbAYFCrst4BrZBx/zn0vTQBdaKg2WYep/dCaAL/Do="
+      }
+    },
+    {
+      "ort": "POST /pairing antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "POST /pairing antwort 429 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Too Many Requests",
+        "status": 429,
+        "code": "zu_viele_anfragen",
+        "detail": "Es warten schon 8 Kopplungen."
+      }
+    },
+    {
+      "ort": "GET /pairing/{pairing_id} antwort 404 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "nicht_gefunden",
+        "detail": "Titel tit-9999 gibt es nicht."
+      }
+    },
+    {
+      "ort": "POST /pairing/{pairing_id}/bestaetigen anfrage example",
+      "typ": "PairingBestaetigung",
+      "wert": {
+        "code": "381204"
+      }
+    },
+    {
+      "ort": "POST /pairing/{pairing_id}/bestaetigen antwort 200 example",
+      "typ": "PairingErgebnis",
+      "wert": {
+        "geraet_id": "ger-wohnzimmer",
+        "token": "mh1_q8V3...Zk",
+        "token_id": "tok-19",
+        "rechte": [
+          "lesen",
+          "abspielen",
+          "steuern"
+        ],
+        "fingerabdruck": "5c:1e:...:9a",
+        "schluessel_fingerabdruck": "7ERbAYFCrst4BrZBx/zn0vTQBdaKg2WYep/dCaAL/Do="
+      }
+    },
+    {
+      "ort": "POST /pairing/{pairing_id}/bestaetigen antwort 400 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "ungueltige_anfrage",
+        "detail": "Feld tmdb_id: ganze Zahl erwartet",
+        "felder": [
+          {
+            "feld": "tmdb_id",
+            "meldung": "ganze Zahl erwartet"
+          }
+        ]
+      }
+    },
+    {
+      "ort": "POST /pairing/{pairing_id}/bestaetigen antwort 404 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "nicht_gefunden",
+        "detail": "Titel tit-9999 gibt es nicht."
+      }
+    },
+    {
+      "ort": "POST /pairing/{pairing_id}/freigeben antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "POST /pairing/{pairing_id}/freigeben antwort 404 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "nicht_gefunden",
+        "detail": "Titel tit-9999 gibt es nicht."
+      }
+    },
+    {
+      "ort": "PATCH /ich anfrage example",
+      "typ": "ProfilWahl",
+      "wert": {
+        "profil_id": "pro-2",
+        "pin": "1234"
+      }
+    },
+    {
+      "ort": "PATCH /ich antwort 400 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "ungueltige_anfrage",
+        "detail": "Feld tmdb_id: ganze Zahl erwartet",
+        "felder": [
+          {
+            "feld": "tmdb_id",
+            "meldung": "ganze Zahl erwartet"
+          }
+        ]
+      }
+    },
+    {
+      "ort": "GET /profile antwort 200 example",
+      "typ": "Liste<Profil>",
+      "wert": {
+        "eintraege": [
+          {
+            "id": "pro-1",
+            "name": "Familie",
+            "pin_gesetzt": false,
+            "standard": true,
+            "angelegt_am": "2026-11-08T17:00:00Z"
+          },
+          {
+            "id": "pro-2",
+            "name": "Kinder",
+            "farbe": "#33AA55",
+            "symbol": "stern",
+            "fsk": 6,
+            "pin_gesetzt": true,
+            "standard": false,
+            "angelegt_am": "2026-11-09T10:00:00Z"
+          }
+        ]
+      }
+    },
+    {
+      "ort": "GET /profile antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "POST /profile anfrage example",
+      "typ": "ProfilAnlage",
+      "wert": {
+        "name": "Kinder",
+        "farbe": "#33AA55",
+        "symbol": "stern",
+        "fsk": 6,
+        "pin": "1234"
+      }
+    },
+    {
+      "ort": "POST /profile antwort 400 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "ungueltige_anfrage",
+        "detail": "Feld tmdb_id: ganze Zahl erwartet",
+        "felder": [
+          {
+            "feld": "tmdb_id",
+            "meldung": "ganze Zahl erwartet"
+          }
+        ]
+      }
+    },
+    {
+      "ort": "POST /profile antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "GET /profile/{profil_id} antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "GET /profile/{profil_id} antwort 404 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "nicht_gefunden",
+        "detail": "Titel tit-9999 gibt es nicht."
+      }
+    },
+    {
+      "ort": "PATCH /profile/{profil_id} anfrage example",
+      "typ": "ProfilAenderung",
+      "wert": {
+        "fsk": 12,
+        "pin": null
+      }
+    },
+    {
+      "ort": "PATCH /profile/{profil_id} antwort 400 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "ungueltige_anfrage",
+        "detail": "Feld tmdb_id: ganze Zahl erwartet",
+        "felder": [
+          {
+            "feld": "tmdb_id",
+            "meldung": "ganze Zahl erwartet"
+          }
+        ]
+      }
+    },
+    {
+      "ort": "PATCH /profile/{profil_id} antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "PATCH /profile/{profil_id} antwort 404 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "nicht_gefunden",
+        "detail": "Titel tit-9999 gibt es nicht."
+      }
+    },
+    {
+      "ort": "DELETE /profile/{profil_id} antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "DELETE /profile/{profil_id} antwort 404 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "nicht_gefunden",
+        "detail": "Titel tit-9999 gibt es nicht."
+      }
+    },
+    {
+      "ort": "POST /ich/erneuern antwort 201 example",
+      "typ": "TokenNeu",
+      "wert": {
+        "id": "tok-24",
+        "name": "Wohnzimmer",
+        "rechte": [
+          "lesen",
+          "abspielen",
+          "steuern"
+        ],
+        "angelegt_am": "2026-11-09T10:00:00Z",
+        "gueltig_bis": "2027-02-07T10:00:00Z",
+        "token": "mh1_Qm4x...9a"
+      }
+    },
+    {
+      "ort": "GET /audit antwort 200 example",
+      "typ": "Liste<AuditEintrag>",
+      "wert": {
+        "eintraege": [
+          {
+            "zeit": "2026-11-11T02:09:06Z",
+            "art": "profil_angelegt",
+            "von": "tok-1",
+            "ziel": "pro-2",
+            "text": "Kinder"
+          },
+          {
+            "zeit": "2026-11-09T10:00:00Z",
+            "art": "kopplung_gesperrt",
+            "von": "adresse:192.168.178.20",
+            "text": "zu viele falsche Codes, 900 s gesperrt"
+          }
+        ],
+        "weiter": "c2"
+      }
+    },
+    {
+      "ort": "GET /audit antwort 400 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "ungueltige_anfrage",
+        "detail": "Feld tmdb_id: ganze Zahl erwartet",
+        "felder": [
+          {
+            "feld": "tmdb_id",
+            "meldung": "ganze Zahl erwartet"
+          }
+        ]
+      }
+    },
+    {
+      "ort": "GET /audit antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "GET /tokens antwort 200 example",
+      "typ": "Liste<Token>",
+      "wert": {
+        "eintraege": [
+          {
+            "id": "tok-1",
+            "name": "Wohnzimmer",
+            "rechte": [
+              "lesen",
+              "abspielen",
+              "steuern"
+            ],
+            "angelegt_am": "2026-11-08T17:05:00Z",
+            "zuletzt_benutzt": "2026-11-11T02:08:50Z"
+          }
+        ]
+      }
+    },
+    {
+      "ort": "GET /tokens antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "POST /tokens anfrage example",
+      "typ": "TokenAnlage",
+      "wert": {
+        "name": "Claude Code",
+        "rechte": [
+          "lesen",
+          "steuern",
+          "pflegen"
+        ]
+      }
+    },
+    {
+      "ort": "POST /tokens antwort 201 example",
+      "typ": "TokenNeu",
+      "wert": {
+        "id": "tok-23",
+        "name": "Claude Code",
+        "rechte": [
+          "lesen",
+          "steuern",
+          "pflegen"
+        ],
+        "angelegt_am": "2026-11-08T16:40:00Z",
+        "token": "mh1_Jt0c...4w"
+      }
+    },
+    {
+      "ort": "POST /tokens antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "DELETE /tokens/{token_id} antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "DELETE /tokens/{token_id} antwort 404 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "nicht_gefunden",
+        "detail": "Titel tit-9999 gibt es nicht."
+      }
+    },
+    {
+      "ort": "GET /titel antwort 200 example",
+      "typ": "Suchergebnis",
+      "wert": {
+        "eintraege": [
+          {
+            "id": "tit-0001",
+            "art": "film",
+            "titel": "The Divide",
+            "jahr": 2011,
+            "status": "bestaetigt",
+            "laufzeit_soll": 6720,
+            "poster": "/api/v1/titel/tit-0001/bilder/poster",
+            "tmdb_id": 38541,
+            "relevanz": 1,
+            "verfuegbar": true,
+            "genres": [
+              "Horror",
+              "Science-Fiction"
+            ],
+            "laufzeit": 6720
+          }
+        ],
+        "gesamt": 1
+      }
+    },
+    {
+      "ort": "GET /titel antwort 400 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "ungueltige_anfrage",
+        "detail": "Feld tmdb_id: ganze Zahl erwartet",
+        "felder": [
+          {
+            "feld": "tmdb_id",
+            "meldung": "ganze Zahl erwartet"
+          }
+        ]
+      }
+    },
+    {
+      "ort": "GET /titel antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "GET /export antwort 400 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "ungueltige_anfrage",
+        "detail": "Feld tmdb_id: ganze Zahl erwartet",
+        "felder": [
+          {
+            "feld": "tmdb_id",
+            "meldung": "ganze Zahl erwartet"
+          }
+        ]
+      }
+    },
+    {
+      "ort": "GET /export antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "GET /einstellungen antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "PATCH /einstellungen anfrage nachts",
+      "typ": "EinstellungenAenderung",
+      "wert": {
+        "umwandlung_nachtfenster": "23:00-06:30",
+        "umwandlung_gleichzeitig": 1,
+        "umwandlung_je_tag": 3
+      }
+    },
+    {
+      "ort": "PATCH /einstellungen anfrage aus",
+      "typ": "EinstellungenAenderung",
+      "wert": {
+        "umwandlung_nachtfenster": null,
+        "umwandlung_je_tag": null
+      }
+    },
+    {
+      "ort": "PATCH /einstellungen antwort 400 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "ungueltige_anfrage",
+        "detail": "Feld tmdb_id: ganze Zahl erwartet",
+        "felder": [
+          {
+            "feld": "tmdb_id",
+            "meldung": "ganze Zahl erwartet"
+          }
+        ]
+      }
+    },
+    {
+      "ort": "PATCH /einstellungen antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "GET /genres antwort 200 example",
+      "typ": "GenreListe",
+      "wert": {
+        "eintraege": [
+          {
+            "id": "science-fiction",
+            "name": "Science-Fiction",
+            "anzahl": 12,
+            "genres": [
+              {
+                "id": "Q471839",
+                "name": "Science-Fiction-Film",
+                "anzahl": 9
+              },
+              {
+                "id": "Q140472311",
+                "name": "science fiction television series",
+                "anzahl": 3
+              }
+            ]
+          },
+          {
+            "id": "Q130232",
+            "name": "Filmdrama",
+            "anzahl": 9
+          }
+        ],
+        "sprache": "ger"
+      }
+    },
+    {
+      "ort": "GET /genres antwort 400 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "ungueltige_anfrage",
+        "detail": "Feld tmdb_id: ganze Zahl erwartet",
+        "felder": [
+          {
+            "feld": "tmdb_id",
+            "meldung": "ganze Zahl erwartet"
+          }
+        ]
+      }
+    },
+    {
+      "ort": "GET /genres antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "GET /serien antwort 200 example",
+      "typ": "Serienliste",
+      "wert": {
+        "eintraege": [
+          {
+            "id": "ser-1408",
+            "titel": "Dr. House",
+            "tmdb_id": 1408,
+            "wikidata_id": "Q23558",
+            "staffeln": [
+              {
+                "nummer": 1,
+                "folgen": 22
+              },
+              {
+                "nummer": 2,
+                "folgen": 24
+              }
+            ],
+            "folgen": 46,
+            "gesehen": 3,
+            "erste_folge": {
+              "id": "tit-0101",
+              "art": "folge",
+              "titel": "Dr. House",
+              "status": "bestaetigt",
+              "serie": {
+                "id": "ser-1408",
+                "tmdb_id": 1408,
+                "wikidata_id": "Q23558",
+                "titel": "Dr. House",
+                "staffel": 1,
+                "folge": 1
+              },
+              "verfuegbar": true
+            },
+            "naechste_folge": {
+              "id": "tit-0104",
+              "art": "folge",
+              "titel": "Dr. House",
+              "status": "bestaetigt",
+              "serie": {
+                "id": "ser-1408",
+                "tmdb_id": 1408,
+                "wikidata_id": "Q23558",
+                "titel": "Dr. House",
+                "staffel": 1,
+                "folge": 4
+              },
+              "verfuegbar": true
+            },
+            "poster": "/api/v1/titel/tit-0101/bilder/poster",
+            "verfuegbar": true
+          }
+        ],
+        "gesamt": 1
+      }
+    },
+    {
+      "ort": "GET /serien antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "GET /serien/{serie_id}/folgen antwort 200 example",
+      "typ": "Suchergebnis",
+      "wert": {
+        "eintraege": [
+          {
+            "id": "tit-0102",
+            "art": "folge",
+            "titel": "Pilot",
+            "status": "bestaetigt",
+            "serie": {
+              "id": "ser-1408",
+              "tmdb_id": 1408,
+              "titel": "Dr. House",
+              "staffel": 1,
+              "folge": 1,
+              "folgentitel": "Pilot"
+            },
+            "verfuegbar": true,
+            "laufzeit": 2640
+          }
+        ],
+        "gesamt": 1
+      }
+    },
+    {
+      "ort": "GET /serien/{serie_id}/folgen antwort 404 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "nicht_gefunden",
+        "detail": "Titel tit-9999 gibt es nicht."
+      }
+    },
+    {
+      "ort": "GET /serien/{serie_id}/bilder/{bild_art} antwort 404 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "nicht_gefunden",
+        "detail": "Titel tit-9999 gibt es nicht."
+      }
+    },
+    {
+      "ort": "GET /titel/{titel_id} antwort 200 film",
+      "typ": "Titel",
+      "wert": {
+        "id": "tit-0001",
+        "art": "film",
+        "identitaet": {
+          "tmdb_id": 38541,
+          "titel": "The Divide",
+          "originaltitel": "The Divide",
+          "jahr": 2011,
+          "laufzeit_soll": 6720,
+          "status": "bestaetigt",
+          "herkunft": "bestand",
+          "gesperrt": true,
+          "gesperrt_am": "2026-11-08T14:12:00Z",
+          "gesperrt_von": "Web-Oberflaeche",
+          "belege": [
+            {
+              "feld": "titel",
+              "quelle": "bestand",
+              "wert": "The Divide",
+              "vergleich_quelle": "tmdb",
+              "vergleich_wert": "The Divide",
+              "passt": true
+            },
+            {
+              "feld": "jahr",
+              "quelle": "bestand",
+              "wert": 2011,
+              "vergleich_quelle": "tmdb",
+              "vergleich_wert": 2011,
+              "passt": true
+            },
+            {
+              "feld": "laufzeit",
+              "quelle": "disc",
+              "wert": 6721,
+              "vergleich_quelle": "tmdb",
+              "vergleich_wert": 6720,
+              "toleranz": 180,
+              "passt": true
+            }
+          ]
+        },
+        "fassungen": [
+          {
+            "id": "dat-0001",
+            "titel_id": "tit-0001",
+            "art": "mkv",
+            "rolle": "original",
+            "bezeichnung": "Blu-ray MKV",
+            "groesse": 24614813696,
+            "speicherorte": [
+              {
+                "id": "so-0001",
+                "quelle_id": "qu-raid-zuhause",
+                "pfad": "Filme/The Divide (2011)/The Divide (2011).mkv",
+                "groesse": 24614813696,
+                "zuletzt_gesehen": "2026-11-08T03:00:00Z",
+                "erreichbar": true
+              }
+            ],
+            "technik": {
+              "dauer": 6721,
+              "bitrate": 29300000,
+              "container": "mkv",
+              "video": {
+                "codec": "h264",
+                "profil": "high",
+                "breite": 1920,
+                "hoehe": 1080,
+                "bildrate": 23.976,
+                "zeilensprung": false,
+                "hdr": [
+                  "sdr"
+                ]
+              },
+              "audio": [
+                {
+                  "spur": 1,
+                  "codec": "dtshd",
+                  "kern": "dts",
+                  "kanaele": 6,
+                  "sprache": "eng",
+                  "standard": true
+                },
+                {
+                  "spur": 2,
+                  "codec": "ac3",
+                  "kanaele": 6,
+                  "sprache": "ger",
+                  "standard": false
+                }
+              ],
+              "untertitel": [
+                {
+                  "spur": 3,
+                  "format": "pgs",
+                  "sprache": "ger",
+                  "erzwungen": false,
+                  "angeboten": [
+                    "bilder",
+                    "roh"
+                  ]
+                }
+              ],
+              "kapitel_anzahl": 16
+            }
+          }
+        ],
+        "bilder": {
+          "poster": "/api/v1/titel/tit-0001/bilder/poster",
+          "hintergrund": "/api/v1/titel/tit-0001/bilder/hintergrund",
+          "poster_herkunft": "kandidat",
+          "poster_nachweis": {
+            "quelle": "commons",
+            "seite": "https://commons.wikimedia.org/wiki/File:Beispiel%20Logo.png",
+            "lizenz": "CC BY-SA 4.0",
+            "lizenz_url": "https://creativecommons.org/licenses/by-sa/4.0",
+            "urheber": "Beispiel"
+          },
+          "hintergrund_nachweis": {
+            "quelle": "commons",
+            "seite": "https://commons.wikimedia.org/wiki/File:Beispiel%20Szene.jpg"
+          }
+        },
+        "letzte_pruefung": {
+          "bericht_id": "pb-0001",
+          "datei_id": "dat-0001",
+          "geprueft_am": "2026-11-08T19:42:00Z",
+          "modell": "Apple TV 4K (3. Generation)",
+          "ergebnis": "abweichungen"
+        }
+      }
+    },
+    {
+      "ort": "GET /titel/{titel_id} antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "GET /titel/{titel_id} antwort 404 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "nicht_gefunden",
+        "detail": "Titel tit-9999 gibt es nicht."
+      }
+    },
+    {
+      "ort": "GET /titel/{titel_id}/identitaet antwort 200 example",
+      "typ": "Identitaet",
+      "wert": {
+        "titel": "H264 1080p23976 Sdr",
+        "status": "offen",
+        "herkunft": "dateiname",
+        "gesperrt": false,
+        "belege": [
+          {
+            "feld": "titel",
+            "quelle": "dateiname",
+            "wert": "H264 1080p23976 Sdr"
+          },
+          {
+            "feld": "laufzeit",
+            "quelle": "disc",
+            "wert": 10
+          }
+        ]
+      }
+    },
+    {
+      "ort": "GET /titel/{titel_id}/identitaet antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "GET /titel/{titel_id}/identitaet antwort 404 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "nicht_gefunden",
+        "detail": "Titel tit-9999 gibt es nicht."
+      }
+    },
+    {
+      "ort": "PUT /titel/{titel_id}/identitaet anfrage setzen",
+      "typ": "IdentitaetAenderung",
+      "wert": {
+        "tmdb_id": 38541
+      }
+    },
+    {
+      "ort": "PUT /titel/{titel_id}/identitaet anfrage bestaetigen",
+      "typ": "IdentitaetAenderung",
+      "wert": {
+        "status": "bestaetigt"
+      }
+    },
+    {
+      "ort": "PUT /titel/{titel_id}/identitaet anfrage korrigieren",
+      "typ": "IdentitaetAenderung",
+      "wert": {
+        "gesperrt": false,
+        "tmdb_id": 38541,
+        "status": "bestaetigt"
+      }
+    },
+    {
+      "ort": "PUT /titel/{titel_id}/identitaet antwort 200 example",
+      "typ": "Identitaet",
+      "wert": {
+        "titel": "H264 1080p23976 Sdr",
+        "status": "offen",
+        "herkunft": "dateiname",
+        "gesperrt": false,
+        "belege": [
+          {
+            "feld": "titel",
+            "quelle": "dateiname",
+            "wert": "H264 1080p23976 Sdr"
+          },
+          {
+            "feld": "laufzeit",
+            "quelle": "disc",
+            "wert": 10
+          }
+        ]
+      }
+    },
+    {
+      "ort": "PUT /titel/{titel_id}/identitaet antwort 400 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "ungueltige_anfrage",
+        "detail": "Feld tmdb_id: ganze Zahl erwartet",
+        "felder": [
+          {
+            "feld": "tmdb_id",
+            "meldung": "ganze Zahl erwartet"
+          }
+        ]
+      }
+    },
+    {
+      "ort": "PUT /titel/{titel_id}/identitaet antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "PUT /titel/{titel_id}/identitaet antwort 404 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "nicht_gefunden",
+        "detail": "Titel tit-9999 gibt es nicht."
+      }
+    },
+    {
+      "ort": "PUT /titel/{titel_id}/identitaet antwort 409 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Conflict",
+        "status": 409,
+        "code": "titel_gesperrt",
+        "detail": "Bestaetigt am 2026-11-08 von Claude Code. Zum Aendern gesperrt=false mitsenden."
+      }
+    },
+    {
+      "ort": "GET /titel/{titel_id}/pruefberichte antwort 200 example",
+      "typ": "Liste<Pruefbericht>",
+      "wert": {
+        "eintraege": [
+          {
+            "id": "pb-0001",
+            "titel_id": "tit-0001",
+            "datei_id": "dat-0001",
+            "playlists": [
+
+            ],
+            "geprueft_am": "2026-11-08T19:42:00Z",
+            "pruefplan": "1",
+            "geraet": {
+              "geraet_id": "ger-wohnzimmer",
+              "modell": "Apple TV 4K (3. Generation)",
+              "art": "tv",
+              "ausgabe": "HDMI, 3840x2160 59.94 Hz, SDR, AV-Receiver"
+            },
+            "software": {
+              "name": "Filmhort",
+              "version": "1.2.0 (412)",
+              "system": "tvOS 26.1",
+              "engine": "AVPlayer"
+            },
+            "ebenen": [
+              "innen",
+              "referenzvergleich"
+            ],
+            "ergebnis": "abweichungen",
+            "abweichungen": [
+              {
+                "merkmal": "bildrate",
+                "soll": 23.976,
+                "ist": 59.94,
+                "schwere": "soll",
+                "meldung": "Ausgabe nicht auf Bildrate des Inhalts umgeschaltet (Bildrate angleichen aus)"
+              },
+              {
+                "merkmal": "untertitel_zeit",
+                "soll": 0,
+                "ist": 0.48,
+                "schwere": "muss",
+                "spur": 3,
+                "zeit": 1312.5,
+                "meldung": "PGS-Untertitel 480 ms zu spaet nach Sprung"
+              }
+            ],
+            "nicht_geprueft": [
+              {
+                "merkmal": "menue_bdj",
+                "grund": "Disc-Menues (BD-J) spielt der Server nicht ab"
+              }
+            ],
+            "menues": "nicht_geprueft"
+          }
+        ]
+      }
+    },
+    {
+      "ort": "GET /titel/{titel_id}/pruefberichte antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "GET /titel/{titel_id}/pruefberichte antwort 404 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "nicht_gefunden",
+        "detail": "Titel tit-9999 gibt es nicht."
+      }
+    },
+    {
+      "ort": "PUT /titel/{titel_id}/pruefberichte anfrage abweichungen",
+      "typ": "Pruefbericht",
+      "wert": {
+        "id": "pb-0001",
+        "titel_id": "tit-0001",
+        "datei_id": "dat-0001",
+        "playlists": [
+
+        ],
+        "geprueft_am": "2026-11-08T19:42:00Z",
+        "pruefplan": "1",
+        "geraet": {
+          "geraet_id": "ger-wohnzimmer",
+          "modell": "Apple TV 4K (3. Generation)",
+          "art": "tv",
+          "ausgabe": "HDMI, 3840x2160 59.94 Hz, SDR, AV-Receiver"
+        },
+        "software": {
+          "name": "Filmhort",
+          "version": "1.2.0 (412)",
+          "system": "tvOS 26.1",
+          "engine": "AVPlayer"
+        },
+        "ebenen": [
+          "innen",
+          "referenzvergleich"
+        ],
+        "ergebnis": "abweichungen",
+        "abweichungen": [
+          {
+            "merkmal": "bildrate",
+            "soll": 23.976,
+            "ist": 59.94,
+            "schwere": "soll",
+            "meldung": "Ausgabe nicht auf Bildrate des Inhalts umgeschaltet (Bildrate angleichen aus)"
+          },
+          {
+            "merkmal": "untertitel_zeit",
+            "soll": 0,
+            "ist": 0.48,
+            "schwere": "muss",
+            "spur": 3,
+            "zeit": 1312.5,
+            "meldung": "PGS-Untertitel 480 ms zu spaet nach Sprung"
+          }
+        ],
+        "nicht_geprueft": [
+          {
+            "merkmal": "menue_bdj",
+            "grund": "Disc-Menues (BD-J) spielt der Server nicht ab"
+          }
+        ],
+        "menues": "nicht_geprueft"
+      }
+    },
+    {
+      "ort": "PUT /titel/{titel_id}/pruefberichte anfrage bestanden",
+      "typ": "Pruefbericht",
+      "wert": {
+        "datei_id": "dat-0001",
+        "geprueft_am": "2026-11-08T20:10:00Z",
+        "geraet": {
+          "modell": "Apple TV 4K (2. Generation)",
+          "art": "tv"
+        },
+        "software": {
+          "name": "Filmhort",
+          "version": "1.2.0 (412)",
+          "system": "tvOS 26.1",
+          "engine": "AVPlayer"
+        },
+        "ebenen": [
+          "innen"
+        ],
+        "ergebnis": "bestanden",
+        "abweichungen": [
+
+        ],
+        "menues": "nicht_geprueft"
+      }
+    },
+    {
+      "ort": "PUT /titel/{titel_id}/pruefberichte antwort 200 example",
+      "typ": "Pruefbericht",
+      "wert": {
+        "id": "pb-0001",
+        "titel_id": "tit-0001",
+        "datei_id": "dat-0001",
+        "playlists": [
+
+        ],
+        "geprueft_am": "2026-11-08T19:42:00Z",
+        "pruefplan": "1",
+        "geraet": {
+          "geraet_id": "ger-wohnzimmer",
+          "modell": "Apple TV 4K (3. Generation)",
+          "art": "tv",
+          "ausgabe": "HDMI, 3840x2160 59.94 Hz, SDR, AV-Receiver"
+        },
+        "software": {
+          "name": "Filmhort",
+          "version": "1.2.0 (412)",
+          "system": "tvOS 26.1",
+          "engine": "AVPlayer"
+        },
+        "ebenen": [
+          "innen",
+          "referenzvergleich"
+        ],
+        "ergebnis": "abweichungen",
+        "abweichungen": [
+          {
+            "merkmal": "bildrate",
+            "soll": 23.976,
+            "ist": 59.94,
+            "schwere": "soll",
+            "meldung": "Ausgabe nicht auf Bildrate des Inhalts umgeschaltet (Bildrate angleichen aus)"
+          },
+          {
+            "merkmal": "untertitel_zeit",
+            "soll": 0,
+            "ist": 0.48,
+            "schwere": "muss",
+            "spur": 3,
+            "zeit": 1312.5,
+            "meldung": "PGS-Untertitel 480 ms zu spaet nach Sprung"
+          }
+        ],
+        "nicht_geprueft": [
+          {
+            "merkmal": "menue_bdj",
+            "grund": "Disc-Menues (BD-J) spielt der Server nicht ab"
+          }
+        ],
+        "menues": "nicht_geprueft"
+      }
+    },
+    {
+      "ort": "PUT /titel/{titel_id}/pruefberichte antwort 201 neu",
+      "typ": "Pruefbericht",
+      "wert": {
+        "id": "pb-0001",
+        "titel_id": "tit-0001",
+        "datei_id": "dat-0001",
+        "playlists": [
+
+        ],
+        "geprueft_am": "2026-11-08T19:42:00Z",
+        "pruefplan": "1",
+        "geraet": {
+          "geraet_id": "ger-wohnzimmer",
+          "modell": "Apple TV 4K (3. Generation)",
+          "art": "tv",
+          "ausgabe": "HDMI, 3840x2160 59.94 Hz, SDR, AV-Receiver"
+        },
+        "software": {
+          "name": "Filmhort",
+          "version": "1.2.0 (412)",
+          "system": "tvOS 26.1",
+          "engine": "AVPlayer"
+        },
+        "ebenen": [
+          "innen",
+          "referenzvergleich"
+        ],
+        "ergebnis": "abweichungen",
+        "abweichungen": [
+          {
+            "merkmal": "bildrate",
+            "soll": 23.976,
+            "ist": 59.94,
+            "schwere": "soll",
+            "meldung": "Ausgabe nicht auf Bildrate des Inhalts umgeschaltet (Bildrate angleichen aus)"
+          },
+          {
+            "merkmal": "untertitel_zeit",
+            "soll": 0,
+            "ist": 0.48,
+            "schwere": "muss",
+            "spur": 3,
+            "zeit": 1312.5,
+            "meldung": "PGS-Untertitel 480 ms zu spaet nach Sprung"
+          }
+        ],
+        "nicht_geprueft": [
+          {
+            "merkmal": "menue_bdj",
+            "grund": "Disc-Menues (BD-J) spielt der Server nicht ab"
+          }
+        ],
+        "menues": "nicht_geprueft"
+      }
+    },
+    {
+      "ort": "PUT /titel/{titel_id}/pruefberichte antwort 400 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "ungueltige_anfrage",
+        "detail": "Feld tmdb_id: ganze Zahl erwartet",
+        "felder": [
+          {
+            "feld": "tmdb_id",
+            "meldung": "ganze Zahl erwartet"
+          }
+        ]
+      }
+    },
+    {
+      "ort": "PUT /titel/{titel_id}/pruefberichte antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "PUT /titel/{titel_id}/pruefberichte antwort 404 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "nicht_gefunden",
+        "detail": "Titel tit-9999 gibt es nicht."
+      }
+    },
+    {
+      "ort": "GET /titel/{titel_id}/fassungen antwort 200 example",
+      "typ": "Liste<Datei>",
+      "wert": {
+        "eintraege": [
+          {
+            "id": "dat-14",
+            "titel_id": "tit-8",
+            "art": "mkv",
+            "rolle": "original",
+            "herkunft": "original",
+            "groesse": 7706914,
+            "speicherorte": [
+              {
+                "id": "ort-57",
+                "quelle_id": "qu-testmedien",
+                "pfad": "h264-1080p23976-sdr.mkv",
+                "groesse": 7706914,
+                "zuletzt_gesehen": "2026-11-11T02:08:44Z",
+                "erreichbar": true
+              }
+            ],
+            "technik": {
+              "container": "mkv",
+              "dauer": 10.031,
+              "bitrate": 6146477,
+              "kapitel_anzahl": 4,
+              "video": {
+                "codec": "h264",
+                "profil": "high",
+                "breite": 1920,
+                "hoehe": 1080,
+                "anzeige_breite": 1920,
+                "anzeige_hoehe": 1080,
+                "bildrate": 23.976,
+                "zeilensprung": false,
+                "seitenverhaeltnis": "16:9",
+                "hdr": [
+                  "sdr"
+                ]
+              },
+              "audio": [
+                {
+                  "spur": 2,
+                  "codec": "ac3",
+                  "kanaele": 6,
+                  "sprache": "ger",
+                  "bezeichnung": "AC3 440 Hz",
+                  "standard": true
+                },
+                {
+                  "spur": 3,
+                  "codec": "eac3",
+                  "kanaele": 2,
+                  "sprache": "eng",
+                  "bezeichnung": "EAC3 660 Hz",
+                  "standard": false
+                }
+              ],
+              "untertitel": [
+                {
+                  "spur": 5,
+                  "format": "srt",
+                  "sprache": "ger",
+                  "standard": false
+                },
+                {
+                  "spur": 6,
+                  "format": "srt",
+                  "sprache": "ger",
+                  "erzwungen": true,
+                  "standard": false
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "ort": "GET /titel/{titel_id}/fassungen antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "GET /titel/{titel_id}/fassungen antwort 404 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "nicht_gefunden",
+        "detail": "Titel tit-9999 gibt es nicht."
+      }
+    },
+    {
+      "ort": "GET /titel/{titel_id}/bilder/{bild_art} antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "GET /titel/{titel_id}/bilder/{bild_art} antwort 404 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "nicht_gefunden",
+        "detail": "Titel tit-9999 gibt es nicht."
+      }
+    },
+    {
+      "ort": "GET /titel/{titel_id}/kandidaten/{kandidat}/bild antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "GET /titel/{titel_id}/kandidaten/{kandidat}/bild antwort 404 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "nicht_gefunden",
+        "detail": "Titel tit-9999 gibt es nicht."
+      }
+    },
+    {
+      "ort": "GET /pruefen antwort 200 example",
+      "typ": "Pruefliste",
+      "wert": {
+        "eintraege": [
+          {
+            "titel": {
+              "id": "tit-0004",
+              "art": "film",
+              "titel": "DVD_0173",
+              "status": "offen",
+              "verfuegbar": true
+            },
+            "grund": "Nur Dateiname bekannt, kein Eintrag im Bestand, keine Disc-Hinweise",
+            "unpassende_belege": 0,
+            "kandidaten": [
+
+            ]
+          },
+          {
+            "titel": {
+              "id": "tit-0012",
+              "art": "film",
+              "titel": "Running Man",
+              "jahr": 1987,
+              "status": "vorschlag",
+              "verfuegbar": true
+            },
+            "grund": "Vorschlag mit 1 unpassenden Belegen, Vertrauen 55 %",
+            "grund_code": "vorschlag_unpassend",
+            "grund_werte": {
+              "anzahl": 1,
+              "vertrauen": 55
+            },
+            "unpassende_belege": 1,
+            "kandidaten": [
+              {
+                "tmdb_id": 865,
+                "titel": "Running Man",
+                "originaltitel": "The Running Man",
+                "jahr": 1987,
+                "punkte": 1,
+                "quelle": "tmdb",
+                "bild": "/api/v1/titel/tit-0012/kandidaten/tmdb-865/bild",
+                "gruende": [
+                  {
+                    "text": "Titel gleich",
+                    "text_code": "kandidat_titel_gleich"
+                  },
+                  {
+                    "text": "Jahr 1987 wie erwartet",
+                    "text_code": "kandidat_jahr_gleich",
+                    "text_werte": {
+                      "jahr": 1987
+                    }
+                  },
+                  {
+                    "text": "Laufzeit 101 min passt zur Datei",
+                    "text_code": "kandidat_laufzeit_passt",
+                    "text_werte": {
+                      "minuten": 101
+                    }
+                  },
+                  {
+                    "text": "Mit TMDB-Kennung",
+                    "text_code": "kandidat_tmdb_kennung"
+                  }
+                ]
+              },
+              {
+                "wikidata_id": "Q100000001",
+                "titel": "The Running Man",
+                "jahr": 2025,
+                "punkte": 0.3,
+                "quelle": "wikidata",
+                "gruende": [
+                  {
+                    "text": "Titel gleich",
+                    "text_code": "kandidat_titel_gleich"
+                  },
+                  {
+                    "text": "Jahr 2025 statt 1987",
+                    "text_code": "kandidat_jahr_anders",
+                    "text_werte": {
+                      "jahr": 2025,
+                      "erwartet": 1987
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "gesamt": 2,
+        "je_status": {
+          "offen": 1,
+          "vorschlag": 1
+        },
+        "gleiche_filme": [
+          {
+            "titel": [
+              {
+                "id": "tit-0030",
+                "art": "film",
+                "titel": "Blade Runner",
+                "jahr": 1982,
+                "status": "vorschlag",
+                "verfuegbar": true
+              },
+              {
+                "id": "tit-0031",
+                "art": "film",
+                "titel": "Blade Runner Final Cut",
+                "jahr": 1982,
+                "status": "vorschlag",
+                "verfuegbar": true
+              }
+            ],
+            "tmdb_id": 78,
+            "grund": "Gleiche TMDB-ID 78, anderer Dateiname"
+          }
+        ]
+      }
+    },
+    {
+      "ort": "GET /pruefen antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "POST /pruefen/gleiche-filme anfrage example",
+      "typ": "GleicheFilmeEntscheidung",
+      "wert": {
+        "titel": [
+          "tit-0030",
+          "tit-0031"
+        ],
+        "entscheidung": "getrennt"
+      }
+    },
+    {
+      "ort": "POST /pruefen/gleiche-filme antwort 200 example",
+      "typ": "GleicheFilmeErgebnis",
+      "wert": {
+        "entscheidung": "zusammenlegen",
+        "bleibt": "tit-0030",
+        "entfernt": [
+          "tit-0031"
+        ]
+      }
+    },
+    {
+      "ort": "POST /pruefen/gleiche-filme antwort 400 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "ungueltige_anfrage",
+        "detail": "Feld tmdb_id: ganze Zahl erwartet",
+        "felder": [
+          {
+            "feld": "tmdb_id",
+            "meldung": "ganze Zahl erwartet"
+          }
+        ]
+      }
+    },
+    {
+      "ort": "POST /pruefen/gleiche-filme antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "POST /pruefen/gleiche-filme antwort 404 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "nicht_gefunden",
+        "detail": "Titel tit-9999 gibt es nicht."
+      }
+    },
+    {
+      "ort": "POST /pruefen/gleiche-filme antwort 409 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Conflict",
+        "status": 409,
+        "code": "nicht_vertraeglich",
+        "detail": "tit-0030 und tit-0031 haben verschiedene TMDB-IDs (78 und 335984)."
+      }
+    },
+    {
+      "ort": "GET /dateien/{datei_id} antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "GET /dateien/{datei_id} antwort 404 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "nicht_gefunden",
+        "detail": "Titel tit-9999 gibt es nicht."
+      }
+    },
+    {
+      "ort": "GET /dateien/{datei_id}/stream antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "GET /dateien/{datei_id}/stream antwort 404 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "nicht_gefunden",
+        "detail": "Titel tit-9999 gibt es nicht."
+      }
+    },
+    {
+      "ort": "GET /dateien/{datei_id}/stream antwort 416 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Range Not Satisfiable",
+        "status": 416,
+        "code": "bereich_unerfuellbar",
+        "detail": "Bereich ausserhalb von 48318382080 Bytes"
+      }
+    },
+    {
+      "ort": "HEAD /dateien/{datei_id}/stream antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "HEAD /dateien/{datei_id}/stream antwort 404 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "nicht_gefunden",
+        "detail": "Titel tit-9999 gibt es nicht."
+      }
+    },
+    {
+      "ort": "GET /dateien/{datei_id}/inhalt/{innerer_pfad} antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "GET /dateien/{datei_id}/inhalt/{innerer_pfad} antwort 404 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "nicht_gefunden",
+        "detail": "Titel tit-9999 gibt es nicht."
+      }
+    },
+    {
+      "ort": "GET /dateien/{datei_id}/titelstrom antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "GET /dateien/{datei_id}/titelstrom antwort 400 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "ungueltige_anfrage",
+        "detail": "Feld tmdb_id: ganze Zahl erwartet",
+        "felder": [
+          {
+            "feld": "tmdb_id",
+            "meldung": "ganze Zahl erwartet"
+          }
+        ]
+      }
+    },
+    {
+      "ort": "GET /dateien/{datei_id}/titelstrom antwort 404 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "nicht_gefunden",
+        "detail": "Titel tit-9999 gibt es nicht."
+      }
+    },
+    {
+      "ort": "GET /dateien/{datei_id}/hls/{hls_pfad} antwort 400 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "ungueltige_anfrage",
+        "detail": "Feld tmdb_id: ganze Zahl erwartet",
+        "felder": [
+          {
+            "feld": "tmdb_id",
+            "meldung": "ganze Zahl erwartet"
+          }
+        ]
+      }
+    },
+    {
+      "ort": "GET /dateien/{datei_id}/hls/{hls_pfad} antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "GET /dateien/{datei_id}/hls/{hls_pfad} antwort 404 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "nicht_gefunden",
+        "detail": "Titel tit-9999 gibt es nicht."
+      }
+    },
+    {
+      "ort": "GET /dateien/{datei_id}/untertitel antwort 200 example",
+      "typ": "Liste<UntertitelSpur>",
+      "wert": {
+        "eintraege": [
+          {
+            "spur": 5,
+            "format": "srt",
+            "sprache": "ger",
+            "standard": false,
+            "angeboten": [
+              "webvtt"
+            ]
+          },
+          {
+            "spur": 6,
+            "format": "srt",
+            "sprache": "ger",
+            "erzwungen": true,
+            "standard": false,
+            "angeboten": [
+              "webvtt"
+            ]
+          },
+          {
+            "spur": 32,
+            "format": "vobsub",
+            "angeboten": [
+              "bilder",
+              "roh"
+            ]
+          },
+          {
+            "spur": 10001,
+            "format": "srt",
+            "sprache": "ger",
+            "erzwungen": false,
+            "standard": false,
+            "angeboten": [
+              "webvtt",
+              "roh"
+            ],
+            "sdh": false,
+            "datei": "Film (2001).de.srt"
+          },
+          {
+            "spur": 10002,
+            "format": "ass",
+            "sprache": "eng",
+            "erzwungen": true,
+            "standard": false,
+            "angeboten": [
+              "webvtt",
+              "roh"
+            ],
+            "sdh": false,
+            "datei": "Film (2001).en.forced.ass"
+          }
+        ]
+      }
+    },
+    {
+      "ort": "GET /dateien/{datei_id}/untertitel antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "GET /dateien/{datei_id}/untertitel/{spur} antwort 200 example",
+      "typ": "UntertitelBilder",
+      "wert": {
+        "spur": 5,
+        "aufloesung": {
+          "breite": 720,
+          "hoehe": 576
+        },
+        "eintraege": [
+          {
+            "nummer": 0,
+            "start": 62.48,
+            "ende": 65.2,
+            "bild": "/api/v1/dateien/dat-0042/untertitel/5/bilder/0",
+            "x": 188,
+            "y": 478,
+            "breite": 344,
+            "hoehe": 62
+          },
+          {
+            "nummer": 2,
+            "start": 66.04,
+            "ende": 68.36,
+            "bild": "/api/v1/dateien/dat-0042/untertitel/5/bilder/2",
+            "x": 152,
+            "y": 446,
+            "breite": 416,
+            "hoehe": 94,
+            "erzwungen": true
+          }
+        ]
+      }
+    },
+    {
+      "ort": "GET /dateien/{datei_id}/untertitel/{spur} antwort 400 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "ungueltige_anfrage",
+        "detail": "Feld tmdb_id: ganze Zahl erwartet",
+        "felder": [
+          {
+            "feld": "tmdb_id",
+            "meldung": "ganze Zahl erwartet"
+          }
+        ]
+      }
+    },
+    {
+      "ort": "GET /dateien/{datei_id}/untertitel/{spur} antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "GET /dateien/{datei_id}/untertitel/{spur} antwort 404 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "nicht_gefunden",
+        "detail": "Titel tit-9999 gibt es nicht."
+      }
+    },
+    {
+      "ort": "GET /dateien/{datei_id}/untertitel/{spur}/bilder/{nummer} antwort 400 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "ungueltige_anfrage",
+        "detail": "Feld tmdb_id: ganze Zahl erwartet",
+        "felder": [
+          {
+            "feld": "tmdb_id",
+            "meldung": "ganze Zahl erwartet"
+          }
+        ]
+      }
+    },
+    {
+      "ort": "GET /dateien/{datei_id}/untertitel/{spur}/bilder/{nummer} antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "GET /dateien/{datei_id}/untertitel/{spur}/bilder/{nummer} antwort 404 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "nicht_gefunden",
+        "detail": "Titel tit-9999 gibt es nicht."
+      }
+    },
+    {
+      "ort": "GET /dateien/{datei_id}/kapitel antwort 200 example",
+      "typ": "Liste<Kapitel>",
+      "wert": {
+        "eintraege": [
+          {
+            "nummer": 1,
+            "start": 0,
+            "titel": "Kapitel 1"
+          },
+          {
+            "nummer": 2,
+            "start": 412.5,
+            "titel": "Kapitel 2"
+          }
+        ]
+      }
+    },
+    {
+      "ort": "GET /dateien/{datei_id}/kapitel antwort 400 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "ungueltige_anfrage",
+        "detail": "Feld tmdb_id: ganze Zahl erwartet",
+        "felder": [
+          {
+            "feld": "tmdb_id",
+            "meldung": "ganze Zahl erwartet"
+          }
+        ]
+      }
+    },
+    {
+      "ort": "GET /dateien/{datei_id}/kapitel antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "GET /dateien/{datei_id}/kapitel antwort 404 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "nicht_gefunden",
+        "detail": "Titel tit-9999 gibt es nicht."
+      }
+    },
+    {
+      "ort": "GET /dateien/{datei_id}/versatz antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "GET /dateien/{datei_id}/versatz antwort 404 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "nicht_gefunden",
+        "detail": "Titel tit-9999 gibt es nicht."
+      }
+    },
+    {
+      "ort": "PUT /dateien/{datei_id}/versatz anfrage example",
+      "typ": "VersatzMeldung",
+      "wert": {
+        "ton_ms": -120,
+        "untertitel_ms": 500
+      }
+    },
+    {
+      "ort": "PUT /dateien/{datei_id}/versatz antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "PUT /dateien/{datei_id}/versatz antwort 404 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "nicht_gefunden",
+        "detail": "Titel tit-9999 gibt es nicht."
+      }
+    },
+    {
+      "ort": "GET /quellen antwort 200 example",
+      "typ": "Liste<Quelle>",
+      "wert": {
+        "eintraege": [
+          {
+            "id": "qu-testmedien",
+            "name": "testmedien",
+            "art": "lokal",
+            "wurzel": "/mnt/platte/filme",
+            "erreichbar": true,
+            "entfernbar": false,
+            "dateien": 62,
+            "zuletzt_gescannt": "2026-11-11T02:08:44Z"
+          },
+          {
+            "id": "qu-ferienhaus",
+            "name": "RAID Ferienhaus",
+            "art": "server_foederation",
+            "wurzel": "https://ferien.example:8443",
+            "erreichbar": true,
+            "zuletzt_gescannt": "2026-11-08T03:00:00Z",
+            "dateien": 2,
+            "bandbreite": [
+              {
+                "standort": "zuhause",
+                "bit_pro_s": 40000000,
+                "gemessen_am": "2026-11-08T03:00:00Z"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "ort": "GET /quellen antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "POST /quellen anfrage example",
+      "typ": "QuelleAnlage",
+      "wert": {
+        "pfad": "/media/filme/Filme"
+      }
+    },
+    {
+      "ort": "POST /quellen antwort 400 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "ungueltige_anfrage",
+        "detail": "Feld tmdb_id: ganze Zahl erwartet",
+        "felder": [
+          {
+            "feld": "tmdb_id",
+            "meldung": "ganze Zahl erwartet"
+          }
+        ]
+      }
+    },
+    {
+      "ort": "POST /quellen antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "POST /quellen antwort 409 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Conflict",
+        "status": 409,
+        "code": "quelle_ueberschneidung",
+        "detail": "/media/filme liegt in der Quelle qu-filme."
+      }
+    },
+    {
+      "ort": "GET /quellen/{quelle_id} antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "GET /quellen/{quelle_id} antwort 404 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "nicht_gefunden",
+        "detail": "Titel tit-9999 gibt es nicht."
+      }
+    },
+    {
+      "ort": "DELETE /quellen/{quelle_id} antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "DELETE /quellen/{quelle_id} antwort 404 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "nicht_gefunden",
+        "detail": "Titel tit-9999 gibt es nicht."
+      }
+    },
+    {
+      "ort": "DELETE /quellen/{quelle_id} antwort 409 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Conflict",
+        "status": 409,
+        "code": "quelle_fest",
+        "detail": "Quelle qu-mediathek steht in der Konfiguration und bleibt."
+      }
+    },
+    {
+      "ort": "POST /quellen/{quelle_id}/aufraeumen antwort 200 example",
+      "typ": "Aufraeumen",
+      "wert": {
+        "quelle_id": "qu-testmedien",
+        "probe": true,
+        "ziel": ".verwaist",
+        "verschoben": [
+
+        ],
+        "titel_entfernt": [
+
+        ],
+        "bleibt": [
+
+        ],
+        "meldung": "0 verwaiste Sidecars kaemen nach .verwaist, 0 Titel fielen weg, 0 blieben",
+        "meldung_code": "aufraeumen_probe",
+        "meldung_werte": {
+          "verschoben": 0,
+          "titel": 0,
+          "bleibt": 0,
+          "ziel": ".verwaist"
+        }
+      }
+    },
+    {
+      "ort": "POST /quellen/{quelle_id}/aufraeumen antwort 400 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "ungueltige_anfrage",
+        "detail": "Feld tmdb_id: ganze Zahl erwartet",
+        "felder": [
+          {
+            "feld": "tmdb_id",
+            "meldung": "ganze Zahl erwartet"
+          }
+        ]
+      }
+    },
+    {
+      "ort": "POST /quellen/{quelle_id}/aufraeumen antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "POST /quellen/{quelle_id}/aufraeumen antwort 404 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "nicht_gefunden",
+        "detail": "Titel tit-9999 gibt es nicht."
+      }
+    },
+    {
+      "ort": "GET /quellen/{quelle_id}/inhalt antwort 200 example",
+      "typ": "Quelleninhalt",
+      "wert": {
+        "eintraege": [
+          {
+            "pfad": "Filme/The Divide (2011)/The Divide (2011).mkv",
+            "groesse": 24614813696,
+            "geaendert_am": "2024-03-02T19:44:10Z",
+            "medienart": "video",
+            "datei_ids": [
+              "dat-0001"
+            ]
+          },
+          {
+            "pfad": "Serien/Game of Thrones/S01_D1.img",
+            "groesse": 46871150592,
+            "geaendert_am": "2023-12-27T10:02:51Z",
+            "medienart": "abbild",
+            "datei_ids": [
+              "dat-0003",
+              "dat-0004"
+            ],
+            "sidecar": "vorhanden"
+          },
+          {
+            "pfad": "Serien/Game of Thrones/S01_D1.img.mediathek.json",
+            "groesse": 2817,
+            "geaendert_am": "2026-11-08T17:59:36Z",
+            "medienart": "sonstige"
+          },
+          {
+            "pfad": "Serien/Dr. House/S02E01-E04.iso.mediathek.json",
+            "groesse": 3114,
+            "geaendert_am": "2026-11-09T20:12:03Z",
+            "medienart": "sonstige",
+            "datei_ids": [
+              "dat-51",
+              "dat-52",
+              "dat-53",
+              "dat-54"
+            ],
+            "sidecar": "verwaist",
+            "verfuegbar_grund": "abbild_fehlt"
+          }
+        ],
+        "weiter": "s50"
+      }
+    },
+    {
+      "ort": "GET /quellen/{quelle_id}/inhalt antwort 400 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "ungueltige_anfrage",
+        "detail": "Feld tmdb_id: ganze Zahl erwartet",
+        "felder": [
+          {
+            "feld": "tmdb_id",
+            "meldung": "ganze Zahl erwartet"
+          }
+        ]
+      }
+    },
+    {
+      "ort": "GET /quellen/{quelle_id}/inhalt antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "GET /quellen/{quelle_id}/inhalt antwort 404 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "nicht_gefunden",
+        "detail": "Titel tit-9999 gibt es nicht."
+      }
+    },
+    {
+      "ort": "GET /quellen/{quelle_id}/befunde antwort 200 example",
+      "typ": "Quellenbefunde",
+      "wert": {
+        "quelle_id": "qu-mediathek",
+        "gelesen_am": "2026-11-10T22:30:00Z",
+        "abbild_fehlt": 1,
+        "sidecar_verwaist": 1,
+        "titel_im_katalog": 1,
+        "mit_kandidat": 1,
+        "vorschlaege": {
+          "verschieben": 1,
+          "sidecar_verwaisen": 1
+        },
+        "befunde": [
+          {
+            "pfad": "Gattaca (1997).iso",
+            "grund": "sidecar_verwaist",
+            "art": "iso",
+            "groesse": 4214403072,
+            "titel": [
+              {
+                "id": "tit-88",
+                "titel": "Gattaca",
+                "jahr": 1997,
+                "im_katalog": false
+              }
+            ],
+            "kandidaten": 0,
+            "vorschlag": "sidecar_verwaisen",
+            "vorschlag_text": "Keine Datei gleichen Namens oder gleicher Groesse in den Quellen: Sidecar nach .verwaist (aufraeumen)",
+            "vorschlag_code": "befund_sidecar_verwaisen",
+            "vorschlag_werte": {
+              "ziel": ".verwaist"
+            }
+          },
+          {
+            "pfad": "Pulp Fiction (1994).iso",
+            "grund": "abbild_fehlt",
+            "art": "iso",
+            "groesse": 7834583040,
+            "fehlt_seit": "2026-11-10T02:00:00Z",
+            "titel": [
+              {
+                "id": "tit-412",
+                "titel": "Pulp Fiction",
+                "jahr": 1994,
+                "im_katalog": true
+              }
+            ],
+            "kandidat": {
+              "quelle_id": "qu-archiv",
+              "pfad": "pulp-fiction/Pulp Fiction (1994).iso",
+              "groesse": 7834583040,
+              "passt": "name_und_groesse",
+              "datei_ids": [
+                "dat-301"
+              ]
+            },
+            "kandidaten": 1,
+            "vorschlag": "verschieben",
+            "vorschlag_text": "qu-archiv:pulp-fiction/Pulp Fiction (1994).iso hat Namen und Groesse der fehlenden Datei: an Pulp Fiction (1994).iso zurueckverschieben",
+            "vorschlag_code": "befund_verschieben",
+            "vorschlag_werte": {
+              "kandidat": "qu-archiv:pulp-fiction/Pulp Fiction (1994).iso",
+              "pfad": "Pulp Fiction (1994).iso"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "ort": "GET /quellen/{quelle_id}/befunde antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "GET /quellen/{quelle_id}/befunde antwort 404 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "nicht_gefunden",
+        "detail": "Titel tit-9999 gibt es nicht."
+      }
+    },
+    {
+      "ort": "GET /standbilder antwort 200 example",
+      "typ": "StandbildListe",
+      "wert": {
+        "freigabe_noetig": true,
+        "eintraege": [
+          {
+            "titel_id": "tit-12",
+            "titel": "Blade Runner 2049",
+            "jahr": 2017,
+            "bild": "/api/v1/standbilder/tit-12/bild",
+            "breite": 1920,
+            "hoehe": 796,
+            "sekunde": 2457.4,
+            "freigabe": "ungeprueft",
+            "angelegt_am": "2026-12-11T02:14:00Z",
+            "auftrag_id": "auf-61",
+            "verworfen": 0
+          }
+        ]
+      }
+    },
+    {
+      "ort": "GET /standbilder antwort 400 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "ungueltige_anfrage",
+        "detail": "Feld tmdb_id: ganze Zahl erwartet",
+        "felder": [
+          {
+            "feld": "tmdb_id",
+            "meldung": "ganze Zahl erwartet"
+          }
+        ]
+      }
+    },
+    {
+      "ort": "GET /standbilder antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "GET /standbilder/{titel_id}/bild antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "GET /standbilder/{titel_id}/bild antwort 404 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "nicht_gefunden",
+        "detail": "Titel tit-9999 gibt es nicht."
+      }
+    },
+    {
+      "ort": "POST /standbilder/{titel_id}/freigeben antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "POST /standbilder/{titel_id}/freigeben antwort 404 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "nicht_gefunden",
+        "detail": "Titel tit-9999 gibt es nicht."
+      }
+    },
+    {
+      "ort": "POST /standbilder/{titel_id}/verwerfen antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "POST /standbilder/{titel_id}/verwerfen antwort 404 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "nicht_gefunden",
+        "detail": "Titel tit-9999 gibt es nicht."
+      }
+    },
+    {
+      "ort": "POST /quellen/{quelle_id}/scannen anfrage example",
+      "typ": "ScanAnfrage",
+      "wert": {
+        "pfad": "Sicherung",
+        "pruefsummen": false
+      }
+    },
+    {
+      "ort": "POST /quellen/{quelle_id}/scannen antwort 202 example",
+      "typ": "Auftrag",
+      "wert": {
+        "id": "auf-412",
+        "art": "scan",
+        "status": "wartet",
+        "quelle_id": "qu-mediathek",
+        "parameter": {
+          "pfad": "Serien/Dr. House"
+        },
+        "fortschritt": 0,
+        "meldung": "Wartet auf das laufende Einlesen",
+        "meldung_code": "scan_wartet",
+        "angelegt_am": "2026-11-10T09:12:44Z"
+      }
+    },
+    {
+      "ort": "POST /quellen/{quelle_id}/scannen antwort 400 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "ungueltige_anfrage",
+        "detail": "Feld tmdb_id: ganze Zahl erwartet",
+        "felder": [
+          {
+            "feld": "tmdb_id",
+            "meldung": "ganze Zahl erwartet"
+          }
+        ]
+      }
+    },
+    {
+      "ort": "POST /quellen/{quelle_id}/scannen antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "POST /wiedergabe/aushandeln anfrage example",
+      "typ": "AushandelnAnfrage",
+      "wert": {
+        "titel_id": "tit-0001",
+        "geraet_id": "ger-wohnzimmer",
+        "faehigkeiten": {
+          "container": [
+            "mkv",
+            "m2ts",
+            "iso",
+            "img",
+            "mp4",
+            "hls"
+          ],
+          "video": [
+            "hevc",
+            "h264"
+          ],
+          "hdr": [
+            "hdr10",
+            "hlg",
+            "dv5",
+            "dv8"
+          ],
+          "audio": [
+            "ac3",
+            "eac3",
+            "pcm",
+            "aac"
+          ],
+          "untertitel": [
+            "pgs",
+            "webvtt"
+          ],
+          "max_bitrate": 95000000,
+          "max_aufloesung": {
+            "breite": 3840,
+            "hoehe": 2160
+          },
+          "bildraten": [
+            23.976,
+            24,
+            25,
+            50,
+            59.94
+          ]
+        },
+        "sprachen": [
+          "ger",
+          "eng"
+        ]
+      }
+    },
+    {
+      "ort": "POST /wiedergabe/aushandeln anfrage apple_tv",
+      "typ": "AushandelnAnfrage",
+      "wert": {
+        "titel_id": "tit-0006",
+        "geraet_id": "ger-wohnzimmer",
+        "faehigkeiten": {
+          "container": [
+            "mkv",
+            "m2ts",
+            "iso",
+            "img",
+            "mp4",
+            "hls"
+          ],
+          "video": [
+            "hevc",
+            "h264"
+          ],
+          "hdr": [
+            "sdr",
+            "hdr10",
+            "hlg",
+            "dv5",
+            "dv8"
+          ],
+          "audio": [
+            "ac3",
+            "eac3",
+            "pcm",
+            "aac",
+            "alac",
+            "flac"
+          ],
+          "audio_durchreichen": [
+
+          ],
+          "untertitel": [
+            "pgs",
+            "vobsub",
+            "webvtt",
+            "tx3g"
+          ],
+          "max_bitrate": 90000000,
+          "max_aufloesung": {
+            "breite": 3840,
+            "hoehe": 2160
+          },
+          "bildraten": [
+            23.976,
+            24,
+            25,
+            29.97,
+            50,
+            59.94
+          ],
+          "bildrate_max": 60,
+          "bildrate_glaettung": "vorab",
+          "regeln": [
+            {
+              "wenn": {
+                "container": [
+                  "hls",
+                  "mp4"
+                ]
+              },
+              "nur": {
+                "untertitel": [
+                  "webvtt",
+                  "tx3g"
+                ]
+              },
+              "hinweis": "AVPlayer zeigt in HLS und MP4 nur WebVTT und tx3g"
+            }
+          ]
+        },
+        "sprachen": [
+          "de",
+          "en"
+        ]
+      }
+    },
+    {
+      "ort": "POST /wiedergabe/aushandeln anfrage webos",
+      "typ": "AushandelnAnfrage",
+      "wert": {
+        "titel_id": "tit-0006",
+        "geraet_id": "ger-schlafzimmer",
+        "faehigkeiten": {
+          "container": [
+            "mkv",
+            "m2ts",
+            "mpeg_ps",
+            "mp4",
+            "hls"
+          ],
+          "video": [
+            "hevc",
+            "h264",
+            "mpeg2",
+            "av1"
+          ],
+          "hdr": [
+            "sdr",
+            "hdr10",
+            "hlg",
+            "dv5",
+            "dv8"
+          ],
+          "audio": [
+            "ac3",
+            "eac3",
+            "aac",
+            "pcm",
+            "opus",
+            "mp2",
+            "dts",
+            "dtshd"
+          ],
+          "untertitel": [
+            "webvtt"
+          ],
+          "max_bitrate": 60000000,
+          "max_aufloesung": {
+            "breite": 3840,
+            "hoehe": 2160
+          },
+          "bildraten": [
+            23.976,
+            24,
+            25,
+            29.97,
+            50,
+            59.94
+          ],
+          "regeln": [
+            {
+              "wenn": {
+                "container": [
+                  "mkv",
+                  "m2ts",
+                  "mp4"
+                ],
+                "ab_aufloesung": {
+                  "breite": 3840,
+                  "hoehe": 2160
+                }
+              },
+              "nur": {
+                "video": [
+                  "hevc",
+                  "h264"
+                ],
+                "audio": [
+                  "ac3",
+                  "eac3",
+                  "aac"
+                ]
+              },
+              "hinweis": "webOS - bei UHD in MKV, MP4 und TS nur H.264/HEVC mit DD, DD+ oder AAC"
+            },
+            {
+              "wenn": {
+                "container": [
+                  "mkv",
+                  "m2ts",
+                  "mpeg_ps"
+                ]
+              },
+              "nur": {
+                "hdr": [
+                  "sdr",
+                  "hdr10",
+                  "hlg"
+                ]
+              },
+              "hinweis": "webOS - Dolby Vision nur aus MP4 und HLS"
+            }
+          ]
+        },
+        "sprachen": [
+          "ger",
+          "eng"
+        ]
+      }
+    },
+    {
+      "ort": "POST /wiedergabe/aushandeln anfrage tizen",
+      "typ": "AushandelnAnfrage",
+      "wert": {
+        "titel_id": "tit-0001",
+        "geraet_id": "ger-kueche",
+        "faehigkeiten": {
+          "container": [
+            "mkv",
+            "m2ts",
+            "mpeg_ps",
+            "mp4",
+            "hls"
+          ],
+          "video": [
+            "hevc",
+            "h264",
+            "mpeg2",
+            "av1"
+          ],
+          "hdr": [
+            "sdr",
+            "hdr10",
+            "hdr10plus",
+            "hlg"
+          ],
+          "audio": [
+            "ac3",
+            "eac3",
+            "aac",
+            "pcm",
+            "opus"
+          ],
+          "untertitel": [
+            "webvtt"
+          ],
+          "max_bitrate": 80000000,
+          "max_aufloesung": {
+            "breite": 3840,
+            "hoehe": 2160
+          },
+          "bildraten": [
+            23.976,
+            24,
+            25,
+            29.97,
+            50,
+            59.94
+          ],
+          "regeln": [
+            {
+              "wenn": {
+                "container": [
+                  "mkv",
+                  "m2ts",
+                  "mpeg_ps",
+                  "mp4"
+                ]
+              },
+              "nur": {
+                "untertitel": [
+
+                ]
+              },
+              "hinweis": "AVPlay zeigt eingebettete Untertitel nicht, nur externe"
+            }
+          ]
+        },
+        "sprachen": [
+          "deu"
+        ]
+      }
+    },
+    {
+      "ort": "POST /wiedergabe/aushandeln anfrage android_tv",
+      "typ": "AushandelnAnfrage",
+      "wert": {
+        "titel_id": "tit-0006",
+        "geraet_id": "ger-shield",
+        "faehigkeiten": {
+          "container": [
+            "mkv",
+            "m2ts",
+            "mpeg_ps",
+            "mp4",
+            "hls"
+          ],
+          "video": [
+            "hevc",
+            "h264",
+            "mpeg2",
+            "vc1"
+          ],
+          "hdr": [
+            "sdr",
+            "hdr10",
+            "hlg",
+            "dv5",
+            "dv8"
+          ],
+          "audio": [
+            "ac3",
+            "eac3",
+            "pcm",
+            "aac",
+            "flac",
+            "opus"
+          ],
+          "audio_durchreichen": [
+            "dts",
+            "dtshd",
+            "truehd"
+          ],
+          "untertitel": [
+            "pgs",
+            "vobsub",
+            "srt",
+            "ass",
+            "webvtt"
+          ],
+          "max_bitrate": 90000000,
+          "max_aufloesung": {
+            "breite": 3840,
+            "hoehe": 2160
+          },
+          "bildraten": [
+            23.976,
+            24,
+            25,
+            29.97,
+            50,
+            59.94
+          ],
+          "regeln": [
+            {
+              "wenn": {
+                "container": [
+                  "mkv"
+                ]
+              },
+              "nur": {
+                "hdr": [
+                  "sdr",
+                  "hdr10",
+                  "hlg"
+                ]
+              },
+              "hinweis": "Media3 - Dolby Vision aus MKV nicht verlaesslich"
+            }
+          ]
+        },
+        "sprachen": [
+          "de",
+          "en"
+        ]
+      }
+    },
+    {
+      "ort": "POST /wiedergabe/aushandeln antwort 200 direkt",
+      "typ": "AushandelnAntwort",
+      "wert": {
+        "titel_id": "tit-0001",
+        "angebote": [
+          {
+            "rang": 1,
+            "art": "original",
+            "datei_id": "dat-0001",
+            "speicherort_id": "so-0001",
+            "url": "/api/v1/dateien/dat-0001/stream?zugang=z1_8Hk...",
+            "protokoll": "range",
+            "container": "mkv",
+            "video_codec": "h264",
+            "hdr_effektiv": "sdr",
+            "audio": [
+              {
+                "spur": 2,
+                "codec": "ac3",
+                "sprache": "ger",
+                "ueber_kern": false
+              }
+            ],
+            "untertitel": [
+              {
+                "spur": 3,
+                "sprache": "ger",
+                "weg": "eingebettet"
+              }
+            ],
+            "bildrate": 23.976,
+            "bitrate": 29300000,
+            "eignung": "eingeschraenkt",
+            "einschraenkungen": [
+              {
+                "code": "audio_codec",
+                "text": "Spur 1 (DTS-HD MA, eng) nicht abspielbar; deutsche AC-3 vorhanden"
+              }
+            ]
+          }
+        ],
+        "abgelehnt": [
+
+        ]
+      }
+    },
+    {
+      "ort": "POST /wiedergabe/aushandeln antwort 200 nichts_passt",
+      "typ": "AushandelnAntwort",
+      "wert": {
+        "titel_id": "tit-0004",
+        "angebote": [
+
+        ],
+        "abgelehnt": [
+          {
+            "datei_id": "dat-0004",
+            "gruende": [
+              {
+                "code": "video_codec",
+                "text": "MPEG-2 Video kann dieses Geraet nicht dekodieren"
+              }
+            ]
+          }
+        ],
+        "vorschlag": {
+          "aktion": "umwandlung_anfordern",
+          "text": "MPEG-2 nicht abspielbar. Umwandlung nach H.264 anfordern?",
+          "auftrag": {
+            "art": "umwandlung",
+            "datei_id": "dat-0004",
+            "ziel": {
+              "container": "mp4",
+              "video": "h264",
+              "audio": "aac"
+            }
+          }
+        }
+      }
+    },
+    {
+      "ort": "POST /wiedergabe/aushandeln antwort 200 regeln_webos",
+      "typ": "AushandelnAntwort",
+      "wert": {
+        "abgelehnt": [
+
+        ],
+        "angebote": [
+          {
+            "art": "original",
+            "audio": [
+              {
+                "codec": "eac3",
+                "sprache": "ger",
+                "spur": 2,
+                "ueber_kern": false
+              }
+            ],
+            "bildrate": 23.976,
+            "bitrate": 52000000,
+            "container": "mkv",
+            "datei_id": "dat-0007",
+            "eignung": "eingeschraenkt",
+            "einschraenkungen": [
+              {
+                "code": "hdr_rueckfall",
+                "regel": 1,
+                "text": "Dolby Vision Profil 8 wird als HDR10 gezeigt (webOS - Dolby Vision nur aus MP4 und HLS)"
+              },
+              {
+                "code": "audio_codec",
+                "regel": 0,
+                "text": "Spur 1 (DTS-HD MA, eng) nicht abspielbar (webOS - bei UHD in MKV, MP4 und TS nur H.264/HEVC mit DD, DD+ oder AAC)"
+              }
+            ],
+            "hdr_effektiv": "hdr10",
+            "protokoll": "range",
+            "rang": 1,
+            "speicherort_id": "so-0007",
+            "untertitel": [
+              {
+                "sprache": "ger",
+                "spur": 3,
+                "weg": "bilder"
+              }
+            ],
+            "url": "/api/v1/dateien/dat-0007/stream?zugang=z1_beispiel",
+            "video_codec": "hevc"
+          }
+        ],
+        "titel_id": "tit-0006"
+      }
+    },
+    {
+      "ort": "POST /wiedergabe/aushandeln antwort 200 glaettung_vorab",
+      "typ": "AushandelnAntwort",
+      "wert": {
+        "abgelehnt": [
+
+        ],
+        "angebote": [
+          {
+            "art": "umwandlung",
+            "audio": [
+              {
+                "codec": "ac3",
+                "sprache": "ger",
+                "spur": 1,
+                "ueber_kern": false
+              },
+              {
+                "codec": "eac3",
+                "datei_id": "dat-0009",
+                "sprache": "eng",
+                "spur": 1,
+                "ueber_kern": false,
+                "url": "/api/v1/dateien/dat-0009/stream?zugang=z1_beispiel"
+              }
+            ],
+            "bildrate": 59.94,
+            "bitrate": 16600000,
+            "container": "mp4",
+            "datei_id": "dat-0008",
+            "eignung": "voll",
+            "einschraenkungen": [
+
+            ],
+            "hdr_effektiv": "sdr",
+            "protokoll": "range",
+            "rang": 1,
+            "speicherort_id": "so-0008",
+            "untertitel": [
+
+            ],
+            "url": "/api/v1/dateien/dat-0008/stream?zugang=z1_beispiel",
+            "video_codec": "hevc"
+          },
+          {
+            "art": "original",
+            "audio": [
+              {
+                "codec": "ac3",
+                "sprache": "ger",
+                "spur": 2,
+                "ueber_kern": false
+              },
+              {
+                "codec": "eac3",
+                "datei_id": "dat-0009",
+                "sprache": "eng",
+                "spur": 1,
+                "ueber_kern": false,
+                "url": "/api/v1/dateien/dat-0009/stream?zugang=z1_beispiel"
+              }
+            ],
+            "bildrate": 23.976,
+            "bitrate": 29300000,
+            "container": "mkv",
+            "datei_id": "dat-0001",
+            "eignung": "eingeschraenkt",
+            "einschraenkungen": [
+              {
+                "code": "audio_codec",
+                "text": "Spur 1 (DTS-HD MA, eng) nicht abspielbar"
+              }
+            ],
+            "hdr_effektiv": "sdr",
+            "protokoll": "range",
+            "rang": 2,
+            "speicherort_id": "so-0001",
+            "untertitel": [
+              {
+                "sprache": "ger",
+                "spur": 3,
+                "weg": "eingebettet"
+              }
+            ],
+            "url": "/api/v1/dateien/dat-0001/stream?zugang=z1_beispiel",
+            "video_codec": "h264"
+          },
+          {
+            "art": "original",
+            "audio": [
+              {
+                "codec": "ac3",
+                "sprache": "ger",
+                "spur": 2,
+                "ueber_kern": false
+              }
+            ],
+            "bildrate": 23.976,
+            "bitrate": 34800000,
+            "container": "img",
+            "datei_id": "dat-0002",
+            "eignung": "eingeschraenkt",
+            "einschraenkungen": [
+              {
+                "code": "audio_codec",
+                "text": "Spur 1 (DTS-HD MA, eng) nicht abspielbar"
+              }
+            ],
+            "hdr_effektiv": "sdr",
+            "playlist": 800,
+            "protokoll": "range",
+            "rang": 3,
+            "speicherort_id": "so-0002",
+            "untertitel": [
+              {
+                "sprache": "ger",
+                "spur": 3,
+                "weg": "eingebettet"
+              }
+            ],
+            "url": "/api/v1/dateien/dat-0002/stream?zugang=z1_beispiel",
+            "video_codec": "h264"
+          }
+        ],
+        "titel_id": "tit-0001"
+      }
+    },
+    {
+      "ort": "POST /wiedergabe/aushandeln antwort 400 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "ungueltige_anfrage",
+        "detail": "Feld tmdb_id: ganze Zahl erwartet",
+        "felder": [
+          {
+            "feld": "tmdb_id",
+            "meldung": "ganze Zahl erwartet"
+          }
+        ]
+      }
+    },
+    {
+      "ort": "POST /wiedergabe/aushandeln antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "POST /wiedergabe/aushandeln antwort 404 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "nicht_gefunden",
+        "detail": "Titel tit-9999 gibt es nicht."
+      }
+    },
+    {
+      "ort": "GET /geraete antwort 200 example",
+      "typ": "Liste<Geraet>",
+      "wert": {
+        "eintraege": [
+          {
+            "id": "ger-wohnzimmer",
+            "name": "Wohnzimmer",
+            "art": "tv",
+            "plattform": "tvos",
+            "status": "gekoppelt",
+            "verbunden": true,
+            "zuletzt_verbunden": "2026-11-08T03:00:00Z",
+            "steuerbar": true,
+            "faehigkeiten": {
+              "container": [
+                "mkv",
+                "m2ts",
+                "iso",
+                "img",
+                "mp4",
+                "hls"
+              ],
+              "video": [
+                "hevc",
+                "h264"
+              ],
+              "hdr": [
+                "sdr",
+                "hdr10",
+                "hlg",
+                "dv5",
+                "dv8"
+              ],
+              "audio": [
+                "ac3",
+                "eac3",
+                "pcm",
+                "aac"
+              ],
+              "audio_durchreichen": [
+
+              ],
+              "untertitel": [
+                "pgs",
+                "vobsub",
+                "webvtt"
+              ],
+              "max_bitrate": 90000000,
+              "max_aufloesung": {
+                "breite": 3840,
+                "hoehe": 2160
+              },
+              "bildraten": [
+                23.976,
+                24,
+                25,
+                50,
+                59.94
+              ]
+            },
+            "zustand": {
+              "status": "spielt",
+              "titel_id": "tit-0001",
+              "datei_id": "dat-0001",
+              "position": 2712.4,
+              "dauer": 6721,
+              "audio_spur": 2,
+              "lautstaerke": 0.6,
+              "zeit": "2026-11-08T20:15:04Z"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "ort": "GET /geraete antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "GET /geraete/{geraet_id} antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "GET /geraete/{geraet_id} antwort 404 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "nicht_gefunden",
+        "detail": "Titel tit-9999 gibt es nicht."
+      }
+    },
+    {
+      "ort": "PATCH /geraete/{geraet_id} anfrage example",
+      "typ": "GeraetAenderung",
+      "wert": {
+        "name": "Wohnzimmer"
+      }
+    },
+    {
+      "ort": "PATCH /geraete/{geraet_id} antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "DELETE /geraete/{geraet_id} antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "POST /geraete/{geraet_id}/wiedergabe anfrage example",
+      "typ": "WiedergabeStart",
+      "wert": {
+        "titel_id": "tit-0001",
+        "audio_sprache": "de"
+      }
+    },
+    {
+      "ort": "POST /geraete/{geraet_id}/wiedergabe antwort 202 example",
+      "typ": "BefehlQuittung",
+      "wert": {
+        "befehl_id": "bef-0091",
+        "geraet_id": "ger-wohnzimmer",
+        "zugestellt_am": "2026-11-08T20:15:02Z"
+      }
+    },
+    {
+      "ort": "POST /geraete/{geraet_id}/wiedergabe antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "POST /geraete/{geraet_id}/wiedergabe antwort 404 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "nicht_gefunden",
+        "detail": "Titel tit-9999 gibt es nicht."
+      }
+    },
+    {
+      "ort": "POST /geraete/{geraet_id}/wiedergabe antwort 409 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Conflict",
+        "status": 409,
+        "code": "geraet_nicht_erreichbar",
+        "detail": "Arbeitszimmer ist seit 2026-11-08T18:40:00Z nicht verbunden. App am Geraet oeffnen."
+      }
+    },
+    {
+      "ort": "POST /geraete/{geraet_id}/befehle anfrage pause",
+      "typ": "Steuerbefehl",
+      "wert": {
+        "befehl": "pause"
+      }
+    },
+    {
+      "ort": "POST /geraete/{geraet_id}/befehle anfrage springen",
+      "typ": "Steuerbefehl",
+      "wert": {
+        "befehl": "springen",
+        "position": 3600
+      }
+    },
+    {
+      "ort": "POST /geraete/{geraet_id}/befehle anfrage relativ",
+      "typ": "Steuerbefehl",
+      "wert": {
+        "befehl": "relativ",
+        "sekunden": -30
+      }
+    },
+    {
+      "ort": "POST /geraete/{geraet_id}/befehle anfrage ton",
+      "typ": "Steuerbefehl",
+      "wert": {
+        "befehl": "audio_spur",
+        "spur": 2
+      }
+    },
+    {
+      "ort": "POST /geraete/{geraet_id}/befehle anfrage untertitel_aus",
+      "typ": "Steuerbefehl",
+      "wert": {
+        "befehl": "untertitel"
+      }
+    },
+    {
+      "ort": "POST /geraete/{geraet_id}/befehle antwort 202 example",
+      "typ": "BefehlQuittung",
+      "wert": {
+        "befehl_id": "bef-17",
+        "geraet_id": "ger-wohnzimmer",
+        "zugestellt_am": "2026-11-11T02:10:00Z"
+      }
+    },
+    {
+      "ort": "POST /geraete/{geraet_id}/befehle antwort 400 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "ungueltige_anfrage",
+        "detail": "Feld tmdb_id: ganze Zahl erwartet",
+        "felder": [
+          {
+            "feld": "tmdb_id",
+            "meldung": "ganze Zahl erwartet"
+          }
+        ]
+      }
+    },
+    {
+      "ort": "POST /geraete/{geraet_id}/befehle antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "POST /geraete/{geraet_id}/befehle antwort 409 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Conflict",
+        "status": 409,
+        "code": "geraet_nicht_erreichbar",
+        "detail": "Arbeitszimmer ist seit 2026-11-08T18:40:00Z nicht verbunden. App am Geraet oeffnen."
+      }
+    },
+    {
+      "ort": "PUT /geraete/{geraet_id}/zustand antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "GET /fortschritt antwort 200 example",
+      "typ": "Liste<Fortschritt>",
+      "wert": {
+        "eintraege": [
+          {
+            "titel_id": "tit-0001",
+            "datei_id": "dat-0001",
+            "position": 2712.4,
+            "dauer": 6721,
+            "gesehen": false,
+            "geaendert_am": "2026-11-07T21:02:11Z",
+            "geraet_id": "ger-wohnzimmer"
+          }
+        ]
+      }
+    },
+    {
+      "ort": "GET /fortschritt antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "GET /fortschritt/{titel_id} antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "PUT /fortschritt/{titel_id} anfrage example",
+      "typ": "FortschrittMeldung",
+      "wert": {
+        "position": 2712.4,
+        "dauer": 6721,
+        "datei_id": "dat-0001",
+        "geaendert_am": "2026-11-08T21:02:11Z"
+      }
+    },
+    {
+      "ort": "PUT /fortschritt/{titel_id} antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "DELETE /fortschritt/{titel_id} antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "GET /listen/{liste} antwort 200 example",
+      "typ": "Liste<ListenEintrag>",
+      "wert": {
+        "eintraege": [
+          {
+            "titel_id": "tit-0001",
+            "liste": "merkliste",
+            "hinzugefuegt_am": "2026-11-09T19:30:00Z"
+          }
+        ]
+      }
+    },
+    {
+      "ort": "GET /listen/{liste} antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "GET /listen/{liste}/{titel_id} antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "PUT /listen/{liste}/{titel_id} antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "DELETE /listen/{liste}/{titel_id} antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "GET /ereignisse antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "GET /auftraege antwort 200 example",
+      "typ": "Liste<Auftrag>",
+      "wert": {
+        "eintraege": [
+          {
+            "id": "auf-0002",
+            "art": "umwandlung",
+            "status": "wartet",
+            "titel_id": "tit-0004",
+            "datei_id": "dat-0005",
+            "ziel": {
+              "container": "mp4",
+              "video": "hevc",
+              "audio": "eac3"
+            },
+            "fortschritt": 0,
+            "meldung": "Wartet auf einen Umwandler (keiner verbunden)",
+            "angelegt_am": "2026-11-08T17:59:45Z"
+          }
+        ]
+      }
+    },
+    {
+      "ort": "GET /auftraege antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "POST /auftraege anfrage umwandlung",
+      "typ": "AuftragAnlage",
+      "wert": {
+        "art": "umwandlung",
+        "titel_id": "tit-0004",
+        "ziel": {
+          "video": "hevc",
+          "audio": "eac3",
+          "container": "mp4",
+          "max_bitrate": 8000000
+        }
+      }
+    },
+    {
+      "ort": "POST /auftraege anfrage glaetten",
+      "typ": "AuftragAnlage",
+      "wert": {
+        "art": "glaetten",
+        "titel_id": "tit-0001",
+        "datei_id": "dat-0001",
+        "ziel": {
+          "container": "mp4",
+          "video": "hevc",
+          "bildrate": 59.94
+        },
+        "parameter": {
+          "modus": "hoheQualitaet"
+        }
+      }
+    },
+    {
+      "ort": "POST /auftraege anfrage ton_umwandeln",
+      "typ": "AuftragAnlage",
+      "wert": {
+        "art": "ton_umwandeln",
+        "datei_id": "dat-0001",
+        "ziel": {
+          "audio": "eac3",
+          "spuren": [
+            1
+          ]
+        }
+      }
+    },
+    {
+      "ort": "POST /auftraege anfrage import",
+      "typ": "AuftragAnlage",
+      "wert": {
+        "art": "import",
+        "parameter": {
+          "format": "bestand_csv",
+          "pfad": "/srv/sicherung/bestand.csv"
+        }
+      }
+    },
+    {
+      "ort": "POST /auftraege anfrage video_umwandeln",
+      "typ": "AuftragAnlage",
+      "wert": {
+        "art": "video_umwandeln",
+        "datei_id": "dat-0002",
+        "parameter": {
+          "crf": 18
+        }
+      }
+    },
+    {
+      "ort": "POST /auftraege anfrage untertitel_erkennen",
+      "typ": "AuftragAnlage",
+      "wert": {
+        "art": "untertitel_erkennen",
+        "datei_id": "dat-1025",
+        "parameter": {
+          "spur": 5,
+          "sprache": "ger"
+        }
+      }
+    },
+    {
+      "ort": "POST /auftraege antwort 200 example",
+      "typ": "Auftrag",
+      "wert": {
+        "id": "auf-88",
+        "art": "untertitel_erkennen",
+        "status": "wartet",
+        "titel_id": "tit-0412",
+        "datei_id": "dat-1025",
+        "parameter": {
+          "spur": 5,
+          "sprache": "ger",
+          "format": "vobsub",
+          "tesseract_sprache": "deu"
+        },
+        "fortschritt": 0,
+        "meldung": "Wartet auf einen Umwandler (keiner verbunden)",
+        "meldung_code": "wartet_auf_umwandler",
+        "angelegt_am": "2026-11-11T21:00:00Z",
+        "platz": 1
+      }
+    },
+    {
+      "ort": "POST /auftraege antwort 400 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "ungueltige_anfrage",
+        "detail": "Feld tmdb_id: ganze Zahl erwartet",
+        "felder": [
+          {
+            "feld": "tmdb_id",
+            "meldung": "ganze Zahl erwartet"
+          }
+        ]
+      }
+    },
+    {
+      "ort": "POST /auftraege antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "POST /auftraege antwort 404 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "nicht_gefunden",
+        "detail": "Titel tit-9999 gibt es nicht."
+      }
+    },
+    {
+      "ort": "POST /auftraege antwort 409 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Conflict",
+        "status": 409,
+        "code": "fassung_vorhanden",
+        "detail": "dat-0008 ist schon mit 59.94 Bildern/s geglaettet. Neu rechnen mit parameter.erneuern.",
+        "aktuell": {
+          "datei_id": "dat-0008"
+        }
+      }
+    },
+    {
+      "ort": "GET /auftraege/{auftrag_id} antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "GET /auftraege/{auftrag_id} antwort 404 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "nicht_gefunden",
+        "detail": "Titel tit-9999 gibt es nicht."
+      }
+    },
+    {
+      "ort": "DELETE /auftraege/{auftrag_id} antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "DELETE /auftraege/{auftrag_id} antwort 404 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "nicht_gefunden",
+        "detail": "Titel tit-9999 gibt es nicht."
+      }
+    },
+    {
+      "ort": "DELETE /auftraege/{auftrag_id} antwort 409 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Conflict",
+        "status": 409,
+        "code": "auftrag_beendet",
+        "detail": "Auftrag auf-0012 ist schon fertig."
+      }
+    },
+    {
+      "ort": "POST /auftraege/{auftrag_id}/wiederholen antwort 400 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "ungueltige_anfrage",
+        "detail": "Feld tmdb_id: ganze Zahl erwartet",
+        "felder": [
+          {
+            "feld": "tmdb_id",
+            "meldung": "ganze Zahl erwartet"
+          }
+        ]
+      }
+    },
+    {
+      "ort": "POST /auftraege/{auftrag_id}/wiederholen antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "POST /auftraege/{auftrag_id}/wiederholen antwort 404 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "nicht_gefunden",
+        "detail": "Titel tit-9999 gibt es nicht."
+      }
+    },
+    {
+      "ort": "POST /auftraege/{auftrag_id}/wiederholen antwort 409 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Conflict",
+        "status": 409,
+        "code": "auftrag_nicht_wiederholbar",
+        "detail": "auf-0012 ist fertig; wiederholen geht nur nach fehler oder abgebrochen."
+      }
+    },
+    {
+      "ort": "POST /auftraege/abholen anfrage mac",
+      "typ": "AuftragAbholung",
+      "wert": {
+        "kann": {
+          "arten": [
+            "glaetten",
+            "umwandlung"
+          ],
+          "video": [
+            "hevc"
+          ],
+          "audio": [
+            "ac3",
+            "eac3",
+            "aac"
+          ],
+          "bildrate_max": 120,
+          "aufloesung_max": {
+            "breite": 8192,
+            "hoehe": 4320
+          }
+        },
+        "umwandler": {
+          "name": "filmhort-umwandler",
+          "version": "0.1.0"
+        },
+        "frist": 600
+      }
+    },
+    {
+      "ort": "POST /auftraege/abholen anfrage pi",
+      "typ": "AuftragAbholung",
+      "wert": {
+        "kann": {
+          "arten": [
+            "ton_umwandeln"
+          ],
+          "audio": [
+            "eac3",
+            "aac"
+          ]
+        },
+        "frist": 300
+      }
+    },
+    {
+      "ort": "POST /auftraege/abholen anfrage ohne_ffmpeg",
+      "typ": "AuftragAbholung",
+      "wert": {
+        "kann": {
+          "arten": [
+
+          ],
+          "video": [
+
+          ],
+          "audio": [
+
+          ]
+        },
+        "fehlt": [
+          "ffmpeg"
+        ],
+        "frist": 300,
+        "umwandler": {
+          "name": "umwandler",
+          "version": "0.3.0"
+        }
+      }
+    },
+    {
+      "ort": "POST /auftraege/abholen anfrage ohne_tesseract",
+      "typ": "AuftragAbholung",
+      "wert": {
+        "kann": {
+          "arten": [
+            "ton_umwandeln",
+            "video_umwandeln",
+            "vorschaubild"
+          ],
+          "audio": [
+            "eac3",
+            "aac"
+          ]
+        },
+        "fehlt": [
+          "tesseract"
+        ],
+        "frist": 300,
+        "umwandler": {
+          "name": "umwandler",
+          "version": "0.3.0"
+        }
+      }
+    },
+    {
+      "ort": "POST /auftraege/abholen anfrage mit_bestaetigung",
+      "typ": "AuftragAbholung",
+      "wert": {
+        "kann": {
+          "arten": [
+            "ton_umwandeln",
+            "video_umwandeln",
+            "vorschaubild"
+          ],
+          "video": [
+            "h264",
+            "hevc"
+          ],
+          "audio": [
+            "eac3",
+            "aac"
+          ]
+        },
+        "frist": 600,
+        "empfang_bestaetigen": true,
+        "umwandler": {
+          "name": "umwandler",
+          "version": "0.3.0"
+        }
+      }
+    },
+    {
+      "ort": "POST /auftraege/abholen antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "POST /auftraege/stapel anfrage staffel",
+      "typ": "AuftragsStapel",
+      "wert": {
+        "art": "video_umwandeln",
+        "serie_id": "ser-1408",
+        "staffel": 4
+      }
+    },
+    {
+      "ort": "POST /auftraege/stapel anfrage liste",
+      "typ": "AuftragsStapel",
+      "wert": {
+        "art": "video_umwandeln",
+        "titel_ids": [
+          "tit-270",
+          "tit-655"
+        ]
+      }
+    },
+    {
+      "ort": "POST /auftraege/stapel antwort 400 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "ungueltige_anfrage",
+        "detail": "Feld tmdb_id: ganze Zahl erwartet",
+        "felder": [
+          {
+            "feld": "tmdb_id",
+            "meldung": "ganze Zahl erwartet"
+          }
+        ]
+      }
+    },
+    {
+      "ort": "POST /auftraege/stapel antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "POST /auftraege/stapel antwort 404 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "nicht_gefunden",
+        "detail": "Titel tit-9999 gibt es nicht."
+      }
+    },
+    {
+      "ort": "POST /auftraege/einreihen anfrage vorschau",
+      "typ": "Einreihen",
+      "wert": {
+        "grenze": 250,
+        "probe": true
+      }
+    },
+    {
+      "ort": "POST /auftraege/einreihen anfrage einreihen",
+      "typ": "Einreihen",
+      "wert": {
+        "grenze": 250
+      }
+    },
+    {
+      "ort": "POST /auftraege/einreihen antwort 400 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "ungueltige_anfrage",
+        "detail": "Feld tmdb_id: ganze Zahl erwartet",
+        "felder": [
+          {
+            "feld": "tmdb_id",
+            "meldung": "ganze Zahl erwartet"
+          }
+        ]
+      }
+    },
+    {
+      "ort": "POST /auftraege/einreihen antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "GET /auftraege/uebersicht antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "PUT /auftraege/{auftrag_id}/fortschritt anfrage fortschritt",
+      "typ": "AuftragMeldung",
+      "wert": {
+        "status": "laeuft",
+        "fortschritt": 0.42,
+        "meldung": "Bild 41200 -> 103000, 46 Quellbilder/s, 1,9 x Echtzeit"
+      }
+    },
+    {
+      "ort": "PUT /auftraege/{auftrag_id}/fortschritt anfrage fertig",
+      "typ": "AuftragMeldung",
+      "wert": {
+        "status": "fertig",
+        "fortschritt": 1,
+        "ergebnis_datei_id": "dat-0012",
+        "meldung": "Ton dtshd nicht kopiert (ton_umwandeln)"
+      }
+    },
+    {
+      "ort": "PUT /auftraege/{auftrag_id}/fortschritt anfrage fertig_mit_pfad",
+      "typ": "AuftragMeldung",
+      "wert": {
+        "status": "fertig",
+        "fortschritt": 1,
+        "ergebnis_pfad": "Filme/The Divide (2011)/The Divide (2011).60p.mp4"
+      }
+    },
+    {
+      "ort": "PUT /auftraege/{auftrag_id}/fortschritt antwort 400 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "ungueltige_anfrage",
+        "detail": "Feld tmdb_id: ganze Zahl erwartet",
+        "felder": [
+          {
+            "feld": "tmdb_id",
+            "meldung": "ganze Zahl erwartet"
+          }
+        ]
+      }
+    },
+    {
+      "ort": "PUT /auftraege/{auftrag_id}/fortschritt antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "PUT /auftraege/{auftrag_id}/fortschritt antwort 409 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Conflict",
+        "status": 409,
+        "code": "auftrag_nicht_zugeteilt",
+        "detail": "Auftrag auf-0012 ist wieder wartend (Frist verstrichen)."
+      }
+    },
+    {
+      "ort": "PUT /auftraege/{auftrag_id}/ergebnis anfrage example",
+      "typ": "ErgebnisVerweis",
+      "wert": {
+        "pfad": "Filme/Dune (2021)/.umwandlungen/Dune (2021) [Ton E-AC-3].mkv"
+      }
+    },
+    {
+      "ort": "PUT /auftraege/{auftrag_id}/ergebnis antwort 400 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "ungueltige_anfrage",
+        "detail": "Bildrate 23.976 statt 59.94."
+      }
+    },
+    {
+      "ort": "PUT /auftraege/{auftrag_id}/ergebnis antwort 403 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "recht_fehlt",
+        "detail": "Fuer diese Aktion ist das Recht 'pflegen' noetig."
+      }
+    },
+    {
+      "ort": "PUT /auftraege/{auftrag_id}/ergebnis antwort 404 example",
+      "typ": "Fehler",
+      "wert": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "nicht_gefunden",
+        "detail": "Titel tit-9999 gibt es nicht."
+      }
+    },
+    {
+      "ort": "components/schemas/Ich",
+      "typ": "Ich",
+      "wert": {
+        "token_id": "tok-12",
+        "name": "Wohnzimmer",
+        "rechte": [
+          "lesen",
+          "abspielen",
+          "steuern"
+        ],
+        "geraet_id": "ger-3",
+        "profil_id": "pro-1"
+      }
+    },
+    {
+      "ort": "components/schemas/Profil",
+      "typ": "Profil",
+      "wert": {
+        "id": "pro-2",
+        "name": "Kinder",
+        "farbe": "#33AA55",
+        "symbol": "stern",
+        "fsk": 6,
+        "pin_gesetzt": true,
+        "standard": false,
+        "angelegt_am": "2026-11-09T10:00:00Z"
+      }
+    },
+    {
+      "ort": "components/schemas/AuditEintrag",
+      "typ": "AuditEintrag",
+      "wert": {
+        "zeit": "2026-11-09T10:00:00Z",
+        "art": "kopplung_gesperrt",
+        "von": "adresse:192.168.178.20",
+        "text": "zu viele falsche Codes, 900 s gesperrt"
+      }
+    },
+    {
+      "ort": "components/schemas/AbbildOrdner",
+      "typ": "AbbildOrdner",
+      "wert": {
+        "pfad": "BDMV/",
+        "eintraege": [
+          {
+            "name": "STREAM",
+            "verzeichnis": true
+          },
+          {
+            "name": "index.bdmv",
+            "verzeichnis": false,
+            "groesse": 280
+          }
+        ]
+      }
+    },
+    {
+      "ort": "components/schemas/SicherungGeprueft",
+      "typ": "SicherungGeprueft",
+      "wert": {
+        "stand": "2026-11-11T02:30:04Z",
+        "am": "2026-11-11T02:30:09Z",
+        "ergebnis": "ok",
+        "befund": "Zurueckgespielt und geprueft: 9 Dateien, Pruefsummen gleich, Datenbanken lesbar, Inhalt vollstaendig"
+      }
+    },
+    {
+      "ort": "components/schemas/NeustartAnkuendigung",
+      "typ": "NeustartAnkuendigung",
+      "wert": {
+        "sekunden": 30,
+        "um": "2026-11-11T20:15:30Z",
+        "grund": "aktualisierung",
+        "version": "0.3.1"
+      }
+    },
+    {
+      "ort": "components/schemas/PairingVorgang",
+      "typ": "PairingVorgang",
+      "wert": {
+        "id": "pair-5d1",
+        "status": "wartet",
+        "code_laenge": 6,
+        "gueltig_bis": "2026-11-08T16:45:00Z",
+        "fingerabdruck": "5c:1e:...:9a",
+        "schluessel_fingerabdruck": "7ERbAYFCrst4BrZBx/zn0vTQBdaKg2WYep/dCaAL/Do=",
+        "geraet_name": "Wohnzimmer"
+      }
+    },
+    {
+      "ort": "components/schemas/PairingWartend",
+      "typ": "PairingWartend",
+      "wert": {
+        "id": "pair-41c2",
+        "status": "wartet",
+        "code_laenge": 6,
+        "gueltig_bis": "2026-11-08T14:05:00Z",
+        "geraet_name": "Wohnzimmer",
+        "geraet_art": "tv",
+        "plattform": "tvos",
+        "code": "381204",
+        "kennung": "41C2"
+      }
+    },
+    {
+      "ort": "components/schemas/ListenEintrag",
+      "typ": "ListenEintrag",
+      "wert": {
+        "titel_id": "tit-0001",
+        "liste": "merkliste",
+        "hinzugefuegt_am": "2026-11-09T19:30:00Z"
+      }
+    },
+    {
+      "ort": "components/schemas/Beleg",
+      "typ": "Beleg",
+      "wert": {
+        "feld": "laufzeit",
+        "quelle": "disc",
+        "wert": 6721,
+        "vergleich_quelle": "tmdb",
+        "vergleich_wert": 6720,
+        "toleranz": 180,
+        "passt": true
+      }
+    },
+    {
+      "ort": "components/schemas/Datei",
+      "typ": "Datei",
+      "wert": {
+        "id": "dat-0006",
+        "titel_id": "tit-0005",
+        "art": "img",
+        "rolle": "original",
+        "herkunft": "original",
+        "bezeichnung": "UHD-Abbild",
+        "groesse": 88046829568,
+        "speicherorte": [
+          {
+            "id": "so-0006",
+            "quelle_id": "qu-ferienhaus",
+            "pfad": "Sicherung/UHD_0007.img",
+            "groesse": 88046829568,
+            "zuletzt_gesehen": "2026-11-08T03:00:00Z",
+            "erreichbar": true
+          }
+        ],
+        "technik": {
+          "dauer": 7845,
+          "bitrate": 68000000,
+          "container": "img",
+          "playlist": {
+            "nummer": 800,
+            "name": "00800.mpls",
+            "weitere": 3
+          },
+          "video": {
+            "codec": "hevc",
+            "profil": "main10",
+            "breite": 3840,
+            "hoehe": 2160,
+            "bildrate": 23.976,
+            "zeilensprung": false,
+            "hdr": [
+              "hdr10",
+              "dv7"
+            ]
+          },
+          "audio": [
+            {
+              "spur": 1,
+              "codec": "truehd",
+              "kern": "ac3",
+              "kanaele": 8,
+              "atmos": true,
+              "sprache": "eng",
+              "standard": true
+            },
+            {
+              "spur": 2,
+              "codec": "eac3",
+              "kanaele": 6,
+              "sprache": "ger",
+              "standard": false
+            }
+          ],
+          "untertitel": [
+            {
+              "spur": 3,
+              "format": "pgs",
+              "sprache": "ger",
+              "erzwungen": false,
+              "angeboten": [
+                "bilder",
+                "roh"
+              ]
+            },
+            {
+              "spur": 4,
+              "format": "pgs",
+              "sprache": "ger",
+              "erzwungen": true,
+              "angeboten": [
+                "bilder",
+                "roh"
+              ]
+            }
+          ],
+          "kapitel_anzahl": 24
+        }
+      }
+    },
+    {
+      "ort": "components/schemas/UntertitelBilder",
+      "typ": "UntertitelBilder",
+      "wert": {
+        "spur": 4,
+        "aufloesung": {
+          "breite": 1920,
+          "hoehe": 1080
+        },
+        "eintraege": [
+          {
+            "nummer": 0,
+            "start": 12.0,
+            "ende": 14.5,
+            "bild": "/api/v1/dateien/dat-0001/untertitel/4/bilder/0",
+            "x": 612,
+            "y": 940,
+            "breite": 696,
+            "hoehe": 64,
+            "erzwungen": false
+          }
+        ]
+      }
+    },
+    {
+      "ort": "components/schemas/Quelle",
+      "typ": "Quelle",
+      "wert": {
+        "id": "qu-ferienhaus",
+        "name": "RAID Ferienhaus",
+        "art": "server_foederation",
+        "wurzel": "https://ferien.example:8443",
+        "erreichbar": true,
+        "zuletzt_gescannt": "2026-11-08T03:00:00Z",
+        "dateien": 2,
+        "bandbreite": [
+          {
+            "standort": "zuhause",
+            "bit_pro_s": 40000000,
+            "gemessen_am": "2026-11-08T03:00:00Z"
+          }
+        ]
+      }
+    },
+    {
+      "ort": "components/schemas/Quellenlink",
+      "typ": "Quellenlink",
+      "wert": {
+        "pfad": "breaking-bad-s01e01-e04",
+        "ziel": "/mnt/raid2/film-sicherung/archiv/breaking-bad-s01e01-e04",
+        "art": "ordner",
+        "verfolgt": true
+      }
+    },
+    {
+      "ort": "components/schemas/VerwaisteSidecar",
+      "typ": "VerwaisteSidecar",
+      "wert": {
+        "pfad": "Pulp Fiction (1994).iso",
+        "art": "iso",
+        "groesse": 7834583040,
+        "fehlt_seit": "2026-11-10T02:00:00Z",
+        "titel": [
+          {
+            "id": "tit-412",
+            "titel": "Pulp Fiction",
+            "jahr": 1994,
+            "im_katalog": true,
+            "haengt": [
+              "fortschritt"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "ort": "components/schemas/StandbildVerworfen",
+      "typ": "StandbildVerworfen",
+      "wert": {
+        "titel_id": "tit-12",
+        "verworfene_sekunden": [
+          2457.4
+        ],
+        "auftrag": {
+          "id": "auf-62",
+          "art": "hintergrundbild",
+          "status": "wartet",
+          "datei_id": "dat-30",
+          "titel_id": "tit-12",
+          "angelegt_am": "2026-12-11T12:40:00Z"
+        }
+      }
+    },
+    {
+      "ort": "components/schemas/Faehigkeitsregel",
+      "typ": "Faehigkeitsregel",
+      "wert": {
+        "wenn": {
+          "container": [
+            "mkv",
+            "m2ts",
+            "mp4"
+          ],
+          "ab_aufloesung": {
+            "breite": 3840,
+            "hoehe": 2160
+          }
+        },
+        "nur": {
+          "video": [
+            "hevc",
+            "h264"
+          ],
+          "audio": [
+            "ac3",
+            "eac3",
+            "aac"
+          ]
+        },
+        "hinweis": "webOS - bei UHD in MKV, MP4 und TS nur H.264/HEVC mit DD, DD+ oder AAC"
+      }
+    },
+    {
+      "ort": "components/schemas/Geraet",
+      "typ": "Geraet",
+      "wert": {
+        "id": "ger-wohnzimmer",
+        "name": "Wohnzimmer",
+        "art": "tv",
+        "plattform": "tvos",
+        "status": "gekoppelt",
+        "verbunden": true,
+        "zuletzt_verbunden": "2026-11-08T03:00:00Z",
+        "steuerbar": true,
+        "faehigkeiten": {
+          "container": [
+            "mkv",
+            "m2ts",
+            "iso",
+            "img",
+            "mp4",
+            "hls"
+          ],
+          "video": [
+            "hevc",
+            "h264"
+          ],
+          "hdr": [
+            "sdr",
+            "hdr10",
+            "hlg",
+            "dv5",
+            "dv8"
+          ],
+          "audio": [
+            "ac3",
+            "eac3",
+            "pcm",
+            "aac"
+          ],
+          "audio_durchreichen": [
+
+          ],
+          "untertitel": [
+            "pgs",
+            "vobsub",
+            "webvtt"
+          ],
+          "max_bitrate": 90000000,
+          "max_aufloesung": {
+            "breite": 3840,
+            "hoehe": 2160
+          },
+          "bildraten": [
+            23.976,
+            24,
+            25,
+            50,
+            59.94
+          ]
+        },
+        "zustand": {
+          "status": "spielt",
+          "titel_id": "tit-0001",
+          "datei_id": "dat-0001",
+          "position": 2712.4,
+          "dauer": 6721,
+          "audio_spur": 2,
+          "lautstaerke": 0.6,
+          "zeit": "2026-11-08T20:15:04Z"
+        }
+      }
+    },
+    {
+      "ort": "components/schemas/Fortschritt",
+      "typ": "Fortschritt",
+      "wert": {
+        "titel_id": "tit-0001",
+        "datei_id": "dat-0001",
+        "position": 2712.4,
+        "dauer": 6721,
+        "gesehen": false,
+        "geaendert_am": "2026-11-07T21:02:11Z",
+        "geraet_id": "ger-wohnzimmer"
+      }
+    },
+    {
+      "ort": "components/schemas/Versatz",
+      "typ": "Versatz",
+      "wert": {
+        "datei_id": "dat-0001",
+        "ton_ms": -120,
+        "untertitel_ms": 500,
+        "geaendert_am": "2026-11-09T19:40:00Z",
+        "geraet_id": "ger-wohnzimmer"
+      }
+    },
+    {
+      "ort": "components/schemas/AuftragsStapel",
+      "typ": "AuftragsStapel",
+      "wert": {
+        "art": "video_umwandeln",
+        "serie_id": "ser-1408",
+        "staffel": 4
+      }
+    },
+    {
+      "ort": "components/schemas/StapelErgebnis",
+      "typ": "StapelErgebnis",
+      "wert": {
+        "eintraege": [
+
+        ],
+        "neu": 0,
+        "abgelehnt": [
+          {
+            "titel_id": "tit-12",
+            "grund": "Titel tit-12 hat schon eine umgewandelte Fassung.",
+            "grund_code": "schon_umgewandelt",
+            "grund_werte": {
+              "titel_id": "tit-12"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "ort": "components/schemas/Einstellungen",
+      "typ": "Einstellungen",
+      "wert": {
+        "umwandlung_nachtfenster": "23:00-06:30",
+        "umwandlung_reihenfolge": "weiterschauen",
+        "umwandlung_gleichzeitig": 1,
+        "sicherung_taeglich": "03:30",
+        "naechste_sicherung": "2026-11-11T02:30:00Z",
+        "sicherung_wiederhergestellt": {
+          "stand": "2026-11-10T02:30:04Z",
+          "am": "2026-11-10T19:12:40Z",
+          "version": "0.3.0"
+        },
+        "sicherung_geprueft": {
+          "stand": "2026-11-11T02:30:04Z",
+          "am": "2026-11-11T02:30:09Z",
+          "ergebnis": "ok",
+          "befund": "Zurueckgespielt und geprueft: 9 Dateien, Pruefsummen gleich, Datenbanken lesbar, Inhalt vollstaendig"
+        },
+        "einlesen": {
+          "laeuft_seit": "2026-11-11T18:40:02Z",
+          "schritt": "technik",
+          "technik_fertig": 12,
+          "technik_gesamt": 40,
+          "bremse": "stream",
+          "zuletzt": "2026-11-11T18:12:43Z",
+          "zuletzt_sekunden": 0.4,
+          "zuletzt_technik": 0
+        },
+        "herkunft": {
+          "umwandlung_nachtfenster": "api",
+          "umwandlung_reihenfolge": "standard",
+          "umwandlung_gleichzeitig": "api",
+          "umwandlung_je_tag": "standard",
+          "umwandlungen_je_tag": "standard",
+          "sicherung_taeglich": "api"
+        },
+        "nachtfenster_offen": false,
+        "untertitel_automatisch": true,
+        "untertitel_je_tag": 30,
+        "sicherung_ordner": "/mnt/raid/film-sicherung/filmhort-sicherung",
+        "sicherung_behalten": 14,
+        "tmdb_schluessel_gesetzt": false
+      }
+    },
+    {
+      "ort": "components/schemas/EinlesenStand",
+      "typ": "EinlesenStand",
+      "wert": {
+        "zuletzt": "2026-11-11T18:12:43Z",
+        "zuletzt_sekunden": 0.4,
+        "zuletzt_technik": 0
+      }
+    },
+    {
+      "ort": "components/schemas/EinstellungenAenderung",
+      "typ": "EinstellungenAenderung",
+      "wert": {
+        "umwandlung_nachtfenster": "23:00-06:30",
+        "umwandlung_gleichzeitig": 1
+      }
+    },
+    {
+      "ort": "components/schemas/Auftragsuebersicht",
+      "typ": "Auftragsuebersicht",
+      "wert": {
+        "anzahl": {
+          "wartet": 174,
+          "fertig": 3,
+          "abgebrochen": 1
+        },
+        "video": {
+          "wartet": 174,
+          "fertig": 2,
+          "abgebrochen": 1
+        },
+        "nachtfenster": "23:00-06:30",
+        "nachtfenster_offen": false,
+        "naechster_start": "2026-11-10T22:00:00Z",
+        "wartet_auf": "nachtfenster",
+        "heute_begonnen": 0,
+        "film_sekunden": 110160,
+        "geschwindigkeit": 2.8,
+        "gemessen": 2,
+        "restzeit": 39343,
+        "fertig_etwa": "2026-11-12T03:12:00Z",
+        "belegt": 26785162342,
+        "belegt_video": 3123468628,
+        "platz_geschaetzt": 59960000000,
+        "frei": [
+          {
+            "quelle_id": "qu-mediathek",
+            "frei": 1200000000000
+          }
+        ],
+        "meldung": "174 warten (30.6 h Film), 0 laufen, 2 fertig; bei 2.8-facher Echtzeit 10.9 h Rechenzeit",
+        "meldung_code": "auftraege_uebersicht_zeit"
+      }
+    },
+    {
+      "ort": "components/schemas/Einreihen",
+      "typ": "Einreihen",
+      "wert": {
+        "grenze": 250
+      }
+    },
+    {
+      "ort": "components/schemas/Einreihung",
+      "typ": "Einreihung",
+      "wert": {
+        "probe": true,
+        "moeglich": 199,
+        "neu": 100,
+        "uebrig": 99,
+        "filme": 100,
+        "folgen": 0,
+        "dauer": 612000,
+        "titel": [
+          {
+            "titel_id": "tit-270",
+            "titel": "Running Man",
+            "jahr": 1987,
+            "dauer": 5738
+          }
+        ],
+        "abgelehnt": [
+
+        ],
+        "uebersprungen": [
+          {
+            "titel_id": "tit-270",
+            "grund": "Titel tit-270 hat schon eine umgewandelte Fassung.",
+            "grund_code": "schon_umgewandelt",
+            "grund_werte": {
+              "titel_id": "tit-270"
+            }
+          },
+          {
+            "quelle_id": "qu-mediathek",
+            "pfad": "Dr. House S03E01-E04.iso",
+            "folgen": 4,
+            "grund": "Abbild fehlt, nur die Sidecar ist da (verschoben oder geloescht)",
+            "grund_code": "uebersprungen_abbild_fehlt"
+          }
+        ],
+        "nachtfenster": "01:00-06:00",
+        "nachtfenster_offen": false,
+        "meldung": "100 Auftraege video_umwandeln wuerden angelegt (100 Filme, 0 Folgen, 170 h Film), 99 DVD-Titel blieben",
+        "meldung_code": "einreihung_probe",
+        "meldung_werte": {
+          "neu": 100,
+          "filme": 100,
+          "folgen": 0,
+          "stunden": 170,
+          "uebrig": 99
+        }
+      }
+    },
+    {
+      "ort": "components/schemas/Auftrag",
+      "typ": "Auftrag",
+      "wert": {
+        "id": "auf-0002",
+        "art": "umwandlung",
+        "status": "wartet",
+        "titel_id": "tit-0004",
+        "datei_id": "dat-0005",
+        "ziel": {
+          "container": "mp4",
+          "video": "hevc",
+          "audio": "eac3"
+        },
+        "fortschritt": 0,
+        "meldung": "Wartet auf einen Umwandler (keiner verbunden)",
+        "angelegt_am": "2026-11-08T17:59:45Z"
+      }
+    },
+    {
+      "ort": "components/schemas/Ereignis",
+      "typ": "Ereignis",
+      "wert": {
+        "id": "18342",
+        "typ": "geraet.befehl",
+        "zeit": "2026-11-08T20:15:02Z",
+        "daten": {
+          "befehl_id": "bef-0091",
+          "geraet_id": "ger-wohnzimmer",
+          "befehl": {
+            "befehl": "starten",
+            "titel_id": "tit-0001"
+          }
+        }
+      }
+    },
+    {
+      "ort": "components/schemas/Sidecar",
+      "typ": "Sidecar",
+      "wert": {
+        "format": "mediathek-sidecar",
+        "version": 1,
+        "datei": {
+          "art": "img",
+          "groesse": 46871150592,
+          "pfade": [
+            "Serien/Game of Thrones/S01_D1.img"
+          ]
+        },
+        "titel": [
+          {
+            "titel_id": "tit-0002",
+            "art": "folge",
+            "playlist": "00001.mpls",
+            "dauer": 3711,
+            "identitaet": {
+              "tmdb_id": 1399,
+              "titel": "Winter Is Coming",
+              "jahr": 2011,
+              "laufzeit_soll": 3720,
+              "serie": {
+                "id": "ser-1399",
+                "tmdb_id": 1399,
+                "titel": "Game of Thrones",
+                "staffel": 1,
+                "folge": 1,
+                "folgentitel": "Winter Is Coming"
+              },
+              "status": "bestaetigt",
+              "herkunft": "bestand",
+              "gesperrt": true,
+              "gesperrt_am": "2026-11-08T17:59:36Z",
+              "gesperrt_von": "MCP (claude-code)",
+              "belege": [
+                {
+                  "feld": "folge",
+                  "quelle": "disc",
+                  "wert": "Disc 1, 00001.mpls",
+                  "vergleich_quelle": "tmdb",
+                  "vergleich_wert": "S01E01",
+                  "passt": true
+                },
+                {
+                  "feld": "laufzeit",
+                  "quelle": "disc",
+                  "wert": 3711,
+                  "vergleich_quelle": "tmdb",
+                  "vergleich_wert": 3720,
+                  "toleranz": 180,
+                  "passt": true
+                }
+              ]
+            }
+          },
+          {
+            "titel_id": "tit-0003",
+            "art": "folge",
+            "playlist": "00002.mpls",
+            "dauer": 3358,
+            "identitaet": {
+              "titel": "The Kingsroad",
+              "serie": {
+                "id": "ser-n-game-of-thrones",
+                "titel": "Game of Thrones",
+                "staffel": 1,
+                "folge": 2,
+                "folgentitel": "The Kingsroad"
+              },
+              "status": "vorschlag",
+              "herkunft": "disc",
+              "gesperrt": false,
+              "belege": [
+                {
+                  "feld": "folge",
+                  "quelle": "disc",
+                  "wert": "Disc 1, 00002.mpls",
+                  "passt": true
+                }
+              ]
+            }
+          }
+        ],
+        "geschrieben_am": "2026-11-08T17:59:36Z"
+      }
+    }
+  ]
+}

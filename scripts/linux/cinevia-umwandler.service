@@ -1,0 +1,67 @@
+# systemd-Unit des Umwandlers (cinevia-umwandler dienen): holt Auftraege vom Server und arbeitet sie
+# ab (unter Linux ton_umwandeln mit ffmpeg). Laeuft auf demselben oder einem anderen Rechner als der
+# Server. Installiert von scripts/installieren.sh --umwandler; Beschreibung: docs/betrieb.md.
+#
+# /etc/cinevia/umwandler.env:  SERVER=https://rechner:8443
+#                               OPTIONEN=--schluessel <schluessel_fingerabdruck> [--quelle-mount /mnt/filme]
+# /etc/cinevia/umwandler.token: Token mit lesen,abspielen,umwandeln (nur root lesbar; systemd reicht
+# es als Credential durch, der Dienst sieht es unter %d/token).
+
+[Unit]
+Description=Cinevia: Umwandler fuer den offenen Mediathek-Server
+Documentation=file:///usr/local/share/cinevia/betrieb.md
+After=network-online.target cinevia-server.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=cinevia-umwandler
+Group=cinevia-umwandler
+EnvironmentFile=/etc/cinevia/umwandler.env
+LoadCredential=token:/etc/cinevia/umwandler.token
+ExecStart=/usr/local/bin/cinevia-umwandler dienen --server ${SERVER} --token-datei %d/token --arbeitsordner /var/lib/cinevia-umwandler $OPTIONEN
+Restart=always
+RestartSec=10
+TimeoutStopSec=30
+SyslogIdentifier=cinevia-umwandler
+StateDirectory=cinevia-umwandler
+StateDirectoryMode=0750
+UMask=0027
+# Umwandeln ist Nebensache: Server und Wiedergabe gehen vor.
+Nice=10
+CPUWeight=20
+IOSchedulingClass=idle
+# Unter Nice=10 will die Laufzeit (libdispatch) bei jeder Abfrage die Prioritaet eines Threads anheben und darf es
+# nicht: "Failed to set thread priority for worker thread: … errno=13", am Pi 2550 Zeilen am Tag, 97 % des Journals
+# dieses Dienstes (Lauf 63). Harmlos; die Zeile bleibt draussen, alles andere steht weiter im Journal. Ab systemd 253,
+# aeltere uebergehen die Zeile mit einem Hinweis.
+LogFilterPatterns=~Failed to set thread priority for worker thread
+
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes
+PrivateDevices=yes
+DevicePolicy=closed
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RemoveIPC=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+# MemoryDenyWriteExecute bleibt aus: manche ffmpeg-Builds brauchen ausfuehrbaren Speicher.
+
+[Install]
+WantedBy=multi-user.target

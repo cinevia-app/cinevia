@@ -1,0 +1,14 @@
+# Helfer der Selbstaktualisierung, gestartet von cinevia-aktualisieren.path (docs/betrieb.md
+# "Aktualisieren ohne Handarbeit"). Laeuft als root: tauscht Binaries, Web-Client und Units, startet den
+# Server neu, faellt zurueck, wenn die neue Fassung nicht startet, und schreibt ergebnis.json fuer den Server.
+
+[Unit]
+Description=Selbstaktualisierung des Medienservers einspielen
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/share/cinevia/werkzeug/aktualisieren.sh --auftrag /var/lib/cinevia/aktualisierung
+TimeoutStartSec=15min
+SyslogIdentifier=cinevia-aktualisieren
+PrivateTmp=yes

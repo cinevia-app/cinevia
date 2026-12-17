@@ -1,0 +1,86 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.cinevia-app/cinevia",
+  "title": "Cinevia",
+  "description": "Self-hosted film library on your home network: search, matching, converter jobs, setup and diagnosis",
+  "version": "1.0.0",
+  "websiteUrl": "https://github.com/cinevia-app/cinevia",
+  "repository": {
+    "url": "https://github.com/cinevia-app/cinevia",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://{rechner}:8443/mcp",
+      "variables": {
+        "rechner": {
+          "description": "Local server on your home network, not a cloud service: host name or address of your Cinevia server (Raspberry Pi or Linux), e.g. cinevia.local or 192.168.1.20. The server uses its own self-signed certificate. / Lokaler Server im Heimnetz, kein Cloud-Dienst: Name oder Adresse deines Cinevia-Servers.",
+          "isRequired": true,
+          "placeholder": "cinevia.local"
+        }
+      },
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "Bearer token created on the server (browser: Administration, Tokens; or: sudo -u cinevia cinevia-server token anlegen --daten /var/lib/cinevia --name KI --rechte lesen,verwalten). Right lesen is enough to start; verwalten adds diagnose.",
+          "isRequired": true,
+          "isSecret": true,
+          "value": "Bearer {token}",
+          "variables": {
+            "token": {
+              "description": "Cinevia access token (starts with mh1_)",
+              "isRequired": true,
+              "isSecret": true
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "packages": [
+    {
+      "registryType": "oci",
+      "identifier": "ghcr.io/cinevia-app/cinevia-server:1.0.0",
+      "version": "1.0.0",
+      "runtimeHint": "docker",
+      "transport": {
+        "type": "streamable-http",
+        "url": "https://localhost:8443/mcp",
+        "headers": [
+          {
+            "name": "Authorization",
+            "description": "Bearer token created on the server after setup in the browser (https://localhost:8443/web/)",
+            "isRequired": true,
+            "isSecret": true
+          }
+        ]
+      },
+      "runtimeArguments": [
+        { "type": "named", "name": "-p", "value": "8443:8443", "description": "HTTPS port for app, browser and MCP" },
+        { "type": "named", "name": "-v", "value": "cinevia_daten:/daten", "description": "Catalogue, accesses and settings" },
+        { "type": "named", "name": "-v", "value": "{filme}:/filme:ro", "description": "Folder with your films (read only)",
+          "variables": { "filme": { "description": "Folder with the films on the host, e.g. /srv/filme", "isRequired": true, "format": "filepath" } } }
+      ],
+      "packageArguments": [
+        { "type": "positional", "value": "starten" },
+        { "type": "named", "name": "--daten", "value": "/daten" },
+        { "type": "named", "name": "--quelle", "value": "/filme" }
+      ]
+    }
+  ],
+  "_meta": {
+    "io.modelcontextprotocol.registry/publisher-provided": {
+      "app.cinevia/beschreibung": {
+        "de": "Eigene Film-Mediathek im Heimnetz (Raspberry Pi, Linux): suchen, zuordnen, Umwandler-Auftraege, Einrichtung, Kopplung und Fehlersuche per MCP.",
+        "en": "Self-hosted film library on your home network (Raspberry Pi, Linux): search, matching, converter jobs, setup, pairing and troubleshooting via MCP."
+      },
+      "app.cinevia/hinweis": {
+        "de": "Lokaler Server im Heimnetz: die Adresse ist die deines eigenen Rechners, nicht oeffentlich erreichbar. Installation: install.sh, .deb oder Docker (docs/installation.md).",
+        "en": "Local server on your home network: the address is your own machine, not publicly reachable. Install: install.sh, .deb or Docker (docs/installation.en.md)."
+      },
+      "app.cinevia/installation": "curl -fsSL https://github.com/cinevia-app/cinevia/releases/latest/download/install.sh | sudo bash",
+      "app.cinevia/einstieg": "Tool zustand, prompts cinevia_einfuehrung and cinevia_fehlersuche, resources cinevia://hilfe/{thema}"
+    }
+  }
+}

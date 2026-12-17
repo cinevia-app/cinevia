@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <title>Ablauftest Referenz-Client</title>
+  <style>
+    body { font: 14px/1.4 -apple-system, sans-serif; margin: 1rem; }
+    iframe { width: 100%; height: 70vh; border: 1px solid #ccc; }
+    pre { white-space: pre-wrap; font-size: 12px; max-height: 20vh; overflow: auto; }
+  </style>
+  <script type="module" src="safari.js"></script>
+</head>
+<body>
+  <p>Ablauftest: bedient <code>index.html</code> im Rahmen und meldet jeden Schritt an
+    <code>POST /_test/bericht</code> des Entwicklungsservers (nur mit <code>--testbericht</code>).</p>
+  <pre id="protokoll"></pre>
+  <iframe id="app" title="Referenz-Client"></iframe>
+</body>
+</html>

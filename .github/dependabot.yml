@@ -1,0 +1,7 @@
+# Nur die Actions aktuell halten; Swift-Abhaengigkeiten hebt ein Mensch bewusst (CONTRIBUTING.md).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

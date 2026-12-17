@@ -1,0 +1,71 @@
+# systemd-Unit des Servers. Installiert von scripts/installieren.sh nach /etc/systemd/system/.
+# Eigene Aenderungen gehoeren in ein Drop-in (systemctl edit cinevia-server), nicht hierher:
+# installieren.sh und aktualisieren.sh ueberschreiben diese Datei. Beschreibung: docs/betrieb.md.
+#
+# Alles ausser den Datenordnern ist nur lesbar (ProtectSystem=strict). Der Server schreibt neben die
+# Filme <datei>.mediathek.json (konfiguration.json: "sidecars"); dafuer sind die ueblichen Orte fuer
+# Platten unten freigegeben (Quellen aus der Einrichtung im Browser liegen meist dort), weitere legt
+# installieren.sh je --quelle in cinevia-server.service.d/quellen.conf an. Was der Nutzer cinevia
+# nach den Dateirechten nicht darf, bleibt verboten. Ports unter 1024 brauchen
+# AmbientCapabilities=CAP_NET_BIND_SERVICE im Drop-in. Den Watchdog (Type=notify, WatchdogSec) setzen
+# installieren.sh und aktualisieren.sh als Drop-in watchdog.conf, wenn das Binary sd_notify spricht.
+
+[Unit]
+Description=Cinevia: offener Mediathek-Server (Katalog, API, Auslieferung per HTTP Range)
+Documentation=file:///usr/local/share/cinevia/betrieb.md
+After=network-online.target local-fs.target remote-fs.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=cinevia
+Group=cinevia
+ExecStart=/usr/local/bin/cinevia-server starten --daten /var/lib/cinevia --konfiguration /etc/cinevia/konfiguration.json
+# SIGTERM: Bonjour-Abschied, dann Ende (Befehle.swift). Die Datenbank ist im WAL-Modus.
+KillSignal=SIGTERM
+TimeoutStopSec=20
+Restart=on-failure
+RestartSec=5
+# Logs gehen ueber stdout/stderr an journald: journalctl -u cinevia-server
+SyslogIdentifier=cinevia-server
+StateDirectory=cinevia
+StateDirectoryMode=0750
+UMask=0027
+# 512 Verbindungen (verbindungenGesamt) plus offene Dateien und inotify
+LimitNOFILE=16384
+
+# Haertung (systemd-analyze security cinevia-server)
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=read-only
+# "-": fehlt der Ordner, startet der Dienst trotzdem
+ReadWritePaths=-/srv -/mnt -/media -/run/media
+PrivateTmp=yes
+PrivateDevices=yes
+DevicePolicy=closed
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RemoveIPC=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged
+# Gruppe der Mediendatei fuer Sidecars und erkannte Untertitel (fchown auf die eigene Gruppe; ohne Capability
+# nur Gruppen, in denen cinevia ist). @privileged enthaelt @chown, ohne diese Zeile EPERM (Lauf 62 am Pi).
+SystemCallFilter=@chown
+SystemCallErrorNumber=EPERM
+
+[Install]
+WantedBy=multi-user.target

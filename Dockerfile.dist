@@ -1,0 +1,36 @@
+# syntax=docker/dockerfile:1
+#
+# Server-Image aus den fertigen statischen Binaries in dist/ (scripts/baue-linux.sh, musl, ohne
+# Abhaengigkeiten). dist/ liegt nicht im Git: erst bauen oder das CI-Artefakt linux-dist nach dist/
+# entpacken, sonst bricht COPY mit "/dist: not found" ab; ohne dist/ siehe Dockerfile.archiv.
+# Kein Swift-Bau, Image wenige MB ueber der Basis. Mehrere Architekturen:
+#
+#   scripts/baue-linux.sh
+#   docker buildx build -f Dockerfile.dist --platform linux/arm64,linux/amd64 -t cinevia-server:dist .
+#
+# Basis distroless/static: CA-Zertifikate (Abgleich mit Wikidata/TMDB per HTTPS), tzdata, Nutzer
+# nonroot (65532), keine Shell. Aufrufe wie beim Dockerfile, docs/betrieb.md.
+
+FROM busybox:1.37 AS waehlen
+ARG TARGETARCH
+COPY dist/ /dist/
+RUN set -e; case "$TARGETARCH" in arm64) a=aarch64 ;; amd64) a=x86_64 ;; *) echo "Architektur $TARGETARCH fehlt in dist/" >&2; exit 1 ;; esac; \
+    cd /dist && sha256sum -c "cinevia-server-linux-$a.sha256" && sha256sum -c web.sha256 \
+ && mkdir -p /ausgabe/daten && cp "cinevia-server-linux-$a" /ausgabe/cinevia-server && cp -R web /ausgabe/web \
+ && chmod 0755 /ausgabe/cinevia-server && chown 65532:65532 /ausgabe/daten && chmod 0750 /ausgabe/daten
+
+FROM gcr.io/distroless/static-debian12:nonroot
+# Eintrag in der offiziellen MCP Registry (server.json): Besitznachweis des Images
+LABEL io.modelcontextprotocol.server.name="io.github.cinevia-app/cinevia"
+COPY --from=waehlen /ausgabe/cinevia-server /opt/cinevia/cinevia-server
+COPY --from=waehlen /ausgabe/web/ /opt/cinevia/web/
+COPY LICENSE NOTICE THIRD-PARTY-NOTICES.md /opt/cinevia/
+COPY --from=waehlen --chown=65532:65532 /ausgabe/daten /daten
+VOLUME ["/daten"]
+EXPOSE 8443/tcp
+STOPSIGNAL SIGTERM
+# GET /api/v1/gesundheit (Port 8443 mit TLS); bei --port/--ohne-tls mit --health-cmd anpassen
+HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
+    CMD ["/opt/cinevia/cinevia-server", "gesundheit"]
+ENTRYPOINT ["/opt/cinevia/cinevia-server"]
+CMD ["starten", "--daten", "/daten"]

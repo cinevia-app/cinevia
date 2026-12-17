@@ -1,0 +1,15 @@
+# Helfer der Selbstaktualisierung (docs/betrieb.md "Aktualisieren ohne Handarbeit"). Installiert von
+# installieren.sh und aktualisieren.sh. Legt der Server (Nutzer cinevia) nach POST /aktualisierung/einspielen
+# einen Auftrag ab, startet systemd cinevia-aktualisieren.service als root. Der Server selbst bleibt ohne
+# Schreibrecht auf seine Programme (ProtectSystem=strict); der Helfer prueft das Archiv mit dem installierten
+# Binary (Signatur, Pruefsumme) und spielt es mit dem aktualisieren.sh aus dem Archiv ein.
+
+[Unit]
+Description=Auftrag zur Selbstaktualisierung des Medienservers
+
+[Path]
+PathExists=/var/lib/cinevia/aktualisierung/auftrag.json
+Unit=cinevia-aktualisieren.service
+
+[Install]
+WantedBy=multi-user.target

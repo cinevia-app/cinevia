@@ -1,0 +1,11 @@
+Cinevia
+Copyright 2026 Juergen Koller Software GmbH
+
+This product is licensed under the Apache License, Version 2.0 (LICENSE).
+
+The binaries built from this repository contain third-party software: SwiftNIO, SwiftNIO SSL
+(with BoringSSL) and Swift Log (Apache License 2.0); Swift Argument Parser, Swift Atomics, Swift
+Collections, Swift System, the Swift runtime and Foundation (Apache License 2.0 with Runtime
+Library Exception); SQLite (public domain); in the static Linux binaries musl libc and mimalloc
+(MIT); in the converter ICU (Unicode License V3). Their notices and licence terms are reproduced
+in THIRD-PARTY-NOTICES.md.

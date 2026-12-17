@@ -1,0 +1,80 @@
+# CI des Servers: Linux (Swift-Container) und macOS, Protokoll-Abgleich, Referenz-Webclient.
+# Laeuft fuer Pull Requests und main. Keine Geheimnisse noetig.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: Linux (build + tests)
+    runs-on: ubuntu-24.04
+    container: swift:6.4.2-noble
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: System packages
+        run: apt-get update -q && apt-get install -yq --no-install-recommends libsqlite3-dev ffmpeg
+      - name: Build
+        run: swift build --build-tests
+      - name: Test server and converter
+        run: swift test --parallel
+      - name: Test packages (core, protocol, MCP, conformance)
+        run: |
+          set -e
+          for p in */Package.swift; do
+            d=$(dirname "$p"); echo "::group::$d"; (cd "$d" && swift test --parallel); echo "::endgroup::"
+          done
+
+  macos:
+    name: macOS (build + tests + web client)
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - run: swift --version
+      - name: Build
+        run: swift build --build-tests
+      - name: Test server and converter
+        run: swift test --parallel
+      - name: Test packages
+        run: |
+          set -e
+          for p in */Package.swift; do
+            d=$(dirname "$p"); echo "::group::$d"; (cd "$d" && swift test --parallel); echo "::endgroup::"
+          done
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Reference web client
+        run: |
+          server=$(ls .build/debug/*-server | head -1)
+          export CINEVIA_SERVER="$PWD/$server" FILMHORT_SERVER="$PWD/$server"
+          cd clients/referenz-web && node --test test/*.test.mjs
+
+  protokoll:
+    name: Protocol and docs consistency
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+      - run: ruby scripts/protokoll-abgleich.rb
+      - run: python3 -I scripts/doku-abgleich.py
+      - name: Time limits of the scripts
+        run: scripts/pruefe-zeitgrenze.sh

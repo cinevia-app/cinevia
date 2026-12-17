@@ -1,0 +1,85 @@
+# Server und Umwandler mit Docker Compose. Beschreibung: docs/betrieb.md, Abschnitt Docker.
+#
+#   FILME=/srv/filme docker compose up -d server          # erst der Server
+#   docker compose logs -f server                         # Fingerabdruck, Pairing-Code
+#   docker compose exec server cinevia-server token anlegen --daten /daten \
+#       --name Umwandler --rechte lesen,abspielen,umwandeln | sed -n 2p > umwandler.token
+#   UMWANDLER_SCHLUESSEL=<schluessel_fingerabdruck> docker compose --profile umwandler up -d
+#
+# Bonjour (Erkennung im lokalen Netz) braucht Multicast und damit network_mode: host (nur Linux);
+# mit Port-Weiterleitung finden die Clients den Server ueber die Adresse.
+#
+# Ohne eigenen Bau, mit dem fertigen Image: compose.beispiel.yml. Vor der Umbenennung (Server-Sitzung 77) hiess das
+# Projekt filmhort und das Volume filmhort_daten; den Stand weiter nutzen: DATEN_VOLUME=filmhort_daten.
+
+name: cinevia
+
+services:
+  server:
+    build:
+      context: .
+      target: server
+    image: cinevia-server:lokal
+    restart: unless-stopped
+    command: ["starten", "--daten", "/daten", "--quelle", "/filme", "--ohne-bonjour"]
+    ports:
+      - "8443:8443"
+    # network_mode: host        # statt ports: mit Bonjour; dann --ohne-bonjour oben streichen
+    volumes:
+      - daten:/daten
+      # Lesend genuegt, wenn konfiguration.json "sidecars": false setzt; sonst ohne :ro
+      - ${FILME:?FILME=Ordner mit den Filmen}:/filme:ro
+    stop_grace_period: 20s
+    # GET /api/v1/gesundheit ueber das Programm selbst (kein curl im Image); bei --ohne-tls oder anderem
+    # Port hier anpassen (docs/betrieb.md, Abschnitt Docker)
+    healthcheck:
+      test: ["CMD", "/opt/cinevia/cinevia-server", "gesundheit"]
+      interval: 30s
+      timeout: 10s
+      start_period: 30s
+      retries: 3
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+
+  umwandler:
+    profiles: [umwandler]
+    build:
+      context: .
+      target: umwandler
+    image: cinevia-umwandler:lokal
+    restart: unless-stopped
+    depends_on: [server]
+    command:
+      - dienen
+      - --server
+      - https://server:8443
+      - --schluessel
+      - ${UMWANDLER_SCHLUESSEL:?UMWANDLER_SCHLUESSEL=schluessel_fingerabdruck aus GET /api/v1/server}
+      - --token-datei
+      - /run/secrets/umwandler_token
+      - --arbeitsordner
+      - /arbeit
+    secrets: [umwandler_token]
+    volumes:
+      - arbeit:/arbeit
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    cpu_shares: 256
+
+secrets:
+  umwandler_token:
+    file: ./umwandler.token
+
+volumes:
+  daten:
+    name: ${DATEN_VOLUME:-cinevia_daten}
+  arbeit:
+    name: ${ARBEIT_VOLUME:-cinevia_arbeit}

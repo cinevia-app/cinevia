@@ -1,0 +1,9 @@
+# Gilt fuer docker build -f Dockerfile.dist: nur dist/ (ohne Debug-Binaries) in den Kontext.
+*
+!dist/filmhort-server-linux-*
+dist/*.debug
+!dist/web
+!dist/web.sha256
+!LICENSE
+!NOTICE
+!THIRD-PARTY-NOTICES.md

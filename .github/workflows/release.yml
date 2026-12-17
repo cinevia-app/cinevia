@@ -1,0 +1,123 @@
+# Release des Servers: statische Linux-Binaries (arm64, amd64), .deb, install.sh, SHA256SUMS
+# und das Docker-Image auf GHCR (ghcr.io/cinevia-app/cinevia-server, multi-arch).
+#
+# Ausloeser: ein Tag v* (z. B. v1.0.0) oder von Hand. Das Release entsteht als Entwurf; veroeffentlicht
+# wird es von Hand nach Pruefung der Artefakte.
+#
+# Vor dem ersten Lauf: STATIC_SDK_SHA256 eintragen (swift.org, passend zum Container swift:6.4.2-noble).
+# scripts/baue-linux.sh findet swift, clang und das SDK unter Linux selbst (SWIFT_BIN, SDK_ORDNER).
+# freigaben.json (Aktualisierungskanal der Server) signiert der Owner mit seinem Schluessel und haengt sie
+# an das Release-Entwurf an, bevor er es veroeffentlicht (docs/betrieb.md, "Freigabe veroeffentlichen").
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write     # Release-Entwurf und Assets
+  packages: write     # GHCR
+
+env:
+  STATIC_SDK_BUNDLE: swift-6.4.2-RELEASE_static-linux-0.1.0
+  STATIC_SDK_URL: https://download.swift.org/swift-6.4.2-release/static-sdk/swift-6.4.2-RELEASE/swift-6.4.2-RELEASE_static-linux-0.1.0.artifactbundle.tar.gz
+  STATIC_SDK_SHA256: ""   # vor dem ersten Release eintragen
+  IMAGE: ghcr.io/${{ github.repository_owner }}/cinevia-server
+
+jobs:
+  binaries:
+    name: Linux binaries and .deb
+    runs-on: ubuntu-24.04
+    container: swift:6.4.2-noble
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: apt-get update -q && apt-get install -yq --no-install-recommends curl unzip xz-utils binutils dpkg-dev file python3
+      - name: Static Linux SDK
+        run: |
+          test -n "$STATIC_SDK_SHA256" || { echo "STATIC_SDK_SHA256 fehlt in release.yml"; exit 1; }
+          swift sdk install "$STATIC_SDK_URL" --checksum "$STATIC_SDK_SHA256"
+      - name: Build (aarch64, x86_64)
+        env:
+          SDK_BUNDLE: ${{ env.STATIC_SDK_BUNDLE }}
+        # legt Archive, .deb, install.sh und SHA256SUMS nach dist/
+        run: scripts/baue-linux.sh aarch64 x86_64
+      - name: Checksums
+        run: cd dist && ls -l && sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: |
+            dist/*.tar.gz
+            dist/*.deb
+            dist/install.sh
+            dist/SHA256SUMS
+            dist/*.sha256
+            dist/cinevia-server-linux-*
+            dist/cinevia-umwandler-linux-*
+            dist/web/
+          if-no-files-found: error
+
+  docker:
+    name: Docker image (GHCR)
+    needs: binaries
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
+          labels: |
+            org.opencontainers.image.title=Cinevia server
+            org.opencontainers.image.licenses=Apache-2.0
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.dist
+          platforms: linux/arm64,linux/amd64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+
+  release:
+    name: Draft release
+    needs: [binaries, docker]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - name: Release notes from CHANGELOG
+        run: |
+          awk '/^## \[/{n++} n==2{print} n>2{exit}' CHANGELOG.md > notes.md
+          [ -s notes.md ] || echo "See CHANGELOG.md" > notes.md
+      - uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          body_path: notes.md
+          files: |
+            dist/*.tar.gz
+            dist/*.deb
+            dist/install.sh
+            dist/SHA256SUMS

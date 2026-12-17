@@ -1,0 +1,114 @@
+{
+ "name": "dvd-pal-zwei-kapitel",
+ "datei": "dvd-pal-zwei-kapitel",
+ "container": "video_ts",
+ "dauer": 10.0,
+ "titel": [
+  {
+   "nummer": 1,
+   "titelsatz": 1,
+   "kapitel": 2,
+   "winkel": 1,
+   "dauer": 10.0,
+   "zellen": [
+    {
+     "zelle": 1,
+     "bilder": 150,
+     "erster_sektor": 0,
+     "letzter_sektor": 2399
+    },
+    {
+     "zelle": 2,
+     "bilder": 100,
+     "erster_sektor": 2400,
+     "letzter_sektor": 3988
+    }
+   ],
+   "vobus": 17,
+   "bytes": 8169472
+  }
+ ],
+ "video": {
+  "codec": "mpeg2video",
+  "breite": 720,
+  "hoehe": 576,
+  "bildrate": "25/1",
+  "bildrate_wert": 25.0,
+  "bilder": 250,
+  "abtastung": "progressiv",
+  "norm": "pal",
+  "seitenverhaeltnis": "16:9",
+  "hdr": "sdr",
+  "farbraum": "bt601",
+  "uebertragung": "bt601",
+  "bittiefe": 8,
+  "zaehler": {
+   "hoehe": 40,
+   "feld": 12,
+   "bit_x": 4,
+   "bit_y": 4,
+   "marke": [
+    "weiss",
+    "schwarz"
+   ],
+   "bits": 24,
+   "reihenfolge": "hoechstes_zuerst",
+   "blitz": [
+    328,
+    4,
+    12,
+    12
+   ],
+   "weiss": 235,
+   "schwarz": 16,
+   "zaehlt": "bilder",
+   "zeitcode_rate": 25
+  }
+ },
+ "audio": [
+  {
+   "spur": 1,
+   "kennung": 128,
+   "codec": "ac3",
+   "sprache_datei": "de",
+   "sprache": "ger",
+   "kanaele": 2,
+   "abtastrate": 48000,
+   "frequenzen": [
+    440,
+    450
+   ]
+  },
+  {
+   "spur": 2,
+   "kennung": 129,
+   "codec": "ac3",
+   "sprache_datei": "en",
+   "sprache": "eng",
+   "kanaele": 2,
+   "abtastrate": 48000,
+   "frequenzen": [
+    660,
+    670
+   ]
+  }
+ ],
+ "untertitel": [],
+ "kapitel": [
+  {
+   "nummer": 1,
+   "start": 0.0,
+   "titel": "Kapitel 1"
+  },
+  {
+   "nummer": 2,
+   "start": 6.0,
+   "titel": "Kapitel 2"
+  }
+ ],
+ "klick": {
+  "frequenz": 3000,
+  "dauer": 0.01,
+  "zeiten": "jede volle Sekunde"
+ }
+}

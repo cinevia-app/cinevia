@@ -1,0 +1,11 @@
+# Gilt fuer docker build -f pruefen/Dockerfile (BuildKit liest <Dockerfile>.dockerignore).
+**/.build
+**/.swiftpm
+**/*.log
+pruefen/berichte
+dist
+.git
+**/__pycache__
+# Erzeugte Testmedien nicht in den Kontext (die Stufe medien erzeugt sie), Sollwerte schon.
+pruefen/testmedien/*
+!pruefen/testmedien/*.soll.json

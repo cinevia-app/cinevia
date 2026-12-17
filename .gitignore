@@ -1,0 +1,14 @@
+.build/
+.swiftpm/
+dist/
+*.xcuserstate
+xcuserdata/
+DerivedData/
+.DS_Store
+Testdaten/
+umwandler.token
+/berichte/
+/testergebnis-*.xml
+/beispiel.log
+/beispiel.pid
+.build-release/
