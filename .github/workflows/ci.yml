@@ -28,9 +28,9 @@ jobs:
       - name: Build
         run: swift build --build-tests
       # Viele Server-Tests haben Zeitfenster (Abholfrist, Ereignisse); die ganze Suite auf einmal ueberlastet
-      # den kleinen Runner, deshalb begrenzt
+      # den kleinen Runner (4 bzw. 3 Kerne), deshalb so viele Tests gleichzeitig wie Kerne
       - name: Test server and converter
-        run: swift test --parallel --num-workers 2
+        run: swift test --experimental-maximum-parallelization-width 4
       - name: Test packages (core, protocol, MCP, conformance)
         run: |
           set -e
@@ -51,7 +51,7 @@ jobs:
       - name: Build
         run: swift build --build-tests
       - name: Test server and converter
-        run: swift test --parallel --num-workers 2
+        run: swift test --experimental-maximum-parallelization-width 3
       - name: Test packages
         run: |
           set -e
