@@ -58,7 +58,7 @@ final class Strom {
 
     /// Ohne `waitUntilExit()`: das hing im vollen Lauf in einem Mutex von NSConcreteTask und hielt
     /// dabei einen Thread des kooperativen Pools (Stichprobe mit `sample`, Sitzung 4 Block 2).
-    func schliesse() async { if p.isRunning { p.terminate() }; await p.beendet() }
+    func schliesse() async { await p.beenden() }
     var laeuft: Bool { p.isRunning }
 }
 

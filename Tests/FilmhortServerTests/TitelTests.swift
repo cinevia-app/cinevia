@@ -406,8 +406,7 @@ struct TitelHTTPTests {
             #expect(try await H.curl(u, "/api/v1/auftraege/\(neu.id)", ["-X", "DELETE"]).status == 409)
 
             _ = await stromEnthaelt(": lebt", sekunden: 60)   // Herzschlag abwarten, dann Schluss
-            sse.terminate()
-            await sse.beendet()
+            await sse.beenden()
             let text = try String(contentsOfFile: strom, encoding: .utf8)
             #expect(text.contains("event: auftrag.geaendert") && text.contains("\"status\":\"fertig\""))
             #expect(text.contains("event: titel.geaendert") && text.contains(": lebt"))

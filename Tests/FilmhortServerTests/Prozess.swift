@@ -18,6 +18,18 @@ extension Process {
         }
     }
 
+    /// Beenden, sicher auch unter Linux: dort kommt SIGTERM bei curl nicht an (die Kinder erben im Testprozess
+    /// eine Signalmaske, in der es blockiert ist), curl lief dann bis `--max-time` weiter (GitHub-CI, Release 1).
+    /// Erst TERM, nach einer Sekunde KILL.
+    func beenden() async {
+        guard isRunning else { return }
+        terminate()
+        let ende = Date().addingTimeInterval(1)
+        while isRunning, Date() < ende { try? await Task.sleep(for: .milliseconds(10)) }
+        if isRunning { kill(processIdentifier, SIGKILL) }
+        await beendet()
+    }
+
     /// Ein schon gestarteter Prozess: nachsehen statt blockieren.
     func beendet() async {
         while isRunning { try? await Task.sleep(for: .milliseconds(10)) }
