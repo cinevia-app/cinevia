@@ -133,3 +133,7 @@ jobs:
             dist/*.deb
             dist/install.sh
             dist/SHA256SUMS
+            dist/cinevia-server-linux-aarch64
+            dist/cinevia-server-linux-x86_64
+            dist/cinevia-umwandler-linux-aarch64
+            dist/cinevia-umwandler-linux-x86_64
