@@ -46,7 +46,7 @@ jobs:
         run: scripts/baue-linux.sh aarch64 x86_64
       - name: Checksums
         run: cd dist && ls -l && sha256sum -c SHA256SUMS
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dist
           path: |
