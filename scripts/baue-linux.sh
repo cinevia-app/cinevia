@@ -47,7 +47,7 @@ CLANG=$(werkzeug clang)
 AR=$(werkzeug llvm-ar ar)
 OBJCOPY=$(werkzeug llvm-objcopy objcopy)
 SDK_WURZEL=""
-for o in ${SDK_ORDNER:-} "$HOME/Library/org.swift.swiftpm/swift-sdks" "$HOME/.swiftpm/swift-sdks" "$HOME/.local/share/swiftpm/swift-sdks"; do
+for o in ${SDK_ORDNER:-} "$HOME/Library/org.swift.swiftpm/swift-sdks" "$HOME/.swiftpm/swift-sdks" "$HOME/.config/swiftpm/swift-sdks" "$HOME/.local/share/swiftpm/swift-sdks"; do
     [ -d "$o/$SDK_BUNDLE.artifactbundle/$SDK_BUNDLE/swift-linux-musl" ] && { SDK_WURZEL=$o/$SDK_BUNDLE.artifactbundle/$SDK_BUNDLE/swift-linux-musl; break; }
 done
 SYSROOT_BASIS=$(ls -d "$SDK_WURZEL"/musl-*.sdk 2>/dev/null | head -1 || true)

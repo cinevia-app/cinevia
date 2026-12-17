@@ -39,6 +39,10 @@ jobs:
         run: |
           test -n "$STATIC_SDK_SHA256" || { echo "STATIC_SDK_SHA256 fehlt in release.yml"; exit 1; }
           swift sdk install "$STATIC_SDK_URL" --checksum "$STATIC_SDK_SHA256"
+          # Ablageort je nach SwiftPM/HOME im Container verschieden: fuer baue-linux.sh suchen
+          b=$(find "$HOME" /root -type d -name "$STATIC_SDK_BUNDLE.artifactbundle" 2>/dev/null | head -1)
+          test -n "$b" || { echo "installiertes SDK nicht gefunden"; swift sdk list; exit 1; }
+          echo "SDK_ORDNER=$(dirname "$b")" >> "$GITHUB_ENV"; echo "SDK in $(dirname "$b")"
       - name: Build (aarch64, x86_64)
         env:
           SDK_BUNDLE: ${{ env.STATIC_SDK_BUNDLE }}
