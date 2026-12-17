@@ -70,7 +70,7 @@ struct BeispielserverTests {
         #expect(b.markdown().contains("| S19 | Stream: Range bytes=0-1023 gibt 206 | MUSS | bestanden |"))
         // S69: Erweiterungen des Beispielservers halten, unbekannte Route pfad_unbekannt (Server-Sitzung 38)
         #expect(b.befunde.first { $0.punkt.id == "S69" }?.ergebnis == .bestanden)
-        #expect(b.hinweise.contains { $0.hasPrefix("S69: erweiterungen mcp,befunde,") && $0.hasSuffix("nicht genannt (Versionsregel, 404 moeglich): winkel,treffer_grund,hls_abbild,begleitton") },
+        #expect(b.hinweise.contains { $0.hasPrefix("S69: erweiterungen mcp,befunde,") && $0.hasSuffix("nicht genannt (Versionsregel, 404 moeglich): winkel,treffer_grund,hls_abbild,begleitton,pairing_freigabe") },
                 "\(b.hinweise.filter { $0.hasPrefix("S69") })")
     }
 

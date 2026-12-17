@@ -45,12 +45,16 @@ public final class Klient: NSObject, URLSessionDataDelegate, @unchecked Sendable
     private var protokollListe: [Austausch] = []
     private var gesehenerSchluessel: String?
     private var abgewartet = 0
+    /// Fest statt der Sprachen des Rechners (URLSession setzt sonst die System-Sprachen): Anfragen ohne `sprache` liefern
+    /// dann ueberall dieselbe Textsprache, die Vorgabe des Servers ohne Kopfzeile (GitHub-CI en, Entwickler-Mac de: S47/S48
+    /// sahen englische Genres). Ein eigener Kopf je Anfrage hat Vorrang.
+    static let sprache = "de"
     private lazy var sitzung: URLSession = {
         let k = URLSessionConfiguration.ephemeral
         k.urlCache = nil
         k.requestCachePolicy = .reloadIgnoringLocalCacheData
         k.timeoutIntervalForRequest = 30
-        k.httpAdditionalHeaders = ["User-Agent": "protokoll-pruefen/0.1"]
+        k.httpAdditionalHeaders = ["User-Agent": "protokoll-pruefen/0.1", "Accept-Language": Self.sprache]
         return URLSession(configuration: k, delegate: self, delegateQueue: nil)
     }()
     private let stromDelegat = StromDelegat()
@@ -60,7 +64,7 @@ public final class Klient: NSObject, URLSessionDataDelegate, @unchecked Sendable
         k.urlCache = nil
         k.requestCachePolicy = .reloadIgnoringLocalCacheData
         k.timeoutIntervalForRequest = 600
-        k.httpAdditionalHeaders = ["User-Agent": "protokoll-pruefen/0.1"]
+        k.httpAdditionalHeaders = ["User-Agent": "protokoll-pruefen/0.1", "Accept-Language": Self.sprache]
         stromDelegat.klient = self
         return URLSession(configuration: k, delegate: stromDelegat, delegateQueue: nil)
     }()

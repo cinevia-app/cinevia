@@ -1,9 +1,5 @@
 import FilmhortProtokoll
-#if canImport(FoundationEssentials)
-import FoundationEssentials
-#else
-import Foundation
-#endif
+import Foundation   // JSONSerialization (nicht in FoundationEssentials, Linux)
 
 extension Pruefung {
     /// S60 (Server-Sitzung 24): `GET /gesundheit` ohne Token mit genau Status, Version, Laufzeit und
