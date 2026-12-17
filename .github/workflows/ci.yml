@@ -24,7 +24,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: System packages
-        run: apt-get update -q && apt-get install -yq --no-install-recommends libsqlite3-dev ffmpeg
+        run: apt-get update -q && apt-get install -yq --no-install-recommends libsqlite3-dev ffmpeg curl
       - name: Build
         run: swift build --build-tests
       - name: Test server and converter
