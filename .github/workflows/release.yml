@@ -4,7 +4,7 @@
 # Ausloeser: ein Tag v* (z. B. v1.0.0) oder von Hand. Das Release entsteht als Entwurf; veroeffentlicht
 # wird es von Hand nach Pruefung der Artefakte.
 #
-# Vor dem ersten Lauf: STATIC_SDK_SHA256 eintragen (swift.org, passend zum Container swift:6.4.2-noble).
+# STATIC_SDK_SHA256: Pruefsumme des Static Linux SDK passend zum Container swift:6.4.2-noble (bei neuem Swift neu).
 # scripts/baue-linux.sh findet swift, clang und das SDK unter Linux selbst (SWIFT_BIN, SDK_ORDNER).
 # freigaben.json (Aktualisierungskanal der Server) signiert der Owner mit seinem Schluessel und haengt sie
 # an das Release-Entwurf an, bevor er es veroeffentlicht (docs/betrieb.md, "Freigabe veroeffentlichen").
@@ -22,7 +22,7 @@ permissions:
 env:
   STATIC_SDK_BUNDLE: swift-6.4.2-RELEASE_static-linux-0.1.0
   STATIC_SDK_URL: https://download.swift.org/swift-6.4.2-release/static-sdk/swift-6.4.2-RELEASE/swift-6.4.2-RELEASE_static-linux-0.1.0.artifactbundle.tar.gz
-  STATIC_SDK_SHA256: ""   # vor dem ersten Release eintragen
+  STATIC_SDK_SHA256: 3786b179936d9cc9e266dd506bd1654176358d7b25288e243359f4d17cc4dc5a   # 17.12.2026, Signatur von swift.org geprueft
   IMAGE: ghcr.io/${{ github.repository_owner }}/cinevia-server
 
 jobs:
@@ -34,7 +34,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Tools
-        run: apt-get update -q && apt-get install -yq --no-install-recommends curl unzip xz-utils binutils dpkg-dev file python3
+        run: apt-get update -q && apt-get install -yq --no-install-recommends curl unzip xz-utils binutils dpkg-dev file python3 rsync git
       - name: Static Linux SDK
         run: |
           test -n "$STATIC_SDK_SHA256" || { echo "STATIC_SDK_SHA256 fehlt in release.yml"; exit 1; }
@@ -89,6 +89,7 @@ jobs:
           labels: |
             org.opencontainers.image.title=Cinevia server
             org.opencontainers.image.licenses=Apache-2.0
+            io.modelcontextprotocol.server.name=io.github.cinevia-app/cinevia
       - uses: docker/build-push-action@v6
         with:
           context: .
