@@ -5,13 +5,16 @@
 # Cinevia
 
 **Your films belong to you.**<br>
-Open media server for Raspberry Pi and Linux: your films, Blu-ray and DVD backups in full quality
-on Apple&nbsp;TV, iPhone, iPad and Mac. No account, no transcoding. Speaks MCP.
+Your films, Blu-ray and DVD backups in full quality on Apple&nbsp;TV, iPhone, iPad and Mac,
+served by an open media server on a Raspberry&nbsp;Pi or any Linux machine. No account, no transcoding. Speaks MCP.
+
+**[Apps for Apple&nbsp;TV (tvOS), iPhone (iOS), iPad (iPadOS) and Mac (macOS)](https://github.com/cinevia-app/cinevia-apple)**
 
 [![Licence: Apache-2.0](https://img.shields.io/github/license/cinevia-app/cinevia?color=7d3cc8)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/cinevia-app/cinevia?sort=semver&color=7d3cc8)](https://github.com/cinevia-app/cinevia/releases)
 [![CI](https://github.com/cinevia-app/cinevia/actions/workflows/ci.yml/badge.svg)](https://github.com/cinevia-app/cinevia/actions/workflows/ci.yml)
-[![Platforms: Raspberry Pi, Linux arm64/amd64, Docker](https://img.shields.io/badge/platforms-Raspberry%20Pi%20%C2%B7%20Linux%20%C2%B7%20Docker-555)](docs/installation.en.md)
+[![Apps: tvOS 18, iOS 18, iPadOS 18, macOS 15](https://img.shields.io/badge/apps-tvOS%2018%20%C2%B7%20iOS%2018%20%C2%B7%20iPadOS%2018%20%C2%B7%20macOS%2015-555?logo=apple)](https://github.com/cinevia-app/cinevia-apple#requirements)
+[![Server: Raspberry Pi, Linux arm64/amd64, Docker](https://img.shields.io/badge/server-Raspberry%20Pi%20%C2%B7%20Linux%20%C2%B7%20Docker-555)](docs/installation.en.md)
 [![MCP server](https://img.shields.io/badge/MCP-server-7d3cc8)](docs/mcp-einstieg.en.md)
 
 [Website](https://cinevia-app.github.io) ·
@@ -21,6 +24,10 @@ on Apple&nbsp;TV, iPhone, iPad and Mac. No account, no transcoding. Speaks MCP.
 [Docs](#documentation) ·
 [Support](https://juergenkoller.software/en/cinevia/support/) ·
 [Deutsch](#deutsch)
+
+<!-- APP-STORE-BADGE: ab 24.12.2026 einkommentieren (offizielles Apple-Badge, Link auf die App)
+<a href="https://apps.apple.com/app/id6846833034"><img src="docs/bilder/app-store-badge-en.svg" height="54" alt="Download on the App Store"></a>
+APP-STORE-BADGE -->
 
 <img src="docs/bilder/geraete.jpg" width="880" alt="Cinevia on Apple TV, Mac, iPad and iPhone (demo mode, invented titles)">
 
@@ -116,7 +123,7 @@ do not need one: the web interface, the docs and the apps work without.
 
 | Client | Platforms | Price | Licence |
 |---|---|---|---|
-| [Cinevia](https://github.com/cinevia-app/cinevia-apple) | Apple TV, iPhone, iPad, Mac | free to build yourself, 4.99 € in the App Store <!-- APP-STORE-LINK --> | Apache-2.0 |
+| [Cinevia](https://github.com/cinevia-app/cinevia-apple) | Apple TV (tvOS 18), iPhone (iOS 18), iPad (iPadOS 18), Mac (macOS 15) | free to build yourself, 4.99 € in the App Store <!-- APP-STORE-LINK --> | Apache-2.0 |
 | Reference web client (`/web/`) | any browser | free | Apache-2.0 |
 | *your client* | Android, Fire TV, Linux … | | |
 
@@ -178,10 +185,11 @@ Cinevia is made by Jürgen Koller Software GmbH. Imprint: <https://juergenkoller
 
 ## Deutsch
 
-**Deine Filme gehören dir.** Cinevia ist ein offener Medienserver für Raspberry Pi und Linux. Er
-katalogisiert deine Filme, Blu-ray- und DVD-Sicherungen und spielt sie unverändert in voller Qualität auf
-Apple TV, iPhone, iPad und Mac ab. Kein Konto, kein Abo, keine Telemetrie; der Server wandelt nie um, ein
-Pi reicht.
+**Deine Filme gehören dir.** Cinevia spielt deine Filme, Blu-ray- und DVD-Sicherungen unverändert in voller
+Qualität auf Apple TV, iPhone, iPad und Mac ab. Dahinter steht ein offener Medienserver für Raspberry Pi und
+Linux, der alles katalogisiert. Kein Konto, kein Abo, keine Telemetrie; der Server wandelt nie um, ein Pi reicht.
+
+**[Apps für Apple TV (tvOS 18), iPhone (iOS 18), iPad (iPadOS 18) und Mac (macOS 15)](https://github.com/cinevia-app/cinevia-apple#deutsch)**
 
 - **Installieren:** siehe [Quick start](#quick-start) oben oder [docs/installation.md](docs/installation.md)
   (Deutsch und Englisch). Oder sag deiner KI: *„Installiere Cinevia auf meinem Raspberry Pi.“*
