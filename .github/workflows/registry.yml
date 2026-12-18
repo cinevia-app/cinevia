@@ -19,7 +19,7 @@ jobs:
   publish:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: mcp-publisher
         run: |
           curl -fsSLo publisher.tar.gz "$PUBLISHER_URL"
