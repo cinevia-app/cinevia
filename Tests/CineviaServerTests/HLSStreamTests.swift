@@ -70,7 +70,7 @@ struct HLSStreamTests {
     /// Real streams: app test data, test media and whatever `HLS_STROEME` names (separated by `:`, for example
     /// a Blu-ray clip from the Pi via `/content`, truncated is fine too).
     static let real: [String] = {
-        let app = FileManager.default.homeDirectoryForCurrentUser.path + "/Projekte/filmhort-app/Testdaten" // language-check: german-data (folder on the build machines)
+        let app = FileManager.default.homeDirectoryForCurrentUser.path + "/Projekte/filmhort-app/Testdaten"
         let media = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../check/test-media").standardized.path
         var r = ["h264_ac3.m2ts", "h264_ac3_dvb.ts", "hevc10_hdr10_ac3_eac3.m2ts"].map { app + "/" + $0 }
             + ["h264-1080p23976-sdr-m2ts.m2ts", "h264-1080i2997-pulldown-m2ts.m2ts"].map { media + "/" + $0 }

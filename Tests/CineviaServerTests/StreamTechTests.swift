@@ -8,7 +8,7 @@ import Testing
 @Suite(.timeLimit(.minutes(3))) struct StreamTechTests {
     static let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../..").standardized.path
     static let m2ts = root + "/check/test-media/h264-1080p23976-sdr-m2ts.m2ts"
-    static let vob = FileManager.default.homeDirectoryForCurrentUser.path + "/Projekte/filmhort-app/Testdaten/ntsc_2997.vob" // language-check: german-data
+    static let vob = FileManager.default.homeDirectoryForCurrentUser.path + "/Projekte/filmhort-app/Testdaten/ntsc_2997.vob"
 
     static func size(_ p: String) -> UInt64 { (try? FileManager.default.attributesOfItem(atPath: p)[.size] as? UInt64) ?? 0 }
 
@@ -44,7 +44,7 @@ import Testing
     }
 
 
-    static let appData = NSHomeDirectory() + "/Projekte/filmhort-app/Testdaten" // language-check: german-data
+    static let appData = NSHomeDirectory() + "/Projekte/filmhort-app/Testdaten"
 
     /// Soft pulldown in a loose VOB: signal 29.97, film 23.976, progressive; real fields stay interlaced.
     @Test(.enabled(if: FileManager.default.fileExists(atPath: appData + "/ntsc_pulldown.vob")))

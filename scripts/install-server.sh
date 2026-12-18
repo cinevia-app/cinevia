@@ -221,7 +221,7 @@ free_id() { # highest free ID below 1000 that is neither user nor group nor proc
 ASSIGNED=""
 foreign_processes() { # processes under the ID that run in no unit of the server (the converter's tesseract and curl do)
     { ps -e -o uid=,pid=,cgroup=,comm= 2>/dev/null || true; } \
-        | awk -v u="$1" '$1 == u && $3 !~ /cinevia|filmhort/ { print $2 " " $4 }' | head -3   # language-check: german-data
+        | awk -v u="$1" -v o="${LEGACY_V1_OLD_ID:-cinevia}" '$1 == u && $3 !~ /cinevia/ && index($3, o) == 0 { print $2 " " $4 }' | head -3
 }
 
 create_user() { # system user with its own group, without login

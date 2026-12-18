@@ -4,15 +4,15 @@
 # artifact of the CI job linux-dist, or a download). No Swift build and no dist/ in the repository needed:
 # the context is the folder with the archive (or the archives of both architectures).
 #
-#   docker build -f Dockerfile.archive --build-arg ARCHIVE=cinevia-2.0.0-linux-aarch64.tar.gz -t cinevia-server ~/Downloads
-#   docker buildx build -f Dockerfile.archive --build-arg VERSION=2.0.0 \
-#       --platform linux/arm64,linux/amd64 -t cinevia-server:2.0.0 dist/
+#   docker build -f Dockerfile.archive --build-arg ARCHIVE=cinevia-2.0.1-linux-aarch64.tar.gz -t cinevia-server ~/Downloads
+#   docker buildx build -f Dockerfile.archive --build-arg VERSION=2.0.1 \
+#       --platform linux/arm64,linux/amd64 -t cinevia-server:2.0.1 dist/
 #
 # ARCHIVE: file name in the context; if not given, cinevia-<VERSION>-linux-<arch of the platform>.tar.gz.
 # The .sha256 files in the archive are checked (server and web/); check the archive itself beforehand against
 # SHA256SUMS or the checksum from the release.
 
-ARG VERSION=2.0.0
+ARG VERSION=2.0.1
 
 FROM busybox:1.37 AS select
 ARG TARGETARCH

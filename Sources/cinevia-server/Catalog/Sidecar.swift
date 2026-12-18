@@ -78,13 +78,19 @@ struct SidecarPerFile: Codable, Sendable, Equatable {
         suffixes.map { file + $0 }.first { Posix.info($0)?.isFile == true }
     }
 
+    /// Accepted `format` values: the current one and the one of servers before 2.0.
+    static let formats = [Sidecar.formatName, LegacyV1.sidecarFormatName]
+
     /// nil if there is none; error if it is there but not readable (then do not overwrite).
     static func readFile(for file: String) throws -> SidecarPerFile? {
         guard let p = existingPath(for: file) else { return nil }
         guard let b = Posix.readFile(p, atMost: 1 << 20) else { throw SidecarError.unreadable(p) }
         let d = LegacyV1.storedData(Data(b))
-        if let new = try? WireProtocol.decoder.decode(SidecarPerFile.self, from: d), new.format == Sidecar.formatName { return new }
-        if let old = try? WireProtocol.decoder.decode(OldSidecar.self, from: d), old.format == Sidecar.formatName {
+        if var new = try? WireProtocol.decoder.decode(SidecarPerFile.self, from: d), formats.contains(new.format) {
+            new.format = Sidecar.formatName
+            return new
+        }
+        if let old = try? WireProtocol.decoder.decode(OldSidecar.self, from: d), formats.contains(old.format) {
             let first = old.files.first
             return SidecarPerFile(
                 file: FilePart(kind: first?.kind ?? TechnicalReader.fileKind(file), size: first?.size ?? 0,

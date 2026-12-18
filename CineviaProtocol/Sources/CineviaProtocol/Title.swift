@@ -881,7 +881,7 @@ public struct ExportFile: Codable, Sendable, Equatable {
     /// From version 4: lookup per series
     public var seriesLookup: [JSONValue]?
 
-    public init(format: String = "filmhort-export", version: Int = 4, created: Timestamp, program: String, title: [JSONValue] = [],   // language-check: german-data (wire format name, matches Catalog+Export.formatName)
+    public init(format: String = "cinevia-export", version: Int = 4, created: Timestamp, program: String, title: [JSONValue] = [],   // matches Catalog+Export.formatName
                 separated: [[Int]] = [], profiles: [JSONValue]? = nil, access: JSONValue? = nil, jobs: [JSONValue]? = nil,
                 source: String? = nil, seriesLookup: [JSONValue]? = nil) {
         self.format = format

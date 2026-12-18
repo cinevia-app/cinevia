@@ -6,7 +6,7 @@ import Testing
 private typealias H = HTTPTests
 
 private let home = FileManager.default.homeDirectoryForCurrentUser.path
-private let appData = home + "/Projekte/filmhort-app/Testdaten"   // language-check: german-data
+private let appData = home + "/Projekte/filmhort-app/Testdaten"
 private let movieFile = appData + "/h264_aac.mkv"
 private let hdrFile = appData + "/hevc10_hdr10_ac3_aac_eac3.mkv"
 private let ffmpeg = testTool("ffmpeg")

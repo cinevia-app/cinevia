@@ -32,7 +32,7 @@ struct SelfSwap {
         if let foreign = Self.forbidden(under: unpacked).first {
             throw Problem(reason: .approvalInvalid, text: "archive contains \(foreign) (link or special file)")
         }
-        // Archives from before the rename (server session 77) are named filmhort-<version>-<platform> with filmhort-server-... inside   // language-check: german-data
+        // Archives from before the rename (server session 77) are named <LegacyV1.productId>-<version>-<platform>, with the server inside under the same name
         let k = [Product.identifier, LegacyV1.productId].first { fm.fileExists(atPath: unpacked + "/\($0)-\(target)-\(platform)") } ?? Product.identifier
         let up = unpacked + "/\(k)-\(target)-\(platform)"
         let server = up + "/\(k)-server-\(platform)"
@@ -54,7 +54,7 @@ struct SelfSwap {
         }
         do {
             try swap(server, after: environment.program, &swapped)
-            // Next to the server: cinevia-converter, or a legacy name (cinevia-umwandler, filmhort-umwandler on a machine not yet migrated)   // language-check: german-data
+            // Next to the server: cinevia-converter, or a legacy name (LegacyV1.productId and LegacyV1.converterSuffix, machine not yet migrated)
             let converter = [Product.identifier, LegacyV1.productId].flatMap { id in ["converter", LegacyV1.converterSuffix].map { folder + "/\(id)-\($0)" } }
                 .first { fm.fileExists(atPath: $0) } ?? folder + "/\(Product.identifier)-converter"
             if fm.fileExists(atPath: converterNew), fm.fileExists(atPath: converter), Posix.writable(converter) {

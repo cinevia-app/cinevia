@@ -123,7 +123,7 @@ struct UpdateTests {
 
     /// An archive like scripts/build-linux.sh: folder `cinevia-<v>-<platform>` with binaries, `.sha256` and `web/`.
     /// The "binaries" are shell scripts that print `reports` as their version.
-    /// `identifier`: archives from before the rename (server session 77) are named `filmhort-...`.  // language-check: german-data (old product name)
+    /// `identifier`: archives from before the rename (server session 77) carry `LegacyV1.productId`.
     static func buildArchive(_ v: String, in folder: String, reports: String? = nil, wrongSum: Bool = false,
                            identifier: String = Product.identifier) throws -> [UInt8] {
         let up = folder + "/build/\(identifier)-\(v)-\(pl)"
@@ -196,7 +196,7 @@ struct UpdateTests {
 
     static func text(_ p: String) -> String { String(decoding: Posix.readFile(p, atMost: 1 << 20) ?? [], as: UTF8.self) }
 
-    /// The server still installs an archive under the old name (filmhort-0.9.0-..., before server session 77).  // language-check: german-data (old product name)
+    /// The server still installs an archive under the old name (`LegacyV1.productId`, before server session 77).
     @Test func archiveWithOldNames() async throws {
         try await Self.withRun(archive: { try Self.buildArchive("0.9.0", in: $0, identifier: LegacyV1.productId) }) { l in
             _ = await l.a.check()

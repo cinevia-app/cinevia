@@ -3,7 +3,7 @@
   "name": "io.github.cinevia-app/cinevia",
   "title": "Cinevia",
   "description": "Self-hosted film library on your home network: search, matching, converter jobs, setup and diagnosis",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "websiteUrl": "https://github.com/cinevia-app/cinevia",
   "repository": {
     "url": "https://github.com/cinevia-app/cinevia",
@@ -41,7 +41,7 @@
   "packages": [
     {
       "registryType": "oci",
-      "identifier": "ghcr.io/cinevia-app/cinevia-server:2.0.0",
+      "identifier": "ghcr.io/cinevia-app/cinevia-server:2.0.1",
       "runtimeHint": "docker",
       "transport": {
         "type": "streamable-http",

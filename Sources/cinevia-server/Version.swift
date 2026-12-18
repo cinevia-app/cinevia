@@ -3,5 +3,5 @@
 /// `Sources/cinevia-converter/Version.swift` is a symlink to this file. For a new
 /// version also update `CHANGELOG.md` (top entry); `VersionTests` checks both.
 enum Version {
-    static let number = "2.0.0"
+    static let number = "2.0.1"
 }

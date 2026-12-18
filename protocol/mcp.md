@@ -372,8 +372,8 @@ A complete example is in the schema `Sidecar` in `openapi.yaml`.
 
 File name of the sidecar: `<file>.cinevia.json` next to the video file or disc image, e.g.
 `The Divide (2011).mkv.cinevia.json` or `S01_D1.img.cinevia.json` (`WireProtocol.sidecarSuffix`).
-v1 (old): sidecars named `<file>.mediathek.json` (decided 08.11.2026, replacing
-`<Title>.filmhort.json` from docs/analyse.md) are still read. Schema `Sidecar` in `openapi.yaml`. <!-- language-check: german-data -->
+Sidecars written before 2.0 (`<file>.mediathek.json`, `format: mediathek-sidecar`) are still read (LegacyV1).
+Schema `Sidecar` in `openapi.yaml`. <!-- language-check: german-data -->
 
 ## 4. Recommended flow (also in `instructions`)
 

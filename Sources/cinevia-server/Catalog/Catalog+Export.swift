@@ -16,7 +16,9 @@ import CineviaProtocol
 /// renamed).
 struct CatalogExport: Codable, Sendable, Equatable {
     /// Kept from the old product name: existing export files carry it (see `Product`).
-    static let formatName = "filmhort-export"   // language-check: german-data
+    static let formatName = "cinevia-export"
+    /// Accepted `format` values: the current one and the one of servers before 2.0.1.
+    static let formats = [formatName, LegacyV1.exportFormatName]
     /// 2: profiles; progress, offset and lists per profile. Version 1 lands in the default profile.
     /// 3: variants from the converter (`derivations` per title) and jobs (`jobs`).
     /// 4: source per place, tech and header checksum per variant (`variants`), lookup and metadata per title,
@@ -405,7 +407,7 @@ extension Catalog {
     func importCatalog(_ e: CatalogExport, probe: Bool = false, withDevices: Bool = false, match: [String: String] = [:],
                      withProgress: Bool? = nil, now: Int64 = Posix.now) throws -> ImportReport {
         let withProgress = withProgress ?? (e.source == nil)
-        guard e.format == CatalogExport.formatName, e.version <= CatalogExport.currentVersion else {
+        guard CatalogExport.formats.contains(e.format), e.version <= CatalogExport.currentVersion else {
             throw ImportError.format("\(e.format) \(e.version)")
         }
         var r = ImportReport(title: e.title.count, probe: probe)

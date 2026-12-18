@@ -23,12 +23,16 @@ struct MediaAccess: Sendable {
         let parts = z.dropFirst(Self.prefix.count).split(separator: ".", omittingEmptySubsequences: false)
         guard parts.count == 4, let d = Int64(parts[0]), let t = Int64(parts[1]), let to = Int64(parts[2]) else { return nil }
         let content = "\(parts[0]).\(parts[1]).\(parts[2])"
-        guard Self.equal(Array(signature(content).utf8), Array(parts[3].utf8)), d == file, to > now else { return nil }
+        // URLs signed before 2.0.1 (other domain) stay valid until they expire
+        guard [Self.domain, LegacyV1.mediaAccessDomain].contains(where: { Self.equal(Array(signature(content, domain: $0).utf8), Array(parts[3].utf8)) }),
+              d == file, to > now else { return nil }
         return t
     }
 
-    private func signature(_ content: String) -> String {
-        hex(Array(Self.hmac(key, Array(("filmhort-zugang|" + content).utf8)).prefix(16))).lowercased()  // language-check: german-data
+    static let domain = "cinevia-access|"
+
+    func signature(_ content: String, domain: String = Self.domain) -> String {
+        hex(Array(Self.hmac(key, Array((domain + content).utf8)).prefix(16))).lowercased()
     }
 
     /// HMAC-SHA256 (RFC 2104).

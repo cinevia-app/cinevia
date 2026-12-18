@@ -7,7 +7,7 @@ import Testing
 @Suite("Matroska header")
 struct MatroskaTests {
     static let home = FileManager.default.homeDirectoryForCurrentUser.path
-    static let appData = home + "/Projekte/filmhort-app/Testdaten" // language-check: german-data
+    static let appData = home + "/Projekte/filmhort-app/Testdaten"
     static let movies = home + "/Testdaten/movies" // language-check: german-data
     static let ffprobe = ["/opt/homebrew/bin/ffprobe", "/usr/local/bin/ffprobe", "/usr/bin/ffprobe"]
         .first { FileManager.default.isExecutableFile(atPath: $0) }

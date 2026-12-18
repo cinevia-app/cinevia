@@ -43,7 +43,7 @@ frames of the 30 s file are computed). `lowLatency` can only multiply by whole n
 Mac Studio M5 Max, 128 GiB, macOS 27.2, Xcode 27.1, release build, no ffmpeg. CPU time via
 `getrusage` for the own process; GPU and Neural Engine load are not included in it
 (ANEServices threads run in the process: frame rate conversion uses the Neural Engine).
-Test files from `filmhort-app-host/Testdaten` (synthetic, 23.976 fps, HDR10 PQ BT.2020 with mastering <!-- language-check: german-data -->
+Test files from the test data folder of the app host (synthetic, 23.976 fps, HDR10 PQ BT.2020 with mastering
 display 1000/0.0001 cd/m2, MaxCLL 1000, MaxFALL 400).
 
 | Run | Source | Target | Wall | Source frames/s | Target frames/s | s per film minute | x real time | CPU (cores) | Size |

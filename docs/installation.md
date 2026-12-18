@@ -43,7 +43,7 @@ names of 1.x still work.
 ## 2. With the Debian package
 
 ```bash
-sudo apt install ./cinevia_2.0.0_arm64.deb
+sudo apt install ./cinevia_2.0.1_arm64.deb
 ```
 
 The package puts the archive into `/usr/lib/cinevia` and runs the same `install-server.sh` as install.sh (for a newer

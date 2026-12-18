@@ -517,7 +517,7 @@ public struct CatalogResources: ResourcesSource {
 public enum ExampleServer {
     /// Version of the example server, equal to the repo's (`Sources/cinevia-server/Version.swift`);
     /// appears in `GET /server`, `/health`, `/metrics` and in the MCP `serverInfo`.
-    public static let version = "2.0.0"
+    public static let version = "2.0.1"
     /// `GET /update`, MCP `check_update`: no channel, nothing available.
     public static var update: Update { Update(version: version, channel: nil, state: .none, method: .manual) }
 

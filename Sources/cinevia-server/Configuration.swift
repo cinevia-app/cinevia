@@ -126,7 +126,7 @@ struct Configuration: Codable, Equatable, Sendable {
     static var systemDirectory: String { "/var/lib/" + Product.identifier }
     static var homeDirectory: String { Posix.homeland + "/." + Product.identifier }
 
-    /// `/etc/cinevia/configuration.json` is missing, `/etc/filmhort/konfiguration.json` exists (package from before the rename,   // language-check: german-data
+    /// `/etc/cinevia/configuration.json` is missing, the old one under `/etc/<LegacyV1.productId>/` exists (package from before the rename,
     /// /etc not yet migrated; the service may not write there): then read the old one (server session 77).
     static func withOldPlace(_ path: String) -> String {
         let new = "/etc/\(Product.identifier)/", old = "/etc/\(LegacyV1.productId)/"

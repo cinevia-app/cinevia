@@ -39,20 +39,22 @@ wrong() { printf 'FAIL %s\n' "$*"; FAILED=1; }
 check() { local text=$1; shift; if "$@"; then ok "$text"; else wrong "$text"; fi; }
 field() { python3 -I -c 'import json,sys; d=json.load(sys.stdin); print(eval(sys.argv[1], {"d": d}))' "$1"; }
 
+OLD_ID=$(. scripts/legacy-v1/migrate.sh >/dev/null 2>&1; printf %s "${LEGACY_V1_OLD_ID:?}")   # the former product name (LegacyV1)
+
 # Old server: ready-made binary or built from the Git history
 old_server() { # old_server REF VARIABLE -> path
     local ref=$1 var=$2
     if [ -n "${!var:-}" ]; then echo "${!var}"; return; fi
     local tree=$W/tree-$ref
-    # already built (second pass with the same version); before the rename the binary was filmhort-server # language-check: german-data
-    for b in cinevia-server filmhort-server; do # language-check: german-data
+    # already built (second pass with the same version); before the rename the binary carried the former product name
+    for b in cinevia-server "$OLD_ID-server"; do
         [ -x "$tree/.build/debug/$b" ] && { echo "$tree/.build/debug/$b"; return; }
     done
     # a shallow clone (CI) does not know the old commits: fetch them once
     git cat-file -e "$ref^{commit}" 2>/dev/null || git fetch -q --unshallow 2>/dev/null || git fetch -q origin "$ref" 2>/dev/null || true
     git worktree add --detach "$tree" "$ref" >/dev/null 2>&1 || { echo "git worktree $ref: commit not in the repository (git fetch --unshallow)" >&2; return 1; }
     local product=cinevia-server
-    grep -q '"filmhort-server"' "$tree/Package.swift" && product=filmhort-server # language-check: german-data
+    grep -q "\"$OLD_ID-server\"" "$tree/Package.swift" && product=$OLD_ID-server
     (cd "$tree" && swift build --product "$product" > "$W/build-$ref.log" 2>&1) || { tail -20 "$W/build-$ref.log" >&2; return 1; }
     echo "$tree/.build/debug/$product"
 }

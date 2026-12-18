@@ -14,8 +14,8 @@ The server, the app and `CineviaMCP` include the package:
 
 ## Version
 
-The package carries the version of the repository (2.0.0, `Sources/cinevia-server/Version.swift`; the owner
-sets the tag `v2.0.0`). It lives as a subfolder in the repository and is included by path (see above),
+The package carries the version of the repository (2.0.1, `Sources/cinevia-server/Version.swift`; the owner
+sets the tag `v2.0.1`). It lives as a subfolder in the repository and is included by path (see above),
 so the package has no number of its own. The protocol version is separate from that, in
 `WireProtocol.version` (`1.0.0-rc.1`).
 

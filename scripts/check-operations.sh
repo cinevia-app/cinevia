@@ -285,19 +285,20 @@ if command -v dpkg-deb >/dev/null; then
 fi
 
 # Rename (server session 77): an installation under the former product name moves over on installing
+O=$(. scripts/legacy-v1/migrate.sh >/dev/null 2>&1; printf %s "${LEGACY_V1_OLD_ID:?}")   # the former product name (LegacyV1)
 RA=$W/root-old
-mkdir -p "$RA/etc/systemd/system/filmhort-server.service.d" "$RA/var/lib/filmhort/tls" "$RA/etc/filmhort" "$RA/usr/local/bin" "$RA/usr/local/share/filmhort/web"   # language-check: german-data
-echo old > "$RA/var/lib/filmhort/katalog.sqlite"; echo secret > "$RA/var/lib/filmhort/tls/schluessel.pem"   # language-check: german-data
-printf '[Unit]\n' > "$RA/etc/systemd/system/filmhort-server.service"   # language-check: german-data
-printf '[Service]\nReadWritePaths="-/mnt/films"\n' > "$RA/etc/systemd/system/filmhort-server.service.d/quellen.conf"   # language-check: german-data
-printf '{\n  "quellen": ["/mnt/films"],\n  "port": 48997,\n  "webOrdner": "/usr/local/share/filmhort/web",\n  "sicherungOrdner": "/srv/filmhort/Films/.filmhort-sicherung"\n}\n' > "$RA/etc/filmhort/konfiguration.json"   # language-check: german-data
-echo old > "$RA/usr/local/bin/filmhort-server"   # language-check: german-data
+mkdir -p "$RA/etc/systemd/system/$O-server.service.d" "$RA/var/lib/$O/tls" "$RA/etc/$O" "$RA/usr/local/bin" "$RA/usr/local/share/$O/web"   # language-check: german-data
+echo old > "$RA/var/lib/$O/katalog.sqlite"; echo secret > "$RA/var/lib/$O/tls/schluessel.pem"   # language-check: german-data
+printf '[Unit]\n' > "$RA/etc/systemd/system/$O-server.service"   # language-check: german-data
+printf '[Service]\nReadWritePaths="-/mnt/films"\n' > "$RA/etc/systemd/system/$O-server.service.d/quellen.conf"   # language-check: german-data
+printf '{\n  "quellen": ["/mnt/films"],\n  "port": 48997,\n  "webOrdner": "/usr/local/share/%s/web",\n  "sicherungOrdner": "/srv/%s/Films/.%s-sicherung"\n}\n' "$O" "$O" "$O" > "$RA/etc/$O/konfiguration.json"   # language-check: german-data
+echo old > "$RA/usr/local/bin/$O-server"   # language-check: german-data
 check "rename: the old installation moves over" bash -c "scripts/install-server.sh --root '$RA' --from '$DIST' --without-disks --without-converter > '$W/rename.log' 2>&1"
-check "rename: catalog and key in /var/lib/cinevia, old place is a link" bash -c "grep -qx old '$RA/var/lib/cinevia/katalog.sqlite' && grep -qx secret '$RA/var/lib/cinevia/tls/schluessel.pem' && [ -L '$RA/var/lib/filmhort' ]"   # language-check: german-data
-check "rename: configuration stays (port) as configuration.json, web folder points to cinevia, backup on the disk stays" bash -c "grep -q '\"port\": 48997' '$RA/etc/cinevia/configuration.json' && grep -q '\"webOrdner\": \"/usr/local/share/cinevia/web\"' '$RA/etc/cinevia/configuration.json' && grep -q '/srv/filmhort/Films/.filmhort-sicherung' '$RA/etc/cinevia/configuration.json' && [ -L '$RA/etc/filmhort' ]"   # language-check: german-data
-check "rename: drop-in sources.conf at cinevia-server, old unit and binary gone, link for own scripts" bash -c "grep -q 'ReadWritePaths=\"-/mnt/films\"' '$RA/etc/systemd/system/cinevia-server.service.d/sources.conf' && [ ! -e '$RA/etc/systemd/system/filmhort-server.service' ] && [ ! -e '$RA/etc/systemd/system/filmhort-server.service.d' ] && [ -L '$RA/usr/local/bin/filmhort-server' ] && [ ! -e '$RA/usr/local/share/filmhort' ] && [ -f '$RA/etc/systemd/system/cinevia-server.service' ]"   # language-check: german-data
+check "rename: catalog and key in /var/lib/cinevia, old place is a link" bash -c "grep -qx old '$RA/var/lib/cinevia/katalog.sqlite' && grep -qx secret '$RA/var/lib/cinevia/tls/schluessel.pem' && [ -L '$RA/var/lib/$O' ]"   # language-check: german-data
+check "rename: configuration stays (port) as configuration.json, web folder points to cinevia, backup on the disk stays" bash -c "grep -q '\"port\": 48997' '$RA/etc/cinevia/configuration.json' && grep -q '\"webOrdner\": \"/usr/local/share/cinevia/web\"' '$RA/etc/cinevia/configuration.json' && grep -q '/srv/$O/Films/.$O-sicherung' '$RA/etc/cinevia/configuration.json' && [ -L '$RA/etc/$O' ]"   # language-check: german-data
+check "rename: drop-in sources.conf at cinevia-server, old unit and binary gone, link for own scripts" bash -c "grep -q 'ReadWritePaths=\"-/mnt/films\"' '$RA/etc/systemd/system/cinevia-server.service.d/sources.conf' && [ ! -e '$RA/etc/systemd/system/$O-server.service' ] && [ ! -e '$RA/etc/systemd/system/$O-server.service.d' ] && [ -L '$RA/usr/local/bin/$O-server' ] && [ ! -e '$RA/usr/local/share/$O' ] && [ -f '$RA/etc/systemd/system/cinevia-server.service' ]"   # language-check: german-data
 check "rename: a second run has nothing left to move" bash -c "scripts/install-server.sh --root '$RA' --from '$DIST' --without-disks --without-converter 2>&1 | { ! grep -q -e 'Moving the installation' -e 'Moving files and units'; }"
-mkdir -p "$W/root-old2/usr/local/bin"; echo old > "$W/root-old2/usr/local/bin/filmhort-server"   # language-check: german-data
+mkdir -p "$W/root-old2/usr/local/bin"; echo old > "$W/root-old2/usr/local/bin/$O-server"   # language-check: german-data
 check "rename: update.sh points to install-server.sh" bash -c "out=\$(scripts/update.sh --root '$W/root-old2' --from '$DIST' 2>&1) && exit 1; grep -q 'run sudo ./install-server.sh from the new archive once' <<< \"\$out\""
 
 # German names of 1.x (2.0.0): a 1.x layout, migrated by what the 1.x self-update helper runs from the new archive

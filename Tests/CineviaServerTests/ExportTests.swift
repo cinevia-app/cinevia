@@ -326,7 +326,7 @@ struct ExportTests {
             #expect(e.title.count >= 2 && e.access == nil)
             // client view from the protocol (CatalogExport schema)
             let d = try WireProtocol.decoder.decode(ExportFile.self, from: Data(a.body))
-            #expect(d.format == "filmhort-export" && d.version == CatalogExport.currentVersion && d.title.count == e.title.count)   // language-check: german-data
+            #expect(d.format == "cinevia-export" && d.version == CatalogExport.currentVersion && d.title.count == e.title.count)
             let b = try await H.curl(u, "/api/v2/export?tokens=true")
             #expect(try CatalogExport.off(String(decoding: b.body, as: UTF8.self)).access?.tokens.count == 1)
             #expect(try await H.curl(u, "/api/v2/export?tokens=yes").status == 400)

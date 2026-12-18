@@ -6,6 +6,28 @@ All notable changes to the Cinevia server, converter and protocol. Format:
 
 ## [Unreleased]
 
+## [2.0.1] – 2026-12-18, sidecars of 1.x readable again
+
+### Fixed
+
+- **Sidecars written by 1.x are read again.** 2.0.0 rejected every `<file>.mediathek.json` because of its old format
+  name and logged "Sidecar ... is not readable" (or ignored it silently). No data was lost: the catalog was correct
+  and sidecars that cannot be read are never overwritten. With 2.0.1 moved or reappearing files find their titles
+  again, double and orphan detection use the sidecars, and changed sidecars are written as `<file>.cinevia.json`.
+
+### Changed
+
+- The catalog export (`GET /export`, `export.json` in backups) is now `format: cinevia-export`. Exports and backups
+  written by earlier versions are still imported and restored; `/api/v1` keeps showing the old name.
+- Stream URLs (`z1_...`) are signed under the new product name; URLs issued by 2.0.0 stay valid until they expire
+  (at most six hours).
+- The remaining traces of the former product name outside the compatibility layer were removed; it now appears only
+  where older installations, apps and approval lists are recognized.
+
+### Migration
+
+Nothing to do. Update as usual; the protocol stays at 2.0.0.
+
 ## [2.0.0] – 2026-12-18, English throughout
 
 Cinevia now speaks English everywhere: code, command line, MCP tools, protocol, logs and docs. Apps and
@@ -73,6 +95,7 @@ starts a fresh history.
 - Tested on our own hardware (Raspberry Pi with RAID, Apple TV 4K, Mac); other setups are new ground.
   Reports are very welcome.
 
-[Unreleased]: https://github.com/cinevia-app/cinevia/compare/v2.0.0...HEAD
+[Unreleased]: https://github.com/cinevia-app/cinevia/compare/v2.0.1...HEAD
+[2.0.1]: https://github.com/cinevia-app/cinevia/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/cinevia-app/cinevia/compare/v1.0.0...v2.0.0
 [1.0.0]: https://github.com/cinevia-app/cinevia/releases/tag/v1.0.0

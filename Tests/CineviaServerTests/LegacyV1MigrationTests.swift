@@ -208,3 +208,168 @@ struct LegacyV1ApprovalTests {
         #expect(LegacyV1.approvalFile == "freigaben.json")   // wire-compat for app build 18, remove after 2.0.0
     }
 }
+
+
+/// Sidecars of servers before 2.0 (`<file>.mediathek.json`, German keys, `format: mediathek-sidecar`): server 2.0.0
+/// logged them as "not readable" and ignored them (seen on the Pi 18.12.2026, 452 sidecars). Shortened copy of a real one.
+@Suite("LegacyV1 sidecars")
+struct LegacyV1SidecarTests {
+    static let old = #"""
+{
+  "datei": {
+    "art": "img",
+    "groesse": 12,
+    "pfade": [
+      "solo/solo.img"
+    ],
+    "technik": {
+      "audio": [
+        {
+          "codec": "dtshd",
+          "kanaele": 8,
+          "kern": "dts",
+          "sprache": "eng",
+          "spur": 4352
+        },
+        {
+          "codec": "eac3",
+          "kanaele": 6,
+          "kern": "ac3",
+          "sprache": "ger",
+          "spur": 4353
+        }
+      ],
+      "bitrate": 41848330,
+      "container": "img",
+      "dauer": 8086.704,
+      "kapitel_anzahl": 51,
+      "playlist": {
+        "name": "00800.mpls",
+        "nummer": 800,
+        "weitere": 5
+      },
+      "untertitel": [
+        {
+          "format": "pgs",
+          "sprache": "eng",
+          "spur": 4608
+        }
+      ],
+      "video": {
+        "anzeige_breite": 1920,
+        "anzeige_hoehe": 1080,
+        "bildrate": 23.976,
+        "breite": 1920,
+        "codec": "h264",
+        "hdr": [
+          "sdr"
+        ],
+        "hoehe": 1080,
+        "seitenverhaeltnis": "16:9",
+        "zeilensprung": false
+      }
+    }
+  },
+  "format": "mediathek-sidecar",
+  "geschrieben_am": "2026-12-11T16:05:51Z",
+  "titel": [
+    {
+      "art": "film",
+      "dauer": 8086.704,
+      "identitaet": {
+        "belege": [
+          {
+            "feld": "titel",
+            "quelle": "dateiname",
+            "wert": "solo"
+          },
+          {
+            "feld": "titel",
+            "passt": true,
+            "quelle": "bestand",
+            "vergleich_quelle": "dateiname",
+            "vergleich_wert": "solo",
+            "wert": "Star Wars – Solo: A Star Wars Story"
+          }
+        ],
+        "gesperrt": false,
+        "herkunft": "wikidata",
+        "jahr": 2018,
+        "laufzeit_soll": 8100,
+        "status": "vorschlag",
+        "titel": "Star Wars – Solo: A Star Wars Story",
+        "tmdb_id": 348350,
+        "wikidata_id": "Q27038847"
+      },
+      "playlist": "00800.mpls",
+      "titel_id": "tit-455"
+    }
+  ],
+  "version": 1
+}
+"""#
+
+    @Test func oldSidecarIsRead() async throws {
+        try await withTempDirectory { v in
+            let file = v + "/solo.img"
+            try Data(repeating: 1, count: 12).write(to: URL(fileURLWithPath: file))
+            try Data(Self.old.utf8).write(to: URL(fileURLWithPath: file + LegacyV1.sidecarSuffix))
+            let s = try #require(try SidecarPerFile.readFile(for: file))
+            #expect(s.format == Sidecar.formatName && s.file.size == 12 && s.file.paths == ["solo/solo.img"])
+            #expect(s.file.tech?.audio.count == 2 && s.file.tech?.playlist?.name == "00800.mpls")
+            let t = try #require(s.title.first)
+            #expect(t.titleId == "tit-455" && t.kind == .movie && t.playlist == "00800.mpls")
+            #expect(t.identity.title == "Star Wars – Solo: A Star Wars Story" && t.identity.year == 2018)
+            #expect(t.identity.tmdbId == 348350 && t.identity.wikidataId == "Q27038847" && !t.identity.locked)
+            #expect(t.identity.status == .suggestion)
+            // written again: current name and format, the old file goes
+            try s.writeFile(for: file)
+            #expect(FileManager.default.fileExists(atPath: file + WireProtocol.sidecarSuffix))
+            #expect(!FileManager.default.fileExists(atPath: file + LegacyV1.sidecarSuffix))
+            #expect(try SidecarPerFile.readFile(for: file) == s)
+        }
+    }
+
+    @Test func unknownFormatStaysUnreadable() async throws {
+        try await withTempDirectory { v in
+            let file = v + "/x.mkv"
+            try Data([1]).write(to: URL(fileURLWithPath: file))
+            let other = Self.old.replacingOccurrences(of: LegacyV1.sidecarFormatName, with: "other-sidecar")
+            try Data(other.utf8).write(to: URL(fileURLWithPath: file + LegacyV1.sidecarSuffix))
+            #expect(throws: SidecarError.self) { try SidecarPerFile.readFile(for: file) }
+        }
+    }
+}
+
+/// Exports and stream URLs of servers before 2.0.1 (old export format name, old signature domain of `z1_` URLs).
+@Suite("LegacyV1 export and media access")
+struct LegacyV1ExportTests {
+    @Test func oldExportIsImported() async throws {
+        try await withTempDirectory { v in
+            let k = try Catalog(path: v + "/a.sqlite")
+            let e = try k.export(now: 1_762_200_000)
+            #expect(e.format == "cinevia-export")
+            // as a server before 2.0.1 wrote it (backup export.json)
+            let text = try e.text().replacingOccurrences(of: "\"cinevia-export\"", with: "\"\(LegacyV1.exportFormatName)\"")
+            let old = try CatalogExport.off(text)
+            #expect(old.format == LegacyV1.exportFormatName || old.format == CatalogExport.formatName)
+            let target = try Catalog(path: v + "/b.sqlite")
+            _ = try target.importCatalog(old, probe: true, now: 1_762_300_000)
+            _ = try target.idsFollowUp(old, probe: true, now: 1_762_300_000)
+            var other = old
+            other.format = "other-export"
+            #expect(throws: ImportError.self) { try target.importCatalog(other, probe: true, now: 1_762_300_000) }
+        }
+    }
+
+    @Test func mediaURLsFrom200StayValid() {
+        let m = MediaAccess(key: Array("secret".utf8))
+        let content = "7.3.22600"
+        let old = MediaAccess.prefix + content + "." + m.signature(content, domain: LegacyV1.mediaAccessDomain)
+        #expect(m.check(old, file: 7, now: 1001) == 3)
+        #expect(m.check(old, file: 7, now: 22600) == nil)
+        let new = m.issue(file: 7, token: 3, now: 1000)
+        #expect(new != old && m.check(new, file: 7, now: 1001) == 3)
+        #expect(m.check(MediaAccess.prefix + content + "." + m.signature(content, domain: "other|"), file: 7, now: 1001) == nil)
+    }
+}

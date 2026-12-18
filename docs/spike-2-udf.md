@@ -31,7 +31,7 @@ Not supported: Virtual Partition (VAT), sparing table, streams/extended attribut
 
 ## MPLS/CLPI from the app (as of 2026-11-08)
 
-Taken over from `filmhort-app` (`FilmhortEngine/Bluray/BlurayStructures.swift` and `BlurayDisc.swift`), <!-- language-check: german-data -->
+Taken over from the Apple app repository (its Blu-ray structures and `BlurayDisc.swift` in the engine module),
 with nothing changed in the app repo. Goal: the app later takes these types from `CineviaCore` instead of its
 own copy, so server and app pick the same main feature.
 

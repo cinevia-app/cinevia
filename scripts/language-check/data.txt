@@ -9,6 +9,8 @@
 \bschluessel-[0-9]
 # Bonjour service name of servers before the rename; clients still browse for it.
 \b_filmhort\._tcp
+# Folder of the Apple app repository on the build machines (test media); its name is not this repository's to change.
+Projekte/filmhort-app\b
 # The internal GitLab project (path and package registry).
 root(/|%2F)filmhort\b
 packages/generic/filmhort\b

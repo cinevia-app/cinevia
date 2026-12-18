@@ -700,6 +700,7 @@ extension LegacyV1 {
         "feld_ungueltig": "field_invalid", // wire-compat for app build 18, remove after 2.0.0
         "fertig": "done", // wire-compat for app build 18, remove after 2.0.0
         "film": "movie", // wire-compat for app build 18, remove after 2.0.0
+        "filmhort-export": "cinevia-export", // wire-compat for app build 18, remove after 2.0.0
         "fingerabdruck": "fingerprint", // wire-compat for app build 18, remove after 2.0.0
         "fingerabdruck_format": "fingerprint_format", // wire-compat for app build 18, remove after 2.0.0
         "foederation": "federation", // wire-compat for app build 18, remove after 2.0.0
@@ -844,6 +845,7 @@ extension LegacyV1 {
         "liste_unbekannt": "list_unknown", // wire-compat for app build 18, remove after 2.0.0
         "lokal": "local", // wire-compat for app build 18, remove after 2.0.0
         "mcp_aus": "mcp_off", // wire-compat for app build 18, remove after 2.0.0
+        "mediathek-sidecar": "library-sidecar", // wire-compat for app build 18, remove after 2.0.0
         "medien_schluessel": "media_key", // wire-compat for app build 18, remove after 2.0.0
         "mehr_als_laenge": "more_than_length", // wire-compat for app build 18, remove after 2.0.0
         "merkliste": "watchlist", // wire-compat for app build 18, remove after 2.0.0
@@ -1879,6 +1881,7 @@ extension LegacyV1 {
         "check_source": "quelle_pruefen", // wire-compat for app build 18, remove after 2.0.0
         "checksum": "pruefsumme", // wire-compat for app build 18, remove after 2.0.0
         "checksum_wrong": "pruefsumme_falsch", // wire-compat for app build 18, remove after 2.0.0
+        "cinevia-export": "filmhort-export", // wire-compat for app build 18, remove after 2.0.0
         "cleanup": "aufraeumen", // wire-compat for app build 18, remove after 2.0.0
         "cleanup_attached": "aufraeumen_haengt", // wire-compat for app build 18, remove after 2.0.0
         "cleanup_dry_run": "aufraeumen_probe", // wire-compat for app build 18, remove after 2.0.0
@@ -2058,6 +2061,7 @@ extension LegacyV1 {
         "length": "laenge", // wire-compat for app build 18, remove after 2.0.0
         "less_than_length": "weniger_als_laenge", // wire-compat for app build 18, remove after 2.0.0
         "level_max": "pegel_max", // wire-compat for app build 18, remove after 2.0.0
+        "library-sidecar": "mediathek-sidecar", // wire-compat for app build 18, remove after 2.0.0
         "limited": "eingeschraenkt", // wire-compat for app build 18, remove after 2.0.0
         "list.changed": "liste.geaendert", // wire-compat for app build 18, remove after 2.0.0
         "list_item": "liste_eintrag", // wire-compat for app build 18, remove after 2.0.0

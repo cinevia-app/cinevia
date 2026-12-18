@@ -52,7 +52,7 @@ struct Start: AsyncParsableCommand {
         // Write line by line, also to a file or to journald (otherwise the fingerprint sticks in the buffer).
         StandardOutput.lineByLine()
         let dataDirectory = Posix.absolute(data ?? Configuration.standardDataDirectory())
-        // Before creating: the old state (/var/lib/filmhort, ~/.filmhort) moves to the new default folder (Move.swift)  // language-check: german-data
+        // Before creating: the old state (/var/lib/<LegacyV1.productId>, ~/.<LegacyV1.productId>) moves to the new default folder (Move.swift)
         let move = Move.beforeStart(dataDirectory)
         try Certificate.createDirectoryOn(dataDirectory)
         // One server per data directory; `restore` checks the same lock. The descriptor stays

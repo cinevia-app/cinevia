@@ -4,7 +4,7 @@ import Testing
 @testable import cinevia_server
 
 
-private let movieFile = FileManager.default.homeDirectoryForCurrentUser.path + "/Projekte/filmhort-app/Testdaten/h264_aac.mkv"   // language-check: german-data (real path on the dev machine)
+private let movieFile = FileManager.default.homeDirectoryForCurrentUser.path + "/Projekte/filmhort-app/Testdaten/h264_aac.mkv"
 
 /// MCP at `/mcp` against the real catalog, with curl like a client.
 @Suite("MCP on the server", .serialized, .timeLimit(.minutes(3)))

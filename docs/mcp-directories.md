@@ -1,7 +1,7 @@
 # MCP directories: listings for Cinevia (as of 2026-12-17, server job 87)
 
 Ready-made texts, so the owner's deputy only has to submit them after the public launch (GitHub repository
-`cinevia-app/cinevia` public, release 2.0.0 with image `ghcr.io/cinevia-app/cinevia-server:2.0.0`). **None of this
+`cinevia-app/cinevia` public, release 2.0.1 with image `ghcr.io/cinevia-app/cinevia-server:2.0.1`). **None of this
 has been submitted yet**; this session sent nothing outside. Formats were checked on the directories' pages on
 2026-12-17; double-check briefly before submitting.
 
@@ -53,7 +53,7 @@ File: `server.json` in the root directory (schema `2025-12-11`, validated agains
   (the keys under `app.cinevia/`: description, hint, installation, getting-started; under 4 KB).
 - `remotes`: `streamable-http`, URL template `https://{host}:8443/mcp` with the host variable `host` (note
   "local server on the home network"), header `Authorization: Bearer {token}` (secret).
-- `packages`: OCI `ghcr.io/cinevia-app/cinevia-server:2.0.0`, transport `streamable-http` at
+- `packages`: OCI `ghcr.io/cinevia-app/cinevia-server:2.0.1`, transport `streamable-http` at
   `https://localhost:8443/mcp`, Docker arguments as in `compose.example.yml`. Ownership is proven by the label
   `io.modelcontextprotocol.server.name="io.github.cinevia-app/cinevia"`, which both Dockerfiles now set; the
   published image must therefore be built from this state.

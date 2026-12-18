@@ -45,7 +45,7 @@ Optionsnamen aus 1.x gelten weiter.
 ## 2. Mit dem Debian-Paket
 
 ```bash
-sudo apt install ./cinevia_2.0.0_arm64.deb
+sudo apt install ./cinevia_2.0.1_arm64.deb
 ```
 
 Das Paket legt das Archiv unter `/usr/lib/cinevia` ab und ruft dasselbe `install-server.sh` wie install.sh (bei einem

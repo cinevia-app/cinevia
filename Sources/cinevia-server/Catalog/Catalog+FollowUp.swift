@@ -64,7 +64,7 @@ extension Catalog {
     /// Transfers progress, watchlist, offset and confirmations of vanished IDs from an older
     /// export of the same server to today's titles of the same files. Rules above.
     func idsFollowUp(_ e: CatalogExport, probe: Bool = false, now: Int64 = Posix.now) throws -> FollowUpReport {
-        guard e.format == CatalogExport.formatName, e.version <= CatalogExport.currentVersion else {
+        guard CatalogExport.formats.contains(e.format), e.version <= CatalogExport.currentVersion else {
             throw ImportError.format("\(e.format) \(e.version)")
         }
         var r = FollowUpReport(probe: probe)
