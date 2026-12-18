@@ -1,11 +1,11 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Questions and "show your archive" / Fragen und „Zeig dein Archiv“
+  - name: Questions and "show your archive"
     url: https://github.com/cinevia-app/cinevia/discussions
-    about: Ask and share in Discussions. / Fragen und Austausch in den Discussions.
-  - name: Security vulnerability / Sicherheitslücke
+    about: Ask and share in Discussions (English or German).
+  - name: Security vulnerability
     url: https://github.com/cinevia-app/cinevia/security/advisories/new
-    about: Report privately, never in a public issue. / Vertraulich melden, nie öffentlich.
-  - name: App problems (iPhone, iPad, Mac, Apple TV) / Probleme mit der App
+    about: Report privately, never in a public issue.
+  - name: App problems (iPhone, iPad, Mac, Apple TV)
     url: https://github.com/cinevia-app/cinevia-apple/issues/new/choose
     about: Issues with the Apple apps go to cinevia-apple.

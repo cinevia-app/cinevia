@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Cinevia – reference client</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <!-- Use without a mouse (server session 43): skip to content; two live regions through which app.js reads aloud
+       (core/keyboard.js: same texts and running states throttled), instead of making visible lines live regions
+       themselves (they are often hidden when their text arrives, or count every second) -->
+  <a class="jump" href="#main-content" data-t="page.skip">Skip to content</a>
+  <div id="readAloud" class="only-readAloud" role="status" aria-live="polite" aria-atomic="true"></div>
+  <div id="readAloud-urgent" class="only-readAloud" role="alert" aria-live="assertive" aria-atomic="true"></div>
+  <header class="header">
+    <h1>Cinevia <span class="muted" data-t="header.subtitles">Reference client</span></h1>
+    <div id="connection-status" class="snapshot"></div>
+    <label id="profileChoice" class="profileChoice" hidden><span data-t="header.profile">Profile</span>
+      <select id="profile"></select>
+    </label>
+    <label class="languageChoice"><span data-t="header.language">Language</span>
+      <select id="language"></select>
+    </label>
+    <button id="unpair" type="button" class="quiet" hidden data-t="header.unpair">Unpair</button>
+    <nav id="navigation" class="navigation" aria-label="Sections" data-t-aria-label="nav.sections" hidden>
+      <a href="#/" data-t="nav.title">Titles</a>
+      <a href="#/jobs" data-t="nav.jobs">Jobs</a>
+      <a href="#/stills" data-t="nav.stills">Still images</a>
+      <a href="#/settings" data-t="nav.settings">Settings</a>
+      <a href="#/sources" data-t="nav.sources">Sources</a>
+      <a href="#/server" data-t="nav.server">Server</a>
+      <a href="#/setup" data-t="nav.setup">Setup</a>
+      <a href="#/pairing" data-t="nav.pairing">Pair</a>
+    </nav>
+  </header>
+
+  <main id="main-content" tabindex="-1">
+    <p id="restart-hint" class="message warning restart" hidden></p>
+    <p id="message" class="message" hidden></p>
+    <!-- Pending pairing (server session 86): on every page except #/pairing and #/setup, only with manage -->
+    <section id="pairing-hint" class="pairing-hint" hidden aria-labelledby="pairing-hint-header">
+      <h2 id="pairing-hint-header" data-t="pairing.hint_header">A device wants to pair</h2>
+      <ul id="pairing-hint-list" class="pairings-large"></ul>
+    </section>
+
+    <!-- 1. Choose the server -->
+    <section id="view-connect" class="view" hidden>
+      <h2 tabindex="-1" data-t="nav.server">Server</h2>
+      <form id="form-connect" class="line">
+        <label for="address" data-t="connect.address">Address</label>
+        <input id="address" name="address" type="text" inputmode="url" autocomplete="url"
+               placeholder="empty = this server, otherwise e.g. 192.168.178.148:48443" data-t-placeholder="connect.address_placeholder">
+        <button type="submit" data-t="connect.go">Connect</button>
+      </form>
+      <dl id="server-info" class="info" hidden></dl>
+    </section>
+
+    <!-- 2. Pair -->
+    <section id="view-pair" class="view" hidden>
+      <h2 tabindex="-1" data-t="pair.header">Pair</h2>
+      <p class="muted" data-t="pair.help">To let this device use the server, pair it once: keep or change the name, “Request pairing”, then enter the code the server shows in the browser it was set up with.</p>
+      <form id="form-request" class="line">
+        <label for="deviceName" data-t="pair.device_name">Device name</label>
+        <input id="deviceName" type="text" maxlength="64">
+        <button type="submit" data-t="pair.request">Request pairing</button>
+      </form>
+      <div id="pairing-code" hidden>
+        <p data-t="pair.code_help">The server now shows a six-digit code: in the browser it was set up with (page “Pair”), on a paired device that manages it, or on the server computer with <code>sudo cinevia-server pairing</code>. Enter the code here and “Confirm”. It is valid for a few minutes; after that, request pairing again.</p>
+        <form id="form-confirm" class="line">
+          <label for="code" data-t="pair.code">Code</label>
+          <input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7">
+          <button type="submit" data-t="pair.confirm">Confirm</button>
+        </form>
+        <details id="pairing-key" class="muted" hidden>
+          <summary data-t="pair.key">Server key (to compare, for experts)</summary>
+          <p id="pairing-fingerprint"></p>
+        </details>
+      </div>
+      <details class="manualToken">
+        <summary data-t="pair.manual_token">Enter a token by hand</summary>
+        <p class="muted" data-t="pair.manual_token_help">For tokens created on the server with <code>token create</code>.</p>
+        <form id="form-token" class="line">
+          <label for="token" data-t="pair.token">Token</label>
+          <input id="token" type="password" autocomplete="off" placeholder="mh1_…">
+          <button type="submit" data-t="pair.adopt">Use</button>
+        </form>
+      </details>
+    </section>
+
+    <!-- Pending pairings of other devices (server session 86): target of the app's "Open server page" button
+         (/web/#/pairing). Without access, the ways in: command line, one-time link, setup -->
+    <section id="view-pairing" class="view" hidden>
+      <h2 tabindex="-1" data-t="pairing.header">Pair a device</h2>
+      <p class="muted" data-t="pairing.help">A device that wants to pair appears here with its name and code. Enter the code on the device or choose “Approve” here. If the device shows an identifier, it must match the one here.</p>
+      <ul id="pairing-list" class="pairings-large" aria-live="polite"></ul>
+      <div id="pairing-without-access" hidden>
+        <p data-t="pairing.without_access">This browser is not signed in and may not see the codes. Here is how to get the code:</p>
+        <ol class="ways">
+          <li data-t="pairing.gone_terminal">On the server computer, in a terminal: <code>sudo cinevia-server pairing</code> shows the code right away.</li>
+          <li data-t="pairing.gone_link">Or run <code>sudo cinevia-server web-link</code> on the server computer and open the link in this browser. This page then shows the code.</li>
+          <li data-t="pairing.gone_device">Or open this page on a device that manages the server (such as the browser it was set up with).</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- Setup of a fresh server (setup: open), afterwards under #/setup -->
+    <section id="view-setup" class="view" hidden>
+      <h2 tabindex="-1" data-t="nav.setup">Setup</h2>
+      <p class="muted" data-t="setup.help">Four steps and the server is ready: create your access, choose folders with films, check conversion, pair devices.</p>
+      <div id="setup-access">
+        <h3 data-t="setup.access_header">1. Your access</h3>
+        <p class="muted" data-t="setup.access_help">This browser gets all rights, including administration. This only works from your own network and only once; other devices pair with a code afterwards.</p>
+        <form id="form-setup" class="line">
+          <label for="setup-name" data-t="setup.name">Name</label>
+          <input id="setup-name" type="text" maxlength="64" value="Browser">
+          <button type="submit" data-t="setup.access_go">Create access</button>
+        </form>
+      </div>
+      <div id="setup-next" hidden>
+        <h3 id="setup-folder" tabindex="-1" data-t="setup.folder_header">2. Folders with films</h3>
+        <p class="muted" data-t="setup.folder_help">Found on the connected drives. The server reads the ticked folders; a folder inside a ticked one is already included. Drive missing? Plug it in, wait a few seconds, then “Search again”.</p>
+        <ul id="setup-drives" class="setup-drives"></ul>
+        <p class="line"><button id="setup-search" type="button" data-t="setup.search">Search again</button>
+          <button id="setup-adopt" type="button" data-t="setup.adopt">Add</button></p>
+        <!-- List 63 item 3, brief 59: linksAfterOutside stays on; the hint says when to turn it off -->
+        <p class="muted" data-t="setup.links_help">The server follows links in these folders, also to another drive, but never into its data folder or system folders, and only if the link belongs to you or the server. If everyone writes to the folders as one user (e.g. Samba with “force user”), <code>"linksAfterOutside": false</code> in configuration.json turns this off.</p>
+        <div id="setup-sources" class="result" hidden></div>
+        <p id="setup-ingest" class="result" hidden></p>
+        <h3 data-t="setup.convert_header">3. Conversion</h3>
+        <p class="muted" data-t="setup.convert_help">What a TV cannot play directly, the converter converts. The defaults are fine to start with; change them under <a href="#/settings">Settings</a>.</p>
+        <dl id="setup-converter" class="info"></dl>
+        <div id="setup-backup" hidden>
+          <h4 data-t="setup.backup_header">Daily backup</h4>
+          <p class="muted" data-t="setup.backup_help">The server backs up accounts, pairings, progress and settings every day into a folder, preferably on a disk rather than the Pi's card. 7 versions are kept; more under <a href="#/settings">Settings</a>.</p>
+          <p class="line">
+            <label for="setup-backup-folder" data-t="setup.backup_folder">Folder</label>
+            <select id="setup-backup-folder"></select>
+            <label for="setup-backup-time" data-t="setup.backup_time">daily at</label>
+            <input id="setup-backup-time" type="text" value="03:30" size="5" pattern="[0-9]{2}:[0-9]{2}">
+            <button id="setup-backup-on" type="button" data-t="setup.backup_on">Turn on backup</button>
+          </p>
+          <p id="setup-backup-hint" class="muted" hidden></p>
+        </div>
+        <h3 data-t="setup.pair_header">4. Pair devices</h3>
+        <p class="muted" data-t="setup.pair_help">Choose this server in the app on the TV or phone. The code the device asks for appears here. Another computer, or a phone without the app, opens this address in the browser and requests pairing there:</p>
+        <p><code id="setup-address"></code></p>
+        <ul id="setup-pairings" class="pairings" aria-label="Devices that want to pair" data-t-aria-label="setup.pairings"></ul>
+        <p class="line"><button id="setup-done" type="button" data-t="setup.done">Done, show the films</button></p>
+      </div>
+    </section>
+
+    <!-- 3. Title list -->
+    <section id="view-list" class="view" hidden>
+      <h2 tabindex="-1"><span data-t="list.header">Titles</span> <a href="#/review" class="quiet small" data-t="list.check">Review</a></h2>
+      <div class="line">
+        <label for="search" data-t="list.search">Search</label>
+        <input id="search" type="search" placeholder="Title, year, cast, director" data-t-placeholder="list.search_placeholder" autocomplete="off">
+      </div>
+      <div class="line">
+        <label for="genre" data-t="list.genre">Genre</label>
+        <select id="genre"><option value="" data-t="list.all">all</option></select>
+        <label for="sort" data-t="list.order">Order</label>
+        <select id="sort">
+          <option value="" data-t="list.sort_catalog">Catalog</option>
+          <option value="name" data-t="setup.name">Name</option>
+          <option value="-year" data-t="list.sort_year">Year, newest first</option>
+          <option value="-added" data-t="list.sort_added">recently added</option>
+          <option value="runtime" data-t="list.sort_runtime">Running time, shortest first</option>
+        </select>
+        <label><input id="only-watchlisted" type="checkbox"> <span data-t="list.only_watchlisted">watchlist only</span></label>
+      </div>
+      <p id="list-snapshot" class="muted" role="status"></p>
+      <ul id="titleList" class="titleList" aria-label="Titles" data-t-aria-label="list.title"></ul>
+      <button id="more" type="button" hidden data-t="list.more">Load more</button>
+    </section>
+
+    <!-- 3b. Review: possibly identical films (permission maintain) -->
+    <section id="view-check" class="view" hidden>
+      <p><a href="#/" class="quiet" data-t="review.back">← Back to the list</a></p>
+      <h2 tabindex="-1" data-t="review.same_header">Possibly the same film</h2>
+      <p class="muted" data-t="review.same_help">Same TMDB or Wikidata ID, but a different file name. “Merge” makes one title with all versions (the first one stays), “Different films” keeps them apart for good. Both need the right <code>maintain</code>.</p>
+      <p id="check-snapshot" class="muted" role="status"></p>
+      <ul id="duplicates" class="groups"></ul>
+      <h2 data-t="review.match_header">Review matches</h2>
+      <p class="muted" data-t="review.match_help">Titles whose match is open or only suggested, with the best candidates from the lookup: image, year and score, with the reasons below. The server fetches the images.</p>
+      <p id="matches-snapshot" class="muted" role="status"></p>
+      <ul id="matches" class="groups"></ul>
+    </section>
+
+    <!-- 5. Administration: jobs (read; enqueue, retry, cancel with maintain) -->
+    <section id="view-jobs" class="view" hidden>
+      <h2 tabindex="-1"><span data-t="jobs.header">Jobs</span> <button id="jobs-new-load" type="button" class="quiet small" data-t="jobs.reload">Reload</button></h2>
+      <dl id="overview" class="info"></dl>
+      <h3 data-t="jobs.enqueue_header">Queue DVDs</h3>
+      <p class="muted" data-t="jobs.enqueue_help">Creates <code>convert_video</code> for DVD titles that can be converted. The preview only counts, “Queue” creates them (right <code>maintain</code>).</p>
+      <form id="form-enqueue" class="line">
+        <label for="enqueue-cap" data-t="jobs.at_most">At most</label>
+        <input id="enqueue-cap" type="number" min="1" max="500" value="100">
+        <label><input id="enqueue-thumbnails" type="checkbox"> <span data-t="jobs.with_thumbnails">with thumbnails</span></label>
+        <button id="enqueue-preview" type="submit" data-t="jobs.preview">Preview</button>
+        <button id="enqueue-go" type="button" disabled data-t="jobs.enqueue">Queue</button>
+      </form>
+      <div id="enqueue-result" class="result" hidden></div>
+      <h3 data-t="jobs.list_header">List</h3>
+      <div class="line">
+        <label for="jobs-kind" data-t="jobs.kind">Type</label>
+        <select id="jobs-kind">
+          <option value="" data-t="list.all">all</option>
+          <option value="convert_video" data-t="jobs.kind_dvd">convert_video (DVD)</option>
+          <option value="recognize_subtitles">recognize_subtitles</option>
+          <option value="convert_audio">convert_audio</option>
+          <option value="smooth">smooth</option>
+          <option value="thumbnail">thumbnail</option>
+          <option value="backdrop_image">backdrop_image</option>
+          <option value="scan">scan</option>
+        </select>
+        <label for="jobs-status" data-t="jobs.status">Status</label>
+        <select id="jobs-status">
+          <option value="" data-t="list.all">all</option>
+          <option value="waiting" data-t="status.waiting">waiting</option>
+          <option value="running" data-t="status.running">running</option>
+          <option value="done" data-t="status.done">done</option>
+          <option value="error" data-t="status.error">error</option>
+          <option value="canceled" data-t="status.canceled">canceled</option>
+        </select>
+      </div>
+      <ul id="jobs" class="jobs"></ul>
+      <button id="jobs-more" type="button" hidden data-t="list.more">Load more</button>
+    </section>
+
+    <!-- 6. Stills and settings (permission manage) -->
+    <section id="view-stills" class="view" hidden>
+      <h2 tabindex="-1"><span data-t="stills.header">Still images</span> <button id="stills-new-load" type="button" class="quiet small" data-t="jobs.reload">Reload</button></h2>
+      <p class="muted" data-t="stills.help">Backdrops the converter took from your own files. They only appear after approval (right <code>manage</code>); a still image can show any scene of the film. Rejecting takes a new image at another point.</p>
+      <p id="stills-snapshot" class="muted" aria-live="polite"></p>
+      <ul id="stills" class="stills"></ul>
+    </section>
+
+    <section id="view-settings" class="view" hidden>
+      <h2 tabindex="-1" data-t="nav.settings">Settings</h2>
+      <p class="muted" data-t="settings.help">Apply from the next assignment on and survive a restart; running jobs finish. Empty means off or no limit. Needs the right <code>manage</code>.</p>
+      <form id="form-settings" class="form">
+        <label for="e-conversion_night_window" data-t="settings.night_window">Night window</label>
+        <input id="e-conversion_night_window" name="conversion_night_window" type="text" placeholder="23:00-06:30" pattern="[0-9]{2}:[0-9]{2}-[0-9]{2}:[0-9]{2}">
+        <span class="muted origin" data-field="conversion_night_window"></span>
+        <label for="e-conversion_order" data-t="list.order">Order</label>
+        <select id="e-conversion_order" name="conversion_order">
+          <option value="continue_watching" data-t="settings.continue_watching">what is being watched first</option>
+          <option value="created" data-t="settings.created">as created</option>
+        </select>
+        <span class="muted origin" data-field="conversion_order"></span>
+        <label for="e-conversion_concurrent" data-t="settings.concurrent">At the same time</label>
+        <input id="e-conversion_concurrent" name="conversion_concurrent" type="number" min="1" max="16">
+        <span class="muted origin" data-field="conversion_concurrent"></span>
+        <label for="e-conversion_per_day" data-t="settings.per_day">Per day</label>
+        <input id="e-conversion_per_day" name="conversion_per_day" type="number" min="1" max="1000">
+        <span class="muted origin" data-field="conversion_per_day"></span>
+        <label for="e-backup_daily" data-t="settings.backup_daily">Daily backup</label>
+        <input id="e-backup_daily" name="backup_daily" type="text" placeholder="03:30" pattern="[0-9]{2}:[0-9]{2}">
+        <span class="muted origin" data-field="backup_daily"></span>
+        <label for="e-subtitle_automatic" data-t="settings.subtitle_automatic">Recognize subtitles at night</label>
+        <select id="e-subtitle_automatic" name="subtitle_automatic">
+          <option value="on" data-t="settings.on">on</option>
+          <option value="off" data-t="settings.off">off</option>
+        </select>
+        <span class="muted origin" data-field="subtitle_automatic"></span>
+        <label for="e-subtitle_per_day" data-t="settings.subtitle_per_day">Subtitles per night</label>
+        <input id="e-subtitle_per_day" name="subtitle_per_day" type="number" min="1" max="1000">
+        <span class="muted origin" data-field="subtitle_per_day"></span>
+        <label for="e-backup_folder" data-t="settings.backup_folder">Backup folder</label>
+        <input id="e-backup_folder" name="backup_folder" type="text" list="e-backup_places" spellcheck="false">
+        <datalist id="e-backup_places"></datalist>
+        <span class="muted origin" data-field="backup_folder"></span>
+        <label for="e-backup_keep" data-t="settings.backup_keep">Versions to keep</label>
+        <input id="e-backup_keep" name="backup_keep" type="number" min="3" max="90">
+        <span class="muted origin" data-field="backup_keep"></span>
+        <label for="e-companion_audio_automatic" data-t="settings.companion_audio_automatic">Companion audio automatically</label>
+        <select id="e-companion_audio_automatic" name="companion_audio_automatic">
+          <option value="off" data-t="settings.off">off</option>
+          <option value="on" data-t="settings.on">on</option>
+        </select>
+        <span class="muted origin" data-field="companion_audio_automatic"></span>
+        <div class="buttons">
+          <button type="submit" data-t="settings.save">Save</button>
+          <button id="settings-reset" type="button" class="quiet" data-t="settings.reset">Discard values set through the API</button>
+        </div>
+      </form>
+      <p id="backup-last" class="muted"></p>
+      <!-- TMDB (server session 65): the customer's own key, write-only; attribution per the TMDB terms -->
+      <div id="tmdb" hidden>
+        <h3 data-t="tmdb.header">Film data from TMDB (optional)</h3>
+        <p class="muted" data-t="tmdb.help">With your own free key from TMDB the server fetches posters and a second runtime from TMDB. The TMDB terms of use apply. Without a key nothing changes.</p>
+        <p class="muted"><a href="https://www.themoviedb.org/api-terms-of-use" target="_blank" rel="noopener noreferrer" data-t="tmdb.conditions">TMDB terms of use</a> ·
+          <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener noreferrer" data-t="tmdb.key_fetch">Create a key at TMDB</a></p>
+        <p class="muted" lang="en">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+        <form id="form-tmdb" class="form">
+          <label for="e-tmdb_key" data-t="tmdb.key">TMDB key</label>
+          <input id="e-tmdb_key" name="tmdb_key" type="password" autocomplete="off" spellcheck="false">
+          <span id="tmdb-snapshot" class="muted origin-tmdb" aria-live="polite"></span>
+          <div class="buttons">
+            <button type="submit" data-t="tmdb.save">Save key</button>
+            <button id="tmdb-turn-off" type="button" class="quiet" data-t="tmdb.turn_off">Turn TMDB off</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- 7. Sources (read; cleanup and scan with maintain, files with manage) -->
+    <section id="view-sources" class="view" hidden>
+      <h2 tabindex="-1" data-t="nav.sources">Sources</h2>
+      <ul id="sources" class="sources"></ul>
+      <div id="source" hidden>
+        <h3 id="source-name" tabindex="-1"></h3>
+        <p id="source-snapshot" class="muted"></p>
+        <div id="source-links-part" hidden>
+          <h4 data-t="sources.links_header">Links</h4>
+          <p class="muted" data-t="sources.links_help">Symbolic links in this source. The server follows them to folders and files, also onto a second disk; if one is not followed, the reason is shown next to it.</p>
+          <ul id="source-links" class="orphaned"></ul>
+        </div>
+        <h4 data-t="sources.orphaned_header">Orphaned sidecars</h4>
+        <p class="muted" data-t="sources.orphaned_help">The file is missing, its sidecar is still there. Cleaning up moves the sidecars to <code>.orphaned/</code> (nothing is deleted) and removes their titles from the catalog; titles with progress or on the watchlist stay. Preview first, then confirm (right <code>maintain</code>).</p>
+        <ul id="orphaned" class="orphaned"></ul>
+        <p class="line"><button id="cleanup-preview" type="button" data-t="jobs.preview">Preview</button>
+          <button id="cleanup-go" type="button" disabled data-t="sources.cleanup">Clean up</button></p>
+        <div id="cleanup-result" class="result" hidden></div>
+        <h4 data-t="sources.findings_header">Findings</h4>
+        <p class="muted" data-t="sources.findings_help">For each orphaned sidecar: is there a file with the same name or size elsewhere in the sources, and what could be done (move back, compare checksum, keep, clean up). Information only, nothing changes (right <code>manage</code>).</p>
+        <p class="line"><button id="findings-load" type="button" data-t="sources.findings_show">Show findings</button>
+          <span id="findings-snapshot" class="muted" role="status"></span></p>
+        <ul id="findings" class="orphaned"></ul>
+        <h4 data-t="sources.ingest_header">Scan</h4>
+        <p class="muted" data-t="sources.ingest_help">Scans the source now instead of waiting for the schedule or for quiet after a change; with a folder only that subfolder (right <code>maintain</code>).</p>
+        <p class="line"><label for="scan-path" data-t="sources.folder">Folder</label>
+          <input id="scan-path" type="text" placeholder="empty: whole source" data-t-placeholder="sources.folder_placeholder">
+          <label><input id="scan-checksums" type="checkbox"> <span data-t="sources.with_checksums">with checksums</span></label>
+          <button id="scan-go" type="button" data-t="sources.ingest_now">Scan now</button></p>
+        <p id="scan-snapshot" class="muted" aria-live="off" hidden></p>
+        <h4 data-t="sources.files_header">Files</h4>
+        <p class="muted" data-t="sources.files_help">How the files lie on the drive, with titles and sidecar (right <code>manage</code>).</p>
+        <p class="line"><label for="content-filter" data-t="sources.show_files">Show</label>
+          <select id="content-filter">
+            <option value="" data-t="list.all">all</option>
+            <option value="sidecar=missing" data-t="sources.filter_without_sidecar">without sidecar</option>
+            <option value="sidecar=orphaned" data-t="sources.filter_orphaned">orphaned sidecars</option>
+            <option value="media_kind=video" data-t="sources.filter_video">Video</option>
+            <option value="media_kind=disc_image" data-t="sources.filter_disc_image">Disc images</option>
+          </select>
+          <button id="content-load" type="button" data-t="sources.show">Show</button></p>
+        <ul id="content" class="orphaned"></ul>
+        <p class="line"><button id="content-more" type="button" hidden data-t="sources.more">More</button></p>
+      </div>
+    </section>
+
+    <!-- 8. Server (no permission) -->
+    <section id="view-server" class="view" hidden>
+      <h2 tabindex="-1"><span data-t="server.header">Server</span> <button id="server-new-load" type="button" class="quiet small" data-t="jobs.reload">Reload</button></h2>
+      <ul id="progress-line" class="progress" aria-label="Progress: scan, technical data, backup, check" data-t-aria-label="server.progress" hidden></ul>
+      <p id="server-load" class="message warning" hidden></p>
+      <dl id="server-snapshot" class="info"></dl>
+      <div id="update" hidden>
+        <h3 data-t="server.update_header">Update</h3>
+        <dl id="update-snapshot" class="info"></dl>
+        <p class="line">
+          <button id="update-check" type="button" class="quiet" data-t="server.check_now">Check now</button>
+          <button id="update-install" type="button" hidden data-t="server.install">Install</button>
+          <button id="update-despite-stream" type="button" class="quiet" hidden data-t="server.despite_stream">Install despite stream</button>
+          <button id="channel-certificate-view" type="button" class="quiet" hidden data-t="server.channel_certificate">Channel certificate</button>
+          <button id="channel-trust-remove" type="button" class="quiet" hidden data-t="server.trust_remove">Remove confirmed fingerprint</button>
+        </p>
+        <div id="channel-certificate" hidden>
+          <h4 tabindex="-1" data-t="server.channel_certificate">Channel certificate</h4>
+          <dl id="channel-certificate-snapshot" class="info"></dl>
+          <p id="channel-certificate-hint" hidden data-t="server.channel_hint">The channel presents its own certificate. Compare the fingerprint with the one the channel's operator gives you (command in docs/operations.md, self-update). Confirm only if they are equal; the trust then applies only to this channel address, never to clients or other computers.</p>
+          <p class="line"><button id="channel-trust-confirm" type="button" hidden data-t="server.fingerprint_confirm">Confirm fingerprint</button></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Title and playback -->
+    <section id="view-title" class="view" hidden>
+      <p><button id="back" type="button" class="quiet" data-t="review.back">← Back to the list</button></p>
+      <div id="backdrop" class="backdrop" hidden><img id="backdrop-image" alt=""></div>
+      <h2 tabindex="-1" id="title-name"></h2>
+      <p id="title-line" class="muted"></p>
+      <!-- Poster with image credit; thumbnail and candidate image fitted instead of cropped to portrait -->
+      <figure id="poster" class="poster" hidden>
+        <img id="poster-image" alt="">
+        <figcaption id="poster-attribution" class="muted small"></figcaption>
+      </figure>
+      <dl id="metadata" class="metadata" hidden></dl>
+
+      <div id="player-section" hidden>
+        <div class="video-frame">
+          <video id="video" controls playsinline preload="metadata" aria-label="Film" data-t-aria-label="title.movie"></video>
+          <!-- Image subtitles from the server (PGS, VobSub) as a separate layer above the video -->
+          <div id="imageSubs" class="imageSubs" aria-hidden="true"></div>
+        </div>
+        <div class="controlRow">
+          <label><span data-t="title.audio">Audio</span> <select id="audioTrack"></select></label>
+          <label><span data-t="title.subtitles">Subtitles</span> <select id="subtitles"></select></label>
+          <span id="imageSubs-snapshot" class="muted" role="status"></span>
+          <span id="progress-snapshot" class="muted"></span>
+          <span id="offset-snapshot" class="muted"></span>
+        </div>
+        <div id="chapters-section">
+          <h3 data-t="title.chapters">Chapters</h3>
+          <ol id="chapters" class="chapters" aria-label="Chapters" data-t-aria-label="title.chapters"></ol>
+          <p id="chapters-hint" class="muted" hidden></p>
+        </div>
+      </div>
+
+      <p><button id="play" type="button" data-t="title.play">Play</button>
+        <button id="watchlist-toggle" type="button" aria-pressed="false" hidden><span aria-hidden="true">☆ </span><span data-t="title.watchlist_add">Add to watchlist</span></button>
+        <span id="resume-hint" class="muted"></span></p>
+      <div id="offer" class="offer" hidden></div>
+
+      <h3 data-t="title.variants">Versions</h3>
+      <div id="variants"></div>
+      <div id="detect-section" hidden>
+        <h3 id="detect-header" data-t="detect.header">Recognize image subtitles as text</h3>
+        <p class="muted" data-t="detect.help">Creates <code>recognize_subtitles</code>: a converter with tesseract reads the image track (PGS, VobSub); the result becomes a text track from 10001 (“recognized”) that Apple devices also show in HLS. The image track stays. Right <code>maintain</code>; only for files, not for disc images.</p>
+        <form id="form-detect" class="line" aria-labelledby="detect-header">
+          <label for="detect-track" data-t="detect.track">Track</label>
+          <select id="detect-track"></select>
+          <label for="detect-language" data-t="header.language">Language</label>
+          <input id="detect-language" size="7" placeholder="as the track" data-t-placeholder="detect.language_placeholder" autocomplete="off" aria-describedby="detect-language-help">
+          <span id="detect-language-help" class="muted" data-t="detect.language_help">empty = language of the track; otherwise e.g. ger, eng, de</span>
+          <button id="detect-go" type="submit" data-t="detect.go">Recognize</button>
+        </form>
+        <p id="detect-snapshot" class="muted" role="status"></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer muted" data-t="footer">
+    Reference client for the open media library protocol (<code>/api/v2</code>). Plain HTML, CSS and JavaScript, no build step and no third-party packages.
+  </footer>
+</body>
+</html>

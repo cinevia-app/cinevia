@@ -1,11 +1,18 @@
-# Gilt fuer docker build . (BuildKit liest <Dockerfile>.dockerignore).
+# Applies to docker build . (BuildKit reads <Dockerfile>.dockerignore): only what the Dockerfile copies.
+*
+!Package.swift
+!Package.resolved
+!CineviaCore
+!CineviaProtocol
+!CineviaMCP
+!Sources
+!Tests
+!clients/reference-web
+!LICENSE
+!NOTICE
+!THIRD-PARTY-NOTICES.md
 **/.build
 **/.swiftpm
 **/*.log
-.git
-dist
-pruefen
-protokoll
-docs
-clients/referenz-web/test
-clients/referenz-web/werkzeuge
+clients/reference-web/test
+clients/reference-web/tools

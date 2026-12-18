@@ -1,0 +1,158 @@
+{
+ "name": "dvd-pal-angles",
+ "file": "dvd-pal-angles",
+ "container": "video_ts",
+ "duration": 10.0,
+ "title": [
+  {
+   "number": 1,
+   "title_set": 1,
+   "chapters": 2,
+   "angles": 2,
+   "duration": 10.0,
+   "cells": [
+    {
+     "cell_number": 1,
+     "frames": 150,
+     "first_sector": 0,
+     "last_sector": 2400,
+     "angles": 0
+    },
+    {
+     "cell_number": 2,
+     "frames": 100,
+     "first_sector": 2401,
+     "last_sector": 5412,
+     "angles": 1
+    },
+    {
+     "cell_number": 3,
+     "frames": 100,
+     "first_sector": 2882,
+     "last_sector": 5575,
+     "angles": 2
+    }
+   ],
+   "ilvus_per_angle": 4,
+   "ilvu_vobus": 2,
+   "title_stream_bytes": 8173568,
+   "title_stream_sha256": "5f56fd0725101df177c17e70b7bdd83f4c27373a81937374fa38008e4136cc13",
+   "title_stream_angle2_bytes": 8163328,
+   "title_stream_angle2_sha256": "9b6dbaa1e385273dc36128cac1bc38bc06fc728547f03e3d8310c48699b68446"
+  }
+ ],
+ "video": {
+  "codec": "mpeg2video",
+  "width": 720,
+  "height": 576,
+  "frame_rate": "25/1",
+  "frame_rate_value": 25.0,
+  "frames": 250,
+  "scan": "progressive",
+  "norm": "pal",
+  "aspect_ratio": "16:9",
+  "hdr": "sdr",
+  "color_space": "bt601",
+  "transfer": "bt601",
+  "bit_depth": 8,
+  "counter": {
+   "height": 40,
+   "cell": 12,
+   "bit_x": 4,
+   "bit_y": 4,
+   "marker": [
+    "white",
+    "black"
+   ],
+   "bits": 24,
+   "order": "msb_first",
+   "flash": [
+    328,
+    4,
+    12,
+    12
+   ],
+   "white": 235,
+   "black": 16,
+   "counts": "frames",
+   "timecode_rate": 25
+  },
+  "angle2_counter_from": 1000
+ },
+ "audio": [
+  {
+   "track": 1,
+   "stream_id": 128,
+   "codec": "ac3",
+   "file_language": "de",
+   "language": "ger",
+   "channels": 2,
+   "sample_rate": 48000,
+   "frequencies": [
+    440,
+    450
+   ]
+  },
+  {
+   "track": 2,
+   "stream_id": 129,
+   "codec": "ac3",
+   "file_language": "en",
+   "language": "eng",
+   "channels": 2,
+   "sample_rate": 48000,
+   "frequencies": [
+    660,
+    670
+   ]
+  }
+ ],
+ "subtitles": [
+  {
+   "stream_id": 32,
+   "format": "vobsub",
+   "file_language": "de",
+   "language": "ger",
+   "forced": false,
+   "resolution": [
+    720,
+    576
+   ],
+   "displays": [
+    {
+     "start": 1.0,
+     "end": 2.5,
+     "x": 100,
+     "y": 460,
+     "width": 200,
+     "height": 40
+    },
+    {
+     "start": 7.0,
+     "end": 8.0,
+     "x": 300,
+     "y": 500,
+     "width": 120,
+     "height": 30
+    }
+   ]
+  }
+ ],
+ "chapters": [
+  {
+   "number": 1,
+   "start": 0.0,
+   "title": "Chapter 1"
+  },
+  {
+   "number": 2,
+   "start": 6.0,
+   "title": "Chapter 2"
+  }
+ ],
+ "click": {
+  "frequency": 3000,
+  "duration": 0.01,
+  "times": "every full second"
+ }
+}

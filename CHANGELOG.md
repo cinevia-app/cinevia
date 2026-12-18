@@ -2,9 +2,44 @@
 
 All notable changes to the Cinevia server, converter and protocol. Format:
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
-[Semantic Versioning](https://semver.org/). The protocol has its own version (`protokoll/openapi.yaml`).
+[Semantic Versioning](https://semver.org/). The protocol has its own version (`protocol/openapi.yaml`).
 
 ## [Unreleased]
+
+## [2.0.0] – 2026-12-18, English throughout
+
+Cinevia now speaks English everywhere: code, command line, MCP tools, protocol, logs and docs. Apps and
+installations from 1.0 keep working unchanged.
+
+### Changed
+
+- **Protocol 2.0.0** under `/api/v2` with English paths, fields, values and message codes (`/titles`,
+  `/files/{file_id}/stream`, `/playback/negotiate`, `/jobs`, `/health`, ...). OpenAPI 3.1 in `protocol/openapi.yaml`;
+  `protocol_versions` lists `1.0.0-rc.1` and `2.0.0`.
+- **MCP tools, prompts and resources** in English: `search_titles`, `check_title`, `start_playback`, `create_job`,
+  `diagnose`, `create_report`, `status`, ... (complete list in `protocol/mcp.md`); prompts `cinevia_introduction` and
+  `cinevia_troubleshooting`, resources `cinevia://help/{topic}`.
+- **Command line** in English: `cinevia-server pairing`, `pairing confirm <code>`, `web-link`, `diagnose --json`,
+  `token create --name NAME --permissions read,manage`; common options `--data`, `--configuration`.
+- **Installation**: `install.sh --non-interactive --source DIR --pairing-wait SEC --dry-run --port`, Docker with
+  `compose.example.yml` (`FILMS`); the converter is `cinevia-converter`.
+- **Updates**: the approval list is `approvals.json` (signed text `cinevia-approval 1`).
+
+### Compatibility
+
+- `/api/v1` stays available unchanged (protocol `1.0.0-rc.1`), so the **Cinevia app 1.0 (build 18)** keeps
+  working with a 2.0 server; newer apps use `/api/v2` and still work with a 1.0 server.
+- Bonjour announces `_cinevia._tcp` and, as before, the legacy name for older apps.
+- Old MCP tool names and old command-line commands and options remain as hidden aliases.
+- Servers 1.x keep reading their own approval list; every release publishes both lists.
+
+### Migration
+
+Nothing to do: install the update with `install.sh`, the `.deb` or the Docker image as usual. On the first start the
+server renames stored data in place and without loss (configuration, sidecars, inventory, backup folders now
+`backup-<time>`, job IDs now `job-<n>`, DVD title names now `title-<n>`). Older names are still read, and existing
+files keep their paths. Self-update from 1.x is offered as soon as the signed approval lists are attached to this
+release.
 
 ## [1.0.0] – 2026-12-17, first public release
 
@@ -13,29 +48,31 @@ starts a fresh history.
 
 ### Included
 
-- **Server** (`cinevia-server`): catalogue in SQLite, sources on local disks and network shares, delivery
-  per HTTP Range, HLS by remuxing, Bonjour discovery (`_cinevia._tcp`, also `_filmhort._tcp` for older
-  apps), pairing, tokens with rights, devices and remote control, events (SSE), daily backup, updates
-  with checksum and rollback.
+- **Server** (`cinevia-server`): catalog in SQLite, sources on local disks and network shares, delivery
+  per HTTP Range, HLS by remuxing, Bonjour discovery (`_cinevia._tcp`, also the legacy `_filmhort._tcp` for <!-- language-check: german-data -->
+  older apps), pairing, tokens with permissions, devices and remote control, events (SSE), daily backup,
+  updates with checksum and rollback.
 - **Disc reading** without mounting: UDF 2.50, ISO 9660, Blu-ray playlists (MPLS/CLPI), DVD IFO,
   Matroska, MPEG-TS/PS; image subtitles (PGS/VobSub) as pictures for clients without a renderer.
 - **Matching** with evidence and status, Wikidata and TMDB (your own key), series and episodes,
-  duplicate detection, watch list, profiles.
-- **Converter** (`cinevia-umwandler`, optional): audio conversion, DVD to H.264, preview images,
+  duplicate detection, watchlist, profiles.
+- **Converter** (`cinevia-converter`, optional): audio conversion, DVD to H.264, preview images,
   motion smoothing on macOS.
-- **MCP** at `/mcp`: every function of the web interface, plus `diagnose` and `bericht_erstellen` for
+- **MCP** at `/mcp`: every function of the web interface, plus `diagnose` and `create_report` for
   help with operation and bug reports.
-- **Getting started over MCP**: tool `zustand`, prompts `cinevia_einfuehrung` and `cinevia_fehlersuche`, help
-  resources `cinevia://hilfe/{thema}`; `server.json` for the official MCP Registry.
-- **Protocol** `1.0.0` release candidate with OpenAPI 3.1, message codes, rights matrix and the
-  conformance test `protokoll-pruefen` (stages A–C).
+- **Getting started over MCP** (names as of 2.0.0): tool `status`, prompts `cinevia_introduction` and `cinevia_troubleshooting`,
+  help resources `cinevia://help/{topic}`; `server.json` for the official MCP Registry.
+- **Protocol** `1.0.0` release candidate (`1.0.0-rc.1`, `/api/v1`) with OpenAPI 3.1, message codes, permission
+  matrix and the conformance test (levels A–C).
 - **Installation** for Raspberry Pi OS, Debian and Ubuntu (arm64, amd64): `install.sh`, `.deb`,
-  Docker image on GHCR.
+  Docker image on GHCR. Installations of earlier versions move over on update; old command-line options
+  keep working.
 
 ### Known limits
 
 - Tested on our own hardware (Raspberry Pi with RAID, Apple TV 4K, Mac); other setups are new ground.
   Reports are very welcome.
 
-[Unreleased]: https://github.com/cinevia-app/cinevia/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/cinevia-app/cinevia/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/cinevia-app/cinevia/compare/v1.0.0...v2.0.0
 [1.0.0]: https://github.com/cinevia-app/cinevia/releases/tag/v1.0.0

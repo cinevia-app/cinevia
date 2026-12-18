@@ -1,0 +1,210 @@
+import ArgumentParser
+import Foundation
+import Testing
+import CineviaProtocol
+@testable import cinevia_server
+
+/// Wire-compat for app build 18, remove after 2.0.0: command lines, data folders, configuration files and
+/// databases of servers before 2.0.0 keep working (German names in, English names stored).
+@Suite("Legacy v1: command line and stored data")
+struct LegacyV1MigrationTests {
+    @Test("Every command path (current and old) parses")
+    func commandPaths() throws {
+        let paths = Set(LegacyV1.commands.keys.map { $0 } + LegacyV1.commands.values.map { $0 } + [[]])
+        for p in paths {
+            let a = LegacyV1.arguments(p)
+            // The translated path names existing subcommands, level by level.
+            var level: [ParsableCommand.Type] = MainCommand.configuration.subcommands
+            for word in a {
+                let next = level.first { $0.configuration.commandName == word }
+                #expect(next != nil, "\(p): no subcommand \(word)")
+                level = next?.configuration.subcommands ?? []
+            }
+            // With --help it parses: ArgumentParser either answers with its help command or exits cleanly.
+            do {
+                let c = try MainCommand.parseAsRoot(a + ["--help"])
+                #expect(String(describing: type(of: c)) == "HelpCommand", "\(p): --help gave \(type(of: c))")
+            } catch {
+                #expect(MainCommand.exitCode(for: error) == .success, "\(p): \(MainCommand.message(for: error))")
+            }
+        }
+    }
+
+    @Test("Old options are rewritten, values and positional arguments stay")
+    func options() {
+        #expect(LegacyV1.arguments(["starten", "--daten", "/x", "--quelle=/filme"])
+            == ["start", "--data", "/x", "--source=/filme"])
+        #expect(LegacyV1.arguments(["token", "anlegen", "--rechte", "lesen"]).prefix(3) == ["token", "create", "--permissions"])
+        #expect(LegacyV1.arguments(["start", "--data", "/daten"]) == ["start", "--data", "/daten"])
+    }
+
+    @Test("Data folder: old file names are renamed, new ones are never overwritten")
+    func dataFolder() throws {
+        let d = NSTemporaryDirectory() + "legacy-data-\(UUID().uuidString)"
+        defer { try? FileManager.default.removeItem(atPath: d) }
+        let fm = FileManager.default
+        for f in ["tls", "aktualisierung", "untertitel/tit-1", "sicherungen/2026-01-01"] {
+            try fm.createDirectory(atPath: d + "/" + f, withIntermediateDirectories: true)
+        }
+        let files = ["katalog.sqlite": "k", "katalog.sqlite-wal": "w", "zugang.sqlite": "z", "einstellungen.json": "{}",
+                     "konfiguration.json": "{}", "quellen.json": "{}", "sicherung-geprueft.json": "{}",
+                     "tls/schluessel.pem": "key", "tls/zertifikat.pem": "cert", "aktualisierung/kanal-vertrauen.json": "{}",
+                     "untertitel/tit-1/de.vtt": "WEBVTT", "abgleich.sqlite": "a"]
+        for (f, t) in files { try t.write(toFile: d + "/" + f, atomically: true, encoding: .utf8) }
+        // A file that already has its new name wins: the old one stays where it is.
+        try "new".write(toFile: d + "/lookup.sqlite", atomically: true, encoding: .utf8)
+
+        let lines = LegacyV1.migrateDataFolder(d)
+        #expect(lines.count == 13)   // abgleich.sqlite stays: lookup.sqlite exists
+        for (old, new) in ["katalog.sqlite": "catalog.sqlite", "katalog.sqlite-wal": "catalog.sqlite-wal",
+                           "zugang.sqlite": "access.sqlite", "einstellungen.json": "settings.json",
+                           "konfiguration.json": "configuration.json", "quellen.json": "sources.json",
+                           "sicherung-geprueft.json": "backup-checked.json", "tls/schluessel.pem": "tls/key.pem",
+                           "tls/zertifikat.pem": "tls/certificate.pem",
+                           "aktualisierung/kanal-vertrauen.json": "update/channel-trust.json",
+                           "untertitel/tit-1/de.vtt": "subtitles/tit-1/de.vtt"] {
+            #expect(fm.fileExists(atPath: d + "/" + new), "\(new)")
+            #expect(!fm.fileExists(atPath: d + "/" + old), "\(old)")
+            #expect(try String(contentsOfFile: d + "/" + new, encoding: .utf8) == files[old], "\(new)")
+        }
+        #expect(try String(contentsOfFile: d + "/lookup.sqlite", encoding: .utf8) == "new")
+        #expect(fm.fileExists(atPath: d + "/abgleich.sqlite"))
+        #expect(fm.fileExists(atPath: d + "/backups/2026-01-01"))
+        // Idempotent
+        #expect(LegacyV1.migrateDataFolder(d).isEmpty)
+        // Old names are still read when only they exist
+        try "x".write(toFile: d + "/wiederhergestellt.json", atomically: true, encoding: .utf8)
+        #expect(LegacyV1.readPath(d + "/restored.json") == d + "/wiederhergestellt.json")
+        #expect(LegacyV1.readPath(d + "/settings.json") == d + "/settings.json")
+    }
+
+    @Test("configuration.json with the old keys reads like the new one")
+    func configuration() throws {
+        let d = NSTemporaryDirectory() + "legacy-conf-\(UUID().uuidString)"
+        try FileManager.default.createDirectory(atPath: d, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(atPath: d) }
+        try #"{"quellen": ["/filme"], "logStufe": "debug", "umwandlungJeTag": 3, "sicherungBehalten": 5}"#
+            .write(toFile: d + "/konfiguration.json", atomically: true, encoding: .utf8)
+        let c = try #require(try Configuration.readFile(d + "/configuration.json"))
+        #expect(c.sources == ["/filme"])
+        #expect(c.logLevel == "debug")
+        #expect(c.conversionsPerDay == 3)
+        #expect(c.backupKeep == 5)
+    }
+
+    @Test("Stored JSON: old keys and values are translated, free text stays")
+    func storedJSON() throws {
+        let old = Data(#"{"format": "mediathek-begleitdatei", "titel": "Das Boot", "zustand": "bestaetigt"}"#.utf8)
+        let new = try JSONValue.readInto(LegacyV1.storedData(old))
+        guard case let .object(o) = new else { Issue.record("no object"); return }
+        #expect(o["title"] == .text("Das Boot"))
+        #expect(o["titel"] == nil)
+    }
+}
+
+/// Snapshots of servers before 2.0 (`sicherung-<time>`) next to new ones (`backup-<time>`): ordered by time,
+/// cleaned up and restorable.
+@Suite("LegacyV1 backup snapshots")
+struct LegacyV1BackupTests {
+    @Test func oldAndNewSnapshotsByTime() async throws {
+        try await withTempDirectory { v in
+            let data = v + "/data", after = v + "/s"
+            try FileManager.default.createDirectory(atPath: data, withIntermediateDirectories: true)
+            let k = try Catalog(path: data + "/catalog.sqlite")
+            for day in 0..<3 { try Backup.save(data: data, after: after, catalog: k, now: 1_762_745_400 + Int64(day) * 86400) }
+            // the two oldest as an older server named them
+            for n in ["2025-11-10T033000Z", "2025-11-11T033000Z"] {
+                try FileManager.default.moveItem(atPath: after + "/backup-" + n, toPath: after + "/sicherung-" + n)
+            }
+            #expect(Backup.time("sicherung-2025-11-10T033000Z") == 1_762_745_400)
+            #expect(Backup.statuses(after) == ["sicherung-2025-11-10T033000Z", "sicherung-2025-11-11T033000Z", "backup-2025-11-12T033000Z"])
+            // a new snapshot is the newest one, the oldest (old name) goes first
+            try Backup.save(data: data, after: after, catalog: k, now: 1_762_745_400 + 3 * 86400)
+            #expect(try Backup.cleanup(after, keep: 2) == ["sicherung-2025-11-10T033000Z", "sicherung-2025-11-11T033000Z"])
+            #expect(Backup.statuses(after) == ["backup-2025-11-12T033000Z", "backup-2025-11-13T033000Z"])
+        }
+    }
+}
+
+/// DVD title names before 2.0 (`titel-3`) in stored tech become `title-3` when the catalog is opened; v1 shows the old name.
+@Suite("LegacyV1 DVD title names")
+struct LegacyV1DVDTitleTests {
+    @Test func storedTechIsMigratedOnOpen() async throws {
+        try await withTempDirectory { v in
+            let path = v + "/catalog.sqlite"
+            do {
+                let k = try Catalog(path: path)
+                // two variants as a server before 2.0 wrote them, one Blu-ray playlist
+                for (pl, tech) in [("titel-3", #"{"playlist":{"name":"titel-3","duration":2776.9},"container":"iso"}"#),
+                                   ("titel-4", #"{"playlist":{"name":"titel-4"},"note":"titel-4 (free text)"}"#),
+                                   ("00800.mpls", #"{"playlist":{"name":"00800.mpls"}}"#)] {
+                    let s = try k.db.instruction("INSERT INTO variant (title, place, playlist, role, kind, tech) VALUES (1, 1, ?, 'main', 'file', ?)", withoutPrework: true)
+                    s.bindTo(1, pl)
+                    s.bindTo(2, tech)
+                    try s.done()
+                }
+            }
+            let k = try Catalog(path: path)
+            #expect(try k.db.texts("SELECT playlist FROM variant WHERE playlist <> ? ORDER BY rowid", "") == ["title-3", "title-4", "00800.mpls"])
+            let techs = try k.db.texts("SELECT tech FROM variant WHERE tech <> ? ORDER BY rowid", "")
+            #expect(techs[0].contains(#""name":"title-3""#) && techs[1].contains(#""name":"title-4""#) && techs[2].contains("00800.mpls"))
+            #expect(techs[1].contains("titel-4 (free text)"))
+            #expect(!techs.joined().contains(#""name":"titel-"#))
+        }
+    }
+
+    @Test func names() {
+        #expect(LegacyV1.dvdTitleName("titel-12") == "title-12")
+        #expect(LegacyV1.dvdTitleName("titel-") == nil && LegacyV1.dvdTitleName("title-1") == nil && LegacyV1.dvdTitleName("titel-x") == nil)
+        #expect(LegacyV1.v1DVDTitleName("title-12") == "titel-12")
+        #expect(LegacyV1.v1DVDTitleName("title-x") == nil && LegacyV1.v1DVDTitleName("00800.mpls") == nil)
+        // stored JSON of older servers (sidecars, export) as well
+        let j = LegacyV1.storedJSON(.object(["playlist": .object(["name": .text("titel-2")])]))
+        #expect(j == .object(["playlist": .object(["name": .text("title-2")])]))
+    }
+
+}
+
+/// Approval list of servers before 2.0 (old file name, German keys, old signed text) next to `approvals.json`;
+/// test keys only (`UpdateTests.seed`).
+@Suite("LegacyV1 approval list")
+struct LegacyV1ApprovalTests {
+    static let x = [UInt8](repeating: 7, count: 12)
+
+    static func archive(_ v: String, prefix: String) -> ApprovalList.Archive {
+        var a = ApprovalList.Archive(platform: UpdateTests.pl, url: "http://a/\(v)", sha256: hex(SHA256.hash(x)).lowercased(), size: x.count, signature: "")
+        ApprovalList.sign(&a, version: v, seed: UpdateTests.seed, prefix: prefix)
+        return a
+    }
+
+    @Test func newFormatIsSignedWithTheNewText() throws {
+        let a = Self.archive("2.0.0", prefix: ApprovalList.messagePrefix)
+        let s = try #require(ApprovalList.base64(a.signature))
+        #expect(ApprovalList.messagePrefix == "cinevia-approval 1")
+        #expect(Ed25519.check(signature: s, message: ApprovalList.message(version: "2.0.0", platform: a.platform, sha256: a.sha256, size: a.size), key: UpdateTests.key))
+        #expect(!Ed25519.check(signature: s, message: ApprovalList.message(version: "2.0.0", platform: a.platform, sha256: a.sha256, size: a.size,
+                                                                          prefix: LegacyV1.approvalMessagePrefix), key: UpdateTests.key))
+        #expect(ApprovalList.signatureValid(a, version: "2.0.0", key: [UpdateTests.key]))
+        #expect(!ApprovalList.signatureValid(a, version: "2.0.1", key: [UpdateTests.key]))
+    }
+
+    @Test func oldListIsReadAndItsSignaturesAccepted() throws {
+        let list = ApprovalList.Listing(format: 1, approvals: [.init(version: "2.0.0", date: "2026-12-18", hint: "new", archive: [Self.archive("2.0.0", prefix: LegacyV1.approvalMessagePrefix)])])
+        let old = try LegacyV1.approvalListJSON(list)
+        // exactly what servers 1.x decode
+        for k in ["\"freigaben\"", "\"datum\"", "\"hinweis\"", "\"plattform\"", "\"groesse\"", "\"signatur\""] { #expect(old.contains(k)) }
+        #expect(!old.contains("\"approvals\"") && !old.contains("\"signature\""))
+        let n = try #require(try ApprovalList.newest(Array(old.utf8), current: "1.0.0", platform: UpdateTests.pl))
+        #expect(n.0.version == "2.0.0" && n.0.hint == "new" && n.1.size == Self.x.count)
+        #expect(ApprovalList.signatureValid(n.1, version: "2.0.0", key: [UpdateTests.key]))
+        #expect(!ApprovalList.signatureValid(n.1, version: "2.0.0", key: ApprovalList.key))
+        // the signed text of 1.x: product name of 1.x, then "freigabe 1"
+        let s = try #require(ApprovalList.base64(n.1.signature))
+        let text = Array("\(LegacyV1.productId)-freigabe 1\n2.0.0\n\(n.1.platform)\n\(n.1.sha256)\n\(n.1.size)\n".utf8)   // wire-compat for app build 18, remove after 2.0.0
+        #expect(Ed25519.check(signature: s, message: text, key: UpdateTests.key))
+        // a current list stays as it is
+        let new = Array(try JSONEncoder().encode(list))
+        #expect(LegacyV1.approvalList(new) == new)
+        #expect(LegacyV1.approvalFile == "freigaben.json")   // wire-compat for app build 18, remove after 2.0.0
+    }
+}

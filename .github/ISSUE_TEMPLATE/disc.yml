@@ -1,37 +1,35 @@
-name: Disc or file not recognised / Disc oder Datei nicht erkannt
-description: A disc image, folder or file is read wrongly or not at all. / Ein Abbild, Ordner oder eine Datei wird falsch oder gar nicht gelesen.
+name: Disc or file not recognized
+description: A disc image, folder or file is read wrongly or not at all.
 labels: ["disc", "triage"]
 body:
   - type: markdown
     attributes:
       value: |
         **Never upload disc images, parts of films, keys or firmware.** The structure output below is enough.
-
-        **Niemals Abbilder, Filmausschnitte, Schlüssel oder Firmware hochladen.** Die Strukturausgabe reicht.
   - type: textarea
-    id: abbild
+    id: disc-image
     attributes:
-      label: Output of `cinevia-server abbild <image> --strikt`
+      label: Output of `cinevia-server disc-image <image> --strict`
       description: Run it on the server against the file or folder. It lists file systems, playlists, titles and tracks, but no content.
       render: text
     validations:
       required: true
   - type: dropdown
-    id: art
+    id: kind
     attributes:
-      label: Type / Art
-      options: [DVD, Blu-ray, 4K UHD Blu-ray, MKV/MP4/TS file, other / anders]
+      label: Type
+      options: [DVD, Blu-ray, 4K UHD Blu-ray, MKV/MP4/TS file, other]
     validations:
       required: true
   - type: textarea
-    id: erwartet
+    id: expected
     attributes:
-      label: What is wrong? / Was stimmt nicht?
+      label: What is wrong?
       description: e.g. wrong main title, missing audio track, wrong episode order, wrong film matched
     validations:
       required: true
   - type: input
     id: version
     attributes:
-      label: Server version / Serverversion
+      label: Server version
       placeholder: cinevia-server --version

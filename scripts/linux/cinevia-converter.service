@@ -1,0 +1,67 @@
+# systemd unit of the converter (cinevia-converter serve): fetches jobs from the server and works
+# through them (on Linux convert_audio with ffmpeg). Runs on the same machine as the server or on another one.
+# Installed by scripts/install-server.sh --converter; description: docs/operations.md.
+#
+# /etc/cinevia/converter.env:  SERVER=https://host:8443
+#                              OPTIONS=--key <key_fingerprint> [--source-mount /mnt/films]
+# /etc/cinevia/converter.token: token with read,play,convert (readable by root only; systemd passes it
+# on as a credential, the service sees it as %d/token).
+
+[Unit]
+Description=Cinevia: converter for the open media library server
+Documentation=file:///usr/local/share/cinevia/operations.md
+After=network-online.target cinevia-server.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=cinevia-converter
+Group=cinevia-converter
+EnvironmentFile=/etc/cinevia/converter.env
+LoadCredential=token:/etc/cinevia/converter.token
+ExecStart=/usr/local/bin/cinevia-converter serve --server ${SERVER} --token-file %d/token --work-folder /var/lib/cinevia-converter $OPTIONS
+Restart=always
+RestartSec=10
+TimeoutStopSec=30
+SyslogIdentifier=cinevia-converter
+StateDirectory=cinevia-converter
+StateDirectoryMode=0750
+UMask=0027
+# Converting is secondary: server and playback come first.
+Nice=10
+CPUWeight=20
+IOSchedulingClass=idle
+# Under Nice=10 the runtime (libdispatch) wants to raise a thread's priority on every claim and may not:
+# "Failed to set thread priority for worker thread: … errno=13", 2550 lines a day on the Pi, 97 % of this
+# service's journal (run 63). Harmless; the line stays out, everything else still goes to the journal. From
+# systemd 253; older ones skip the line with a notice.
+LogFilterPatterns=~Failed to set thread priority for worker thread
+
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes
+PrivateDevices=yes
+DevicePolicy=closed
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RemoveIPC=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+# MemoryDenyWriteExecute stays off: some ffmpeg builds need executable memory.
+
+[Install]
+WantedBy=multi-user.target

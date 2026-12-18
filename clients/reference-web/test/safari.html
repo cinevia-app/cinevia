@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Flow test of the reference client</title>
+  <style>
+    body { font: 14px/1.4 -apple-system, sans-serif; margin: 1rem; }
+    iframe { width: 100%; height: 70vh; border: 1px solid #ccc; }
+    pre { white-space: pre-wrap; font-size: 12px; max-height: 20vh; overflow: auto; }
+  </style>
+  <script type="module" src="safari.js"></script>
+</head>
+<body>
+  <p>Flow test: operates <code>index.html</code> in the frame and reports every step to
+    <code>POST /_test/report</code> of the development server (only with <code>--test-report</code>).</p>
+  <pre id="protocol"></pre>
+  <iframe id="app" title="Reference client"></iframe>
+</body>
+</html>

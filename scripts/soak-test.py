@@ -1,26 +1,26 @@
-"""Soak-Test des Servers (Server-Sitzung 29, docs/server.md "Speicher", docs/betrieb.md "Ueberwachen").
+"""Soak test of the server (server session 29, docs/server.md "Memory", docs/operations.md "Monitoring").
 
-Startet den Server mit einem eigenen Datenverzeichnis auf dem Lasttest-Katalog (10.000 Titel als duenne
-Dateien wie `LasttestTests`) und den Medienordnern, dann fuer `--minuten` gleichzeitig:
-  - zwei Range-Streams (je `--mbit`, wie ein Abspieler, 16-MiB-Anfragen, am Ende von vorn),
-  - `--hls` HLS-Clients (Vorgabe zwei, je `--mbit`): Master- und Medien-Playlists, dann Video- und
-    Tonsegmente der Reihe nach, am Ende von vorn (Blu-ray-Segmente 15 bis 25 MB, Auftrag 26 Punkt 2),
-  - Untertitelabrufe (Zeitplan `format=bilder` bzw. WebVTT, je Zeitplan bis zu zwei PNGs, `503` abwarten),
-  - Katalogabfragen (`GET /titel?limit=100`, Seiten und Suche) alle 2 s,
-und alle `--takt` Sekunden `GET /metrics`. Nach `--neue-datei` Minuten kommt eine neue Datei in eine eigene,
-anfangs leere Quelle (APFS-Klon der groessten Mediendatei plus 1 MiB, also neu und kein Doppel); der Beobachter
-liest sie nach seiner Ruhezeit gedrosselt ein, dann einmal `GET /quellen/{id}/befunde` je Quelle und ein Scan der
-neuen Quelle mit `pruefsummen` (SHA-256 durch die Lesebremse, am Ende der Last abgebrochen). Danach `--leerlauf` Minuten ohne Abrufe (der Server leert seine
-Zwischenspeicher nach 5 min), dann der Bericht `<bericht>.md` und `<bericht>.json`.
+Starts the server with its own data directory on the load test catalog (10,000 titles as thin files like
+`LoadTestTests`) and the media folders, then for `--minutes` at the same time:
+  - two range streams (each `--mbit`, like a player, 16 MiB requests, from the start again at the end),
+  - `--hls` HLS clients (default two, each `--mbit`): master and media playlists, then video and audio
+    segments in order, from the start again at the end (Blu-ray segments 15 to 25 MB, task 26 item 2),
+  - subtitle requests (timeline `format=images` or WebVTT, up to two PNGs per timeline, waiting out `503`),
+  - catalog queries (`GET /titles?limit=100`, pages and search) every 2 s,
+and `GET /metrics` every `--tick` seconds. After `--new-file` minutes a new file goes into a separate source that
+is empty at first (APFS clone of the largest media file plus 1 MiB, so new and not a duplicate); the observer
+ingests it throttled after its idle time, then one `GET /sources/{id}/findings` per source and a scan of the
+new source with `checksums` (SHA-256 through the read throttle, canceled at the end of the load). Then `--idle`
+minutes without requests (the server empties its caches after 5 min), then the report `<report>.md` and `<report>.json`.
 
-Nur Standardbibliothek. Immer mit Zeitgrenze aufrufen, z. B. fuer 30 + 6 Minuten:
+Standard library only. Always call it with a time limit, e.g. for 30 + 6 minutes:
 
-    scripts/zeitgrenze 2700 python3 -I scripts/soak-test.py --server .build/release/cinevia-server \\
-        --medien ~/Testdaten/filme --medien pruefen/testmedien --bericht pruefen/berichte/soak-lokal
+    scripts/time-limit 2700 python3 -I scripts/soak-test.py --server .build/release/cinevia-server \\
+        --media ~/Testdaten/filme --media check/test-media --report reports/soak-local
 
-Exit 0, wenn alle Abrufe gingen und die Zwischenspeicher nach dem Leerlauf leer sind (ausser `hls_index`, der bleibt); 1 sonst (Grund im
-Bericht). Die Grenze von 256 MB RSS gilt fuer Linux (musl); auf macOS zeigt RSS den Cache des Allokators,
-dort zaehlt `filmhort_speicher_heap_bytes`.
+Exit 0 if all requests succeeded and the caches are empty after the idle time (except `hls_index`, which stays); 1 otherwise
+(reason in the report). The limit of 256 MB RSS applies to Linux (musl); on macOS RSS shows the allocator's cache,
+there `cinevia_memory_heap_bytes` counts.
 """
 import argparse
 import json
@@ -39,58 +39,58 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-p = argparse.ArgumentParser(description="Soak-Test des Servers")
-p.add_argument("--server", required=True, help="Programm cinevia-server")
-p.add_argument("--medien", action="append", default=[], help="Ordner mit echten Medien (mehrfach)")
-p.add_argument("--minuten", type=float, default=30)
-p.add_argument("--leerlauf", type=float, default=6, help="Minuten ohne Abrufe am Ende")
-p.add_argument("--takt", type=float, default=30, help="Sekunden zwischen zwei Metrik-Abrufen")
-p.add_argument("--mbit", type=float, default=40, help="Datenrate je Range-Stream")
-p.add_argument("--hls", type=int, default=2, help="gleichzeitige HLS-Clients (0: keine)")
-p.add_argument("--filme", type=int, default=9000, help="synthetische Filme (dazu 50 Serien mit je 20 Folgen)")
-p.add_argument("--grenze-mb", type=float, default=256, help="Obergrenze RSS (Linux)")
+p = argparse.ArgumentParser(description="Soak test of the server")
+p.add_argument("--server", required=True, help="program cinevia-server")
+p.add_argument("--media", action="append", default=[], help="folder with real media (repeatable)")
+p.add_argument("--minutes", type=float, default=30)
+p.add_argument("--idle", type=float, default=6, help="minutes without requests at the end")
+p.add_argument("--tick", type=float, default=30, help="seconds between two metrics requests")
+p.add_argument("--mbit", type=float, default=40, help="data rate per range stream")
+p.add_argument("--hls", type=int, default=2, help="concurrent HLS clients (0: none)")
+p.add_argument("--films", type=int, default=9000, help="synthetic films (plus 50 series with 20 episodes each)")
+p.add_argument("--limit-mb", type=float, default=256, help="upper limit of RSS (Linux)")
 p.add_argument("--port", type=int, default=0)
-p.add_argument("--bericht", required=True, help="Pfad ohne Endung")
-p.add_argument("--neue-datei", type=float, default=3, help="Minute der Last fuer die neue Datei (0: keine)")
-p.add_argument("--behalten", action="store_true", help="Arbeitsordner nicht loeschen")
+p.add_argument("--report", required=True, help="path without extension")
+p.add_argument("--new-file", type=float, default=3, help="minute of the load for the new file (0: none)")
+p.add_argument("--keep", action="store_true", help="do not delete the work folder")
 a = p.parse_args()
 
-arbeit = tempfile.mkdtemp(prefix="filmhort-soak-")
-daten, synth = os.path.join(arbeit, "daten"), os.path.join(arbeit, "katalog")
-neu = os.path.join(arbeit, "neu")
-os.makedirs(daten)
-os.makedirs(neu)
+work = tempfile.mkdtemp(prefix="cinevia-soak-")
+data, synth = os.path.join(work, "data"), os.path.join(work, "catalog")
+new = os.path.join(work, "new")
+os.makedirs(data)
+os.makedirs(new)
 port = a.port
 if not port:
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]
-basis = "https://127.0.0.1:%d/api/v1" % port
+base = "https://127.0.0.1:%d/api/v2" % port
 ctx = ssl.create_default_context()
 ctx.check_hostname = False
 ctx.verify_mode = ssl.CERT_NONE
-woerter = ["Schatten", "Nacht", "Stadt", "Reise", "Meer", "Licht", "Winter", "Feuer", "Spiegel", "Garten",
-           "Zeit", "Traum", "Wolf", "Stern", "Bruecke", "Insel"]
+words = ["Shadow", "Night", "City", "Journey", "Sea", "Light", "Winter", "Fire", "Mirror", "Garden",
+         "Time", "Dream", "Wolf", "Star", "Bridge", "Island"]
 
 
 def log(*t):
     print(time.strftime("%H:%M:%S"), *t, flush=True)
 
 
-def katalog_anlegen():
-    """Wie LasttestTests.quelle: Filme in Ordnern zu 500, Serien mit Folgen, je Datei eigene Groesse."""
-    for i in range(a.filme):
-        o = os.path.join(synth, "filme", str(i // 500))
+def create_catalog():
+    """Like LoadTestTests.source: films in folders of 500, series with episodes, each file with its own size."""
+    for i in range(a.films):
+        o = os.path.join(synth, "films", str(i // 500))
         if i % 500 == 0:
             os.makedirs(o, exist_ok=True)
-        n = "%s %s %d (%d).mkv" % (woerter[i % 16], woerter[(i // 7) % 16], i, 1950 + i % 75)
+        n = "%s %s %d (%d).mkv" % (words[i % 16], words[(i // 7) % 16], i, 1950 + i % 75)
         with open(os.path.join(o, n), "wb") as f:
             f.truncate(1000 + i)
     for s in range(50):
-        o = os.path.join(synth, "serien", "Serie %d" % s)
+        o = os.path.join(synth, "series", "Series %d" % s)
         os.makedirs(o, exist_ok=True)
         for f in range(20):
-            n = "Serie %d - S%02dE%02d - Folge %d.mkv" % (s, f // 10 + 1, f % 10 + 1, f + 1)
+            n = "Series %d - S%02dE%02d - Episode %d.mkv" % (s, f // 10 + 1, f % 10 + 1, f + 1)
             with open(os.path.join(o, n), "wb") as d:
                 d.truncate(100000 + s * 100 + f)
 
@@ -98,169 +98,169 @@ def katalog_anlegen():
 token = None
 
 
-def holen(pfad, kopf=None, roh=False, zeit=60):
-    r = urllib.request.Request(basis + pfad, headers=dict({"Authorization": "Bearer " + token}, **(kopf or {})))
-    x = urllib.request.urlopen(r, context=ctx, timeout=zeit)
-    if roh:
-        return x   # der Aufrufer liest und schliesst
+def fetch(path, header=None, raw=False, timeout=60):
+    r = urllib.request.Request(base + path, headers=dict({"Authorization": "Bearer " + token}, **(header or {})))
+    x = urllib.request.urlopen(r, context=ctx, timeout=timeout)
+    if raw:
+        return x   # the caller reads and closes
     with x:
         return x.status, dict(x.headers), x.read()
 
 
-def json_holen(pfad):
-    return json.loads(holen(pfad)[2])
+def fetch_json(path):
+    return json.loads(fetch(path)[2])
 
 
-def senden(methode, pfad, daten=None):
-    r = urllib.request.Request(basis + pfad, method=methode, data=None if daten is None else json.dumps(daten).encode(),
+def send(method, path, data=None):
+    r = urllib.request.Request(base + path, method=method, data=None if data is None else json.dumps(data).encode(),
                                headers={"Authorization": "Bearer " + token, "Content-Type": "application/json"})
     with urllib.request.urlopen(r, context=ctx, timeout=60) as x:
         b = x.read()
         return x.status, json.loads(b) if b else None
 
 
-ende_last = 0.0
+load_end = 0.0
 stop = threading.Event()
-sperre = threading.Lock()
-zaehler = {"stream_bytes": 0, "stream_anfragen": 0, "hls_segmente": 0, "hls_bytes": 0, "untertitel": 0, "pngs": 0, "wird_gelesen": 0, "katalog": 0, "fehler": 0}
-fehler = []
+lock = threading.Lock()
+counters = {"stream_bytes": 0, "stream_requests": 0, "hls_segments": 0, "hls_bytes": 0, "subtitles": 0, "pngs": 0, "being_read": 0, "catalog": 0, "errors": 0}
+errors = []
 
 
-def zaehle(k, n=1):
-    with sperre:
-        zaehler[k] += n
+def count(k, n=1):
+    with lock:
+        counters[k] += n
 
 
-def fehlschlag(was, e):
-    with sperre:
-        zaehler["fehler"] += 1
-        if len(fehler) < 50:
-            fehler.append("%s %s: %s" % (time.strftime("%H:%M:%S"), was, e))
+def failure(what, e):
+    with lock:
+        counters["errors"] += 1
+        if len(errors) < 50:
+            errors.append("%s %s: %s" % (time.strftime("%H:%M:%S"), what, e))
 
 
-def strom(datei, groesse, start):
-    """Range-Anfragen zu 16 MiB, gelesen in 256-KiB-Stuecken mit der Datenrate eines Abspielers."""
+def stream(file, size, start):
+    """Range requests of 16 MiB, read in 256 KiB pieces at the data rate of a player."""
     rate = a.mbit * 1e6 / 8
-    von = start % max(1, groesse)
-    while not stop.is_set() and time.time() < ende_last:
-        bis = min(groesse, von + (16 << 20)) - 1
+    offset = start % max(1, size)
+    while not stop.is_set() and time.time() < load_end:
+        until = min(size, offset + (16 << 20)) - 1
         try:
             t0, n = time.time(), 0
-            x = holen("/dateien/%s/stream" % datei, {"Range": "bytes=%d-%d" % (von, bis)}, roh=True)
+            x = fetch("/files/%s/stream" % file, {"Range": "bytes=%d-%d" % (offset, until)}, raw=True)
             with x:
                 while not stop.is_set():
                     b = x.read(256 << 10)
                     if not b:
                         break
                     n += len(b)
-                    warte = t0 + n / rate - time.time()
-                    if warte > 0:
-                        time.sleep(warte)
-            zaehle("stream_bytes", n)
-            zaehle("stream_anfragen")
-            von = bis + 1 if bis + 1 < groesse else 0
+                    wait_s = t0 + n / rate - time.time()
+                    if wait_s > 0:
+                        time.sleep(wait_s)
+            count("stream_bytes", n)
+            count("stream_requests")
+            offset = until + 1 if until + 1 < size else 0
         except Exception as e:
-            fehlschlag("stream %s" % datei, e)
+            failure("stream %s" % file, e)
             time.sleep(2)
 
 
-def lesen_mit_rate(x, rate):
-    """Antwort in 256-KiB-Stuecken lesen, nicht schneller als `rate` Bytes/s (wie ein Abspieler)."""
+def read_at_rate(x, rate):
+    """Read the response in 256 KiB pieces, not faster than `rate` bytes/s (like a player)."""
     t0, n = time.time(), 0
     while not stop.is_set():
         b = x.read(256 << 10)
         if not b:
             break
         n += len(b)
-        warte = t0 + n / rate - time.time()
-        if warte > 0:
-            time.sleep(warte)
+        wait_s = t0 + n / rate - time.time()
+        if wait_s > 0:
+            time.sleep(wait_s)
     return n
 
 
-def hls_playlist(datei, name):
-    st, kopf, b = holen("/dateien/%s/hls/%s" % (datei, name), zeit=300)
+def hls_playlist(file, name):
+    st, header, b = fetch("/files/%s/hls/%s" % (file, name), timeout=300)
     return [z for z in b.decode().splitlines() if z and not z.startswith("#")]
 
 
-def hls(datei):
-    """Ein HLS-Client: Video und die erste Tonspur Segment fuer Segment, am Ende von vorn."""
+def hls(file):
+    """One HLS client: video and the first audio track segment by segment, from the start again at the end."""
     rate = a.mbit * 1e6 / 8
-    while not stop.is_set() and time.time() < ende_last:
+    while not stop.is_set() and time.time() < load_end:
         try:
-            master = holen("/dateien/%s/hls/master.m3u8" % datei, zeit=300)[2].decode()
-            ton = [z.split('URI="')[1].split('"')[0] for z in master.splitlines() if z.startswith("#EXT-X-MEDIA:TYPE=AUDIO")]
-            video = hls_playlist(datei, "v.m3u8")
-            audio = hls_playlist(datei, ton[0]) if ton else []
+            master = fetch("/files/%s/hls/master.m3u8" % file, timeout=300)[2].decode()
+            audio_uris = [z.split('URI="')[1].split('"')[0] for z in master.splitlines() if z.startswith("#EXT-X-MEDIA:TYPE=AUDIO")]
+            video = hls_playlist(file, "v.m3u8")
+            audio = hls_playlist(file, audio_uris[0]) if audio_uris else []
             for n, v in enumerate(video):
-                if stop.is_set() or time.time() >= ende_last:
+                if stop.is_set() or time.time() >= load_end:
                     break
                 for name in [v] + ([audio[n]] if n < len(audio) else []):
-                    with holen("/dateien/%s/hls/%s" % (datei, name), roh=True, zeit=300) as x:
-                        zaehle("hls_bytes", lesen_mit_rate(x, rate))
-                    zaehle("hls_segmente")
+                    with fetch("/files/%s/hls/%s" % (file, name), raw=True, timeout=300) as x:
+                        count("hls_bytes", read_at_rate(x, rate))
+                    count("hls_segments")
         except Exception as e:
-            fehlschlag("hls %s" % datei, e)
+            failure("hls %s" % file, e)
             time.sleep(2)
 
 
-def untertitel(spuren):
+def subtitles(tracks):
     i = 0
-    while not stop.is_set() and time.time() < ende_last and spuren:
-        datei, spur, formate = spuren[i % len(spuren)]
+    while not stop.is_set() and time.time() < load_end and tracks:
+        file, track, formats = tracks[i % len(tracks)]
         i += 1
         try:
-            if "bilder" in formate:
-                for _ in range(60):   # 503 untertitel_wird_gelesen: Retry-After abwarten
+            if "images" in formats:
+                for _ in range(60):   # 503 while the track is being read: wait out Retry-After
                     try:
-                        st, kopf, b = holen("/dateien/%s/untertitel/%d?format=bilder" % (datei, spur), zeit=120)
+                        st, header, b = fetch("/files/%s/subtitles/%d?format=images" % (file, track), timeout=120)
                         break
                     except urllib.error.HTTPError as f:
                         if f.code != 503:
                             raise
-                        zaehle("wird_gelesen")
+                        count("being_read")
                         time.sleep(min(30, int(f.headers.get("Retry-After", "5"))))
                 else:
-                    raise RuntimeError("Zeitplan nach 60 Versuchen nicht fertig")
-                e = json.loads(b)["eintraege"]
-                zaehle("untertitel")
+                    raise RuntimeError("timeline not ready after 60 attempts")
+                e = json.loads(b)["items"]
+                count("subtitles")
                 for x in random.sample(e, min(2, len(e))):
-                    holen("/dateien/%s/untertitel/%d/bilder/%d" % (datei, spur, x["nummer"]))
-                    zaehle("pngs")
-            elif "webvtt" in formate:
-                holen("/dateien/%s/untertitel/%d?format=webvtt" % (datei, spur), zeit=120)
-                zaehle("untertitel")
+                    fetch("/files/%s/subtitles/%d/images/%d" % (file, track, x["number"]))
+                    count("pngs")
+            elif "webvtt" in formats:
+                fetch("/files/%s/subtitles/%d?format=webvtt" % (file, track), timeout=120)
+                count("subtitles")
         except Exception as e:
-            fehlschlag("untertitel %s/%d" % (datei, spur), e)
+            failure("subtitles %s/%d" % (file, track), e)
         stop.wait(5)
 
 
-def katalog():
-    weiter = ""
-    while not stop.is_set() and time.time() < ende_last:
+def catalog():
+    cursor = ""
+    while not stop.is_set() and time.time() < load_end:
         try:
             if random.random() < 0.2:
-                holen("/titel?limit=50&suche=" + urllib.parse.quote(random.choice(woerter)))
-            else:   # Seite fuer Seite durch den Katalog, am Ende von vorn
-                j = json.loads(holen("/titel?limit=100" + weiter)[2])
-                weiter = "&nach=" + urllib.parse.quote(j["weiter"]) if j.get("weiter") else ""
-            zaehle("katalog")
+                fetch("/titles?limit=50&search=" + urllib.parse.quote(random.choice(words)))
+            else:   # page by page through the catalog, from the start again at the end
+                j = json.loads(fetch("/titles?limit=100" + cursor)[2])
+                cursor = "&after=" + urllib.parse.quote(j["next"]) if j.get("next") else ""
+            count("catalog")
         except urllib.error.HTTPError as f:
             if f.code != 429:
-                fehlschlag("katalog", f)
+                failure("catalog", f)
         except Exception as e:
-            fehlschlag("katalog", e)
+            failure("catalog", e)
         stop.wait(2)
 
 
-def metriken():
-    t = holen("/metrics")[2].decode()
+def metrics():
+    t = fetch("/metrics")[2].decode()
     w = {}
     for z in t.splitlines():
         if z.startswith("#") or " " not in z:
             continue
         k, v = z.rsplit(" ", 1)
-        if k.startswith(("filmhort_speicher_", "filmhort_einlesen_", "filmhort_hintergrund_")) or k in ("filmhort_streams_laufend", "filmhort_katalog_titel", "filmhort_gesendet_bytes_total"):
+        if k.startswith(("cinevia_memory_", "cinevia_ingest_", "cinevia_background_")) or k in ("cinevia_streams_running", "cinevia_catalog_title", "cinevia_sent_bytes_total"):
             try:
                 w[k] = float(v)
             except ValueError:
@@ -268,305 +268,305 @@ def metriken():
     return w
 
 
-reihe = []
+series = []
 
 
-def messen(phase, beginn):
+def measure(phase, start):
     try:
-        w = metriken()
+        w = metrics()
     except Exception as e:
-        fehlschlag("metrics", e)
+        failure("metrics", e)
         return
-    with sperre:
-        z = dict(zaehler)
-    reihe.append({"sekunde": round(time.time() - beginn), "phase": phase, "werte": w, "zaehler": z})
+    with lock:
+        z = dict(counters)
+    series.append({"second": round(time.time() - start), "phase": phase, "values": w, "counters": z})
     mb = lambda k: w.get(k, 0) / 1e6
-    log("%-9s RSS %.0f MB, anonym %.0f, heap %.0f, Untertitelspuren %.1f MB (%d), HLS-Segmente %.1f MB (%d), Streams %d, Fehler %d" % (
-        phase, mb("filmhort_speicher_rss_bytes"), mb("filmhort_speicher_anonym_bytes"), mb("filmhort_speicher_heap_bytes"),
-        mb('filmhort_speicher_zwischenspeicher_bytes{speicher="untertitel_spuren"}'),
-        w.get('filmhort_speicher_zwischenspeicher_eintraege{speicher="untertitel_spuren"}', 0),
-        mb('filmhort_speicher_zwischenspeicher_bytes{speicher="hls_segmente"}'),
-        w.get('filmhort_speicher_zwischenspeicher_eintraege{speicher="hls_segmente"}', 0),
-        w.get("filmhort_streams_laufend", 0), z["fehler"]))
+    log("%-9s RSS %.0f MB, anonymous %.0f, heap %.0f, subtitle tracks %.1f MB (%d), HLS segments %.1f MB (%d), streams %d, errors %d" % (
+        phase, mb("cinevia_memory_rss_bytes"), mb("cinevia_memory_anonymous_bytes"), mb("cinevia_memory_heap_bytes"),
+        mb('cinevia_memory_cache_bytes{memory="subtitle_tracks"}'),
+        w.get('cinevia_memory_cache_items{memory="subtitle_tracks"}', 0),
+        mb('cinevia_memory_cache_bytes{memory="hls_segments"}'),
+        w.get('cinevia_memory_cache_items{memory="hls_segments"}', 0),
+        w.get("cinevia_streams_running", 0), z["errors"]))
 
 
-neu_info = {}
+new_info = {}
 
 
-def groesste_mediendatei():
-    """Groesste Videodatei der Medienordner (auf Linux hoechstens 2 GB, dort kopiert statt geklont)."""
-    beste = None
-    for m in a.medien:
-        for wurzel, _, namen in os.walk(os.path.expanduser(m)):
-            for n in namen:
+def largest_media_file():
+    """Largest video file in the media folders (on Linux at most 2 GB, copied there instead of cloned)."""
+    best = None
+    for m in a.media:
+        for root, _, names in os.walk(os.path.expanduser(m)):
+            for n in names:
                 if os.path.splitext(n)[1].lower() not in (".mkv", ".mp4", ".m2ts", ".img", ".iso"):
                     continue
-                g = os.path.getsize(os.path.join(wurzel, n))
+                g = os.path.getsize(os.path.join(root, n))
                 if platform.system() != "Darwin" and g > 2e9:
                     continue
-                if not beste or g > beste[1]:
-                    beste = (os.path.join(wurzel, n), g)
-    return beste
+                if not best or g > best[1]:
+                    best = (os.path.join(root, n), g)
+    return best
 
 
-def neue_datei_ablauf(quelle_neu, quellen_ids):
-    """Neue Datei in die leere Quelle, warten bis der Beobachter sie eingelesen hat, Befunde, Pruefsummen-Scan."""
-    if stop.wait(a.neue_datei * 60):
+def new_file_flow(source_new, source_ids):
+    """New file into the empty source, wait until the observer has ingested it, findings, checksum scan."""
+    if stop.wait(a.new_file * 60):
         return
     try:
-        b = groesste_mediendatei()
+        b = largest_media_file()
         if not b:
-            raise RuntimeError("keine Mediendatei zum Kopieren")
-        ziel = os.path.join(neu, "Neu im Soak (2026)" + os.path.splitext(b[0])[1])
+            raise RuntimeError("no media file to copy")
+        target = os.path.join(new, "New in the Soak (2026)" + os.path.splitext(b[0])[1])
         if platform.system() == "Darwin":
-            subprocess.run(["cp", "-c", b[0], ziel], check=True)   # APFS-Klon: kein Platz, keine Lesezeit
+            subprocess.run(["cp", "-c", b[0], target], check=True)   # APFS clone: no space, no read time
         else:
-            shutil.copyfile(b[0], ziel)
-        with open(ziel, "ab") as f:
-            f.write(os.urandom(1 << 20))   # andere Groesse und anderes letztes MiB: neue Kopfsumme, kein Doppel
+            shutil.copyfile(b[0], target)
+        with open(target, "ab") as f:
+            f.write(os.urandom(1 << 20))   # different size and different last MiB: new header checksum, no duplicate
         t0 = time.time()
-        neu_info.update(quelle=os.path.basename(b[0]), groesse=os.path.getsize(ziel), gelegt=time.strftime("%H:%M:%S"))
-        log("neue Datei %s (%.1f GB, Klon von %s)" % (os.path.basename(ziel), neu_info["groesse"] / 1e9, neu_info["quelle"]))
+        new_info.update(source=os.path.basename(b[0]), size=os.path.getsize(target), placed=time.strftime("%H:%M:%S"))
+        log("new file %s (%.1f GB, clone of %s)" % (os.path.basename(target), new_info["size"] / 1e9, new_info["source"]))
         while not stop.is_set():
-            j = json_holen("/quellen/%s/inhalt?limit=10" % quelle_neu)
-            ids = [d for e in j["eintraege"] for d in (e.get("datei_ids") or [])]
+            j = fetch_json("/sources/%s/content?limit=10" % source_new)
+            ids = [d for e in j["items"] for d in (e.get("file_ids") or [])]
             if ids:
-                neu_info.update(datei=ids[0], eingelesen_s=round(time.time() - t0))
-                log("neue Datei im Katalog nach %d s: %s" % (neu_info["eingelesen_s"], ids[0]))
+                new_info.update(file=ids[0], ingested_s=round(time.time() - t0))
+                log("new file in the catalog after %d s: %s" % (new_info["ingested_s"], ids[0]))
                 break
             if time.time() - t0 > 300:
-                raise RuntimeError("neue Datei nach 5 min nicht im Katalog")
+                raise RuntimeError("new file not in the catalog after 5 min")
             stop.wait(5)
-        befunde = []
-        for q in quellen_ids:
+        findings = []
+        for q in source_ids:
             t1 = time.time()
-            j = json_holen("/quellen/%s/befunde" % q)
-            befunde.append("%s: %d Befunde (%d abbild_fehlt, %d sidecar_verwaist) in %d ms" % (
-                q, len(j["befunde"]), j["abbild_fehlt"], j["sidecar_verwaist"], (time.time() - t1) * 1000))
-        neu_info["befunde"] = befunde
-        log("Befunde: " + "; ".join(befunde))
-        st, auf = senden("POST", "/quellen/%s/scannen" % quelle_neu, {"pruefsummen": True})
-        neu_info.update(scan=auf["id"], scan_beginn=time.time())
-        log("Scan mit Pruefsummen: %s (%d)" % (auf["id"], st))
+            j = fetch_json("/sources/%s/findings" % q)
+            findings.append("%s: %d findings (%d disc_image_missing, %d sidecar_orphaned) in %d ms" % (
+                q, len(j["findings"]), j["disc_image_missing"], j["sidecar_orphaned"], (time.time() - t1) * 1000))
+        new_info["findings"] = findings
+        log("Findings: " + "; ".join(findings))
+        st, job = send("POST", "/sources/%s/scan" % source_new, {"checksums": True})
+        new_info.update(scan=job["id"], scan_start=time.time())
+        log("Scan with checksums: %s (%d)" % (job["id"], st))
     except Exception as e:
-        fehlschlag("neue Datei", e)
+        failure("new file", e)
 
 
-def scan_beenden():
-    """Am Ende der Last: Stand des Pruefsummen-Scans festhalten, laufenden Scan abbrechen."""
-    if "scan" not in neu_info:
+def scan_end():
+    """At the end of the load: record the state of the checksum scan, cancel a running scan."""
+    if "scan" not in new_info:
         return
     try:
-        j = json_holen("/auftraege/%s" % neu_info["scan"])
-        neu_info.update(scan_status=j["status"], scan_fortschritt=j.get("fortschritt"), scan_meldung=j.get("meldung"),
-                        scan_sekunden=round(time.time() - neu_info["scan_beginn"]))
-        if j["status"] in ("wartet", "laeuft"):
-            senden("DELETE", "/auftraege/%s" % neu_info["scan"])
-            neu_info["scan_abgebrochen"] = True
-        log("Scan %s: %s, %s" % (neu_info["scan"], j["status"], j.get("meldung")))
+        j = fetch_json("/jobs/%s" % new_info["scan"])
+        new_info.update(scan_status=j["status"], scan_progress=j.get("progress"), scan_message=j.get("message"),
+                        scan_seconds=round(time.time() - new_info["scan_start"]))
+        if j["status"] in ("waiting", "running"):
+            send("DELETE", "/jobs/%s" % new_info["scan"])
+            new_info["scan_canceled"] = True
+        log("Scan %s: %s, %s" % (new_info["scan"], j["status"], j.get("message")))
     except Exception as e:
-        fehlschlag("scan beenden", e)
+        failure("scan end", e)
 
 
 server = None
-ergebnis = 1
+result = 1
 try:
-    log("Arbeitsordner", arbeit)
-    katalog_anlegen()
-    with open(os.path.join(daten, "konfiguration.json"), "w") as f:
-        json.dump({"abgleich": False, "sidecars": False, "bonjour": False, "anfragenJeSekunde": 0}, f)
-    aus = subprocess.run([a.server, "token", "anlegen", "--daten", daten, "--name", "soak", "--rechte", "lesen,abspielen,messen,verwalten,pflegen"],
+    log("work folder", work)
+    create_catalog()
+    with open(os.path.join(data, "configuration.json"), "w") as f:
+        json.dump({"lookup": False, "sidecars": False, "bonjour": False, "requestsPerSecond": 0}, f)
+    out = subprocess.run([a.server, "token", "create", "--data", data, "--name", "soak", "--permissions", "read,play,measure,manage,maintain"],
                          capture_output=True, text=True, check=True).stdout.split()
-    token = aus[-1]
-    quellen = sum((["--quelle", os.path.abspath(os.path.expanduser(m))] for m in a.medien), ["--quelle", synth])
-    if a.neue_datei > 0:
-        quellen += ["--quelle", neu]
-    serverlog = open(os.path.join(arbeit, "server.log"), "w")
-    server = subprocess.Popen([a.server, "starten", "--daten", daten, "--port", str(port), "--ohne-bonjour"] + quellen,
-                              stdout=serverlog, stderr=subprocess.STDOUT)
-    beginn = time.time()
+    token = out[-1]
+    sources = sum((["--source", os.path.abspath(os.path.expanduser(m))] for m in a.media), ["--source", synth])
+    if a.new_file > 0:
+        sources += ["--source", new]
+    server_log = open(os.path.join(work, "server.log"), "w")
+    server = subprocess.Popen([a.server, "start", "--data", data, "--port", str(port), "--without-bonjour"] + sources,
+                              stdout=server_log, stderr=subprocess.STDOUT)
+    start = time.time()
     while True:
         if server.poll() is not None:
-            raise RuntimeError("Server beendet (Log %s)" % os.path.join(arbeit, "server.log"))
+            raise RuntimeError("server ended (log %s)" % os.path.join(work, "server.log"))
         try:
-            g = json.loads(urllib.request.urlopen(basis + "/gesundheit", context=ctx, timeout=5).read())
-            if g.get("katalog_bereit"):
+            g = json.loads(urllib.request.urlopen(base + "/health", context=ctx, timeout=5).read())
+            if g.get("catalog_ready"):
                 break
         except Exception:
             pass
-        if time.time() - beginn > 900:
-            raise RuntimeError("Katalog nach 15 min nicht bereit")
+        if time.time() - start > 900:
+            raise RuntimeError("catalog not ready after 15 min")
         time.sleep(2)
-    einlesen = time.time() - beginn
-    log("Katalog bereit nach %.0f s" % einlesen)
+    ingest = time.time() - start
+    log("catalog ready after %.0f s" % ingest)
 
-    # Medien: Dateien der echten Quellen, groesste zuerst; Untertitelspuren mit Format
-    dateien = []
-    alle_quellen = json_holen("/quellen")["eintraege"]
-    quelle_neu = next((q["id"] for q in alle_quellen if os.path.realpath(q.get("wurzel") or "") == os.path.realpath(neu)), None)
-    for q in alle_quellen:
-        if os.path.realpath(q.get("wurzel") or "") in (os.path.realpath(synth), os.path.realpath(neu)):
+    # Media: files of the real sources, largest first; subtitle tracks with format
+    files = []
+    all_sources = fetch_json("/sources")["items"]
+    source_new = next((q["id"] for q in all_sources if os.path.realpath(q.get("root") or "") == os.path.realpath(new)), None)
+    for q in all_sources:
+        if os.path.realpath(q.get("root") or "") in (os.path.realpath(synth), os.path.realpath(new)):
             continue
-        for art in ("video", "abbild"):
-            weiter = ""
+        for kind in ("video", "disc_image"):
+            cursor = ""
             while True:
-                j = json_holen("/quellen/%s/inhalt?medienart=%s&limit=500%s" % (q["id"], art, weiter))
-                for e in j["eintraege"]:
-                    for d in e.get("datei_ids") or []:
-                        dateien.append((d, e.get("groesse", 0)))
-                if not j.get("weiter"):
+                j = fetch_json("/sources/%s/content?media_kind=%s&limit=500%s" % (q["id"], kind, cursor))
+                for e in j["items"]:
+                    for d in e.get("file_ids") or []:
+                        files.append((d, e.get("size", 0)))
+                if not j.get("next"):
                     break
-                weiter = "&nach=" + urllib.parse.quote(j["weiter"])
-    dateien.sort(key=lambda x: -x[1])
-    spuren = []
-    for d, _ in dateien:
+                cursor = "&after=" + urllib.parse.quote(j["next"])
+    files.sort(key=lambda x: -x[1])
+    tracks = []
+    for d, _ in files:
         try:
-            for s in json_holen("/dateien/%s/untertitel" % d).get("eintraege", []):
-                spuren.append((d, s["spur"], s.get("angeboten", [])))
+            for s in fetch_json("/files/%s/subtitles" % d).get("items", []):
+                tracks.append((d, s["track"], s.get("offered", [])))
         except urllib.error.HTTPError:
             pass
-    if len(dateien) < 2:
-        raise RuntimeError("zu wenige Mediendateien fuer zwei Streams: %d" % len(dateien))
-    log("%d Mediendateien, %d Untertitelspuren (%d mit Bildern)" % (len(dateien), len(spuren), sum("bilder" in s[2] for s in spuren)))
-    # HLS: die groessten Dateien, die der Server umpacken kann (Master-Playlist 200)
-    hls_dateien = []
-    for d, _ in dateien:
-        if len(hls_dateien) >= a.hls:
+    if len(files) < 2:
+        raise RuntimeError("too few media files for two streams: %d" % len(files))
+    log("%d media files, %d subtitle tracks (%d with images)" % (len(files), len(tracks), sum("images" in s[2] for s in tracks)))
+    # HLS: the largest files the server can repackage (master playlist 200)
+    hls_files = []
+    for d, _ in files:
+        if len(hls_files) >= a.hls:
             break
         try:
-            if holen("/dateien/%s/hls/master.m3u8" % d, zeit=300)[0] == 200:
-                hls_dateien.append(d)
+            if fetch("/files/%s/hls/master.m3u8" % d, timeout=300)[0] == 200:
+                hls_files.append(d)
         except urllib.error.HTTPError:
             pass
-    if len(hls_dateien) < a.hls:
-        raise RuntimeError("nur %d von %d Dateien fuer HLS" % (len(hls_dateien), a.hls))
-    log("HLS: %s" % ", ".join(hls_dateien))
+    if len(hls_files) < a.hls:
+        raise RuntimeError("only %d of %d files for HLS" % (len(hls_files), a.hls))
+    log("HLS: %s" % ", ".join(hls_files))
 
-    messen("start", beginn)
-    ende_last = time.time() + a.minuten * 60
-    faeden = [threading.Thread(target=strom, args=(dateien[0][0], dateien[0][1], 1 << 30), daemon=True),
-              threading.Thread(target=strom, args=(dateien[1][0], dateien[1][1], 0), daemon=True),
-              threading.Thread(target=untertitel, args=(spuren,), daemon=True),
-              threading.Thread(target=katalog, daemon=True)] + [
-              threading.Thread(target=hls, args=(d,), daemon=True) for d in hls_dateien]
-    if a.neue_datei > 0 and quelle_neu:
-        faeden.append(threading.Thread(target=neue_datei_ablauf, args=(quelle_neu, [q["id"] for q in alle_quellen]), daemon=True))
-    for f in faeden:
+    measure("start", start)
+    load_end = time.time() + a.minutes * 60
+    threads = [threading.Thread(target=stream, args=(files[0][0], files[0][1], 1 << 30), daemon=True),
+              threading.Thread(target=stream, args=(files[1][0], files[1][1], 0), daemon=True),
+              threading.Thread(target=subtitles, args=(tracks,), daemon=True),
+              threading.Thread(target=catalog, daemon=True)] + [
+              threading.Thread(target=hls, args=(d,), daemon=True) for d in hls_files]
+    if a.new_file > 0 and source_new:
+        threads.append(threading.Thread(target=new_file_flow, args=(source_new, [q["id"] for q in all_sources]), daemon=True))
+    for f in threads:
         f.start()
-    while time.time() < ende_last:
-        time.sleep(min(a.takt, max(0.1, ende_last - time.time())))
-        messen("last", beginn)
-    scan_beenden()
+    while time.time() < load_end:
+        time.sleep(min(a.tick, max(0.1, load_end - time.time())))
+        measure("load", start)
+    scan_end()
     stop.set()
-    for f in faeden:
+    for f in threads:
         f.join(timeout=90)
-    ende_leerlauf = time.time() + a.leerlauf * 60
-    while time.time() < ende_leerlauf:
-        time.sleep(min(a.takt, max(0.1, ende_leerlauf - time.time())))
-        messen("leerlauf", beginn)
+    idle_end = time.time() + a.idle * 60
+    while time.time() < idle_end:
+        time.sleep(min(a.tick, max(0.1, idle_end - time.time())))
+        measure("idle", start)
 
-    # Auswertung
+    # Evaluation
     def w(i, k):
-        return reihe[i]["werte"].get(k, 0)
-    namen = sorted({k.split('"')[1] for r in reihe for k in r["werte"] if k.startswith("filmhort_speicher_zwischenspeicher_bytes{")})
-    letzte = reihe[-1]["werte"]
-    # hls_index bleibt seit Server-Sitzung 45 ueber den Leerlauf (wenige KB je Datei, spart den Neubau beim Start)
-    rest = {n: letzte.get('filmhort_speicher_zwischenspeicher_eintraege{speicher="%s"}' % n, 0) for n in namen if n != "hls_index"}
+        return series[i]["values"].get(k, 0)
+    names = sorted({k.split('"')[1] for r in series for k in r["values"] if k.startswith("cinevia_memory_cache_bytes{")})
+    last_values = series[-1]["values"]
+    # hls_index stays over the idle time since server session 45 (a few KB per file, saves the rebuild at startup)
+    rest = {n: last_values.get('cinevia_memory_cache_items{memory="%s"}' % n, 0) for n in names if n != "hls_index"}
     linux = platform.system() == "Linux"
-    rss_max = max(r["werte"].get("filmhort_speicher_rss_bytes", 0) for r in reihe)
-    gruende = []
-    if zaehler["fehler"]:
-        gruende.append("%d Abrufe fehlgeschlagen" % zaehler["fehler"])
-    if a.leerlauf >= 6 and any(rest.values()):
-        gruende.append("nach dem Leerlauf nicht leer: " + ", ".join(n for n, v in rest.items() if v))
-    if linux and rss_max > a.grenze_mb * 1e6:
-        gruende.append("RSS %.0f MB ueber %.0f MB" % (rss_max / 1e6, a.grenze_mb))
-    # Lesebremse: Hintergrund-Lesen waehrend der Last (Pruefsummen-Scan neben den Streams)
-    hg = lambda r, art: r["werte"].get('filmhort_hintergrund_gelesen_bytes_total{art="%s"}' % art, 0)
-    gew = lambda r: r["werte"].get("filmhort_hintergrund_gewartet_sekunden_total", 0)
-    last = [r for r in reihe if r["phase"] == "last"]
-    bremse = {}
-    if "scan_beginn" in neu_info and last:
-        ab = neu_info["scan_beginn"] - beginn
-        im_scan = [r for r in last if r["sekunde"] >= ab]
-        if len(im_scan) >= 2:
-            s0, s1 = im_scan[0], im_scan[-1]
-            dauer = max(1, s1["sekunde"] - s0["sekunde"])
-            bremse = {"sekunden": dauer, "pruefsumme_mib_s": (hg(s1, "pruefsumme") - hg(s0, "pruefsumme")) / dauer / 2**20,
-                      "gewartet_s": gew(s1) - gew(s0)}
-    if a.neue_datei > 0:
-        if "eingelesen_s" not in neu_info:
-            gruende.append("neue Datei nicht eingelesen")
-        if "scan" in neu_info and gew(reihe[-1]) == 0:
-            gruende.append("Lesebremse nicht sichtbar (gewartet 0 s)")
-        if bremse and bremse["pruefsumme_mib_s"] > 8 * 1.1:
-            gruende.append("Pruefsummen neben dem Stream mit %.1f MiB/s (Grenze 8)" % bremse["pruefsumme_mib_s"])
+    rss_max = max(r["values"].get("cinevia_memory_rss_bytes", 0) for r in series)
+    reasons = []
+    if counters["errors"]:
+        reasons.append("%d requests failed" % counters["errors"])
+    if a.idle >= 6 and any(rest.values()):
+        reasons.append("not empty after the idle time: " + ", ".join(n for n, v in rest.items() if v))
+    if linux and rss_max > a.limit_mb * 1e6:
+        reasons.append("RSS %.0f MB above %.0f MB" % (rss_max / 1e6, a.limit_mb))
+    # Read throttle: background reading during the load (checksum scan next to the streams)
+    bg = lambda r, kind: r["values"].get('cinevia_background_read_bytes_total{kind="%s"}' % kind, 0)
+    waited = lambda r: r["values"].get("cinevia_background_waited_seconds_total", 0)
+    load = [r for r in series if r["phase"] == "load"]
+    throttle = {}
+    if "scan_start" in new_info and load:
+        since = new_info["scan_start"] - start
+        in_scan = [r for r in load if r["second"] >= since]
+        if len(in_scan) >= 2:
+            s0, s1 = in_scan[0], in_scan[-1]
+            duration = max(1, s1["second"] - s0["second"])
+            throttle = {"seconds": duration, "checksum_mib_s": (bg(s1, "checksum") - bg(s0, "checksum")) / duration / 2**20,
+                        "waited_s": waited(s1) - waited(s0)}
+    if a.new_file > 0:
+        if "ingested_s" not in new_info:
+            reasons.append("new file not ingested")
+        if "scan" in new_info and waited(series[-1]) == 0:
+            reasons.append("read throttle not visible (waited 0 s)")
+        if throttle and throttle["checksum_mib_s"] > 8 * 1.1:
+            reasons.append("checksums next to the stream at %.1f MiB/s (limit 8)" % throttle["checksum_mib_s"])
     try:
-        gedrosselt = [z.strip() for z in open(os.path.join(arbeit, "server.log"), errors="replace")
-                      if "Einlesen gedrosselt" in z or "Pruefsumme" in z or "Sicherung wartet" in z]
+        throttled = [z.strip() for z in open(os.path.join(work, "server.log"), errors="replace")
+                     if "Ingest throttled" in z or "hecksum" in z or "backup waits" in z]
     except OSError:
-        gedrosselt = []
-    ergebnis = 0 if not gruende else 1
+        throttled = []
+    result = 0 if not reasons else 1
 
     mb = lambda v: "%.1f" % (v / 1e6)
     z = [
-        "# Soak-Test (%s)" % time.strftime("%Y-%m-%d %H:%M"),
+        "# Soak test (%s)" % time.strftime("%Y-%m-%d %H:%M"),
         "",
         "| | |", "|---|---|",
         "| Server | `%s` (%s %s) |" % (a.server, platform.system(), platform.machine()),
-        "| Katalog | %d Titel (%d synthetisch), Einlesen %.0f s |" % (letzte.get("filmhort_katalog_titel", 0), a.filme + 1000, einlesen),
-        "| Last | %.0f min: zwei Range-Streams und %d HLS-Clients je %.0f Mbit/s, Untertitel alle 5 s, Katalog alle 2 s; dann %.0f min Leerlauf |" % (
-            a.minuten, a.hls, a.mbit, a.leerlauf),
-        "| HLS | %s: %d Segmente, %.0f MB |" % (", ".join("`%s`" % d for d in hls_dateien) or "-", zaehler["hls_segmente"], zaehler["hls_bytes"] / 1e6),
-        "| Medien | %d Dateien, %d Untertitelspuren; Streams `%s`, `%s` |" % (len(dateien), len(spuren), dateien[0][0], dateien[1][0]),
-        "| Abrufe | %d Range (%.0f MB), %d Zeitplaene, %d PNG, %dx 503 abgewartet, %d Katalog, **%d Fehler** |" % (
-            zaehler["stream_anfragen"], zaehler["stream_bytes"] / 1e6, zaehler["untertitel"], zaehler["pngs"], zaehler["wird_gelesen"],
-            zaehler["katalog"], zaehler["fehler"]),
-        "| Neue Datei | %s |" % (("`%s` (%.1f GB, Klon) um %s, im Katalog nach %s s (`%s`)" % (
-            neu_info.get("quelle"), neu_info.get("groesse", 0) / 1e9, neu_info.get("gelegt"), neu_info.get("eingelesen_s", "-"),
-            neu_info.get("datei", "-"))) if neu_info else "-"),
-        "| Befunde | %s |" % ("; ".join(neu_info.get("befunde", [])) or "-"),
-        "| Pruefsummen-Scan | %s |" % (("`%s` %s s unter Last, %s (%s)%s" % (neu_info["scan"], neu_info.get("scan_sekunden"), neu_info.get("scan_status"),
-            neu_info.get("scan_meldung"), ", abgebrochen" if neu_info.get("scan_abgebrochen") else "")) if "scan" in neu_info else "-"),
-        "| Lesebremse | %s |" % (("Pruefsumme neben der Last %.2f MiB/s ueber %d s, gewartet %.0f s; gesamt: Technik %s MB, Kopfsumme %s MB, Pruefsumme %s MB, gewartet %.0f s" % (
-            bremse["pruefsumme_mib_s"], bremse["sekunden"], bremse["gewartet_s"], mb(hg(reihe[-1], "technik")), mb(hg(reihe[-1], "kopfsumme")),
-            mb(hg(reihe[-1], "pruefsumme")), gew(reihe[-1]))) if bremse else "-"),
-        "| Ergebnis | **%s** |" % ("bestanden" if not gruende else "nicht bestanden: " + "; ".join(gruende)),
+        "| Catalog | %d titles (%d synthetic), ingest %.0f s |" % (last_values.get("cinevia_catalog_title", 0), a.films + 1000, ingest),
+        "| Load | %.0f min: two range streams and %d HLS clients at %.0f Mbit/s each, subtitles every 5 s, catalog every 2 s; then %.0f min idle |" % (
+            a.minutes, a.hls, a.mbit, a.idle),
+        "| HLS | %s: %d segments, %.0f MB |" % (", ".join("`%s`" % d for d in hls_files) or "-", counters["hls_segments"], counters["hls_bytes"] / 1e6),
+        "| Media | %d files, %d subtitle tracks; streams `%s`, `%s` |" % (len(files), len(tracks), files[0][0], files[1][0]),
+        "| Requests | %d range (%.0f MB), %d timelines, %d PNG, %dx 503 waited out, %d catalog, **%d errors** |" % (
+            counters["stream_requests"], counters["stream_bytes"] / 1e6, counters["subtitles"], counters["pngs"], counters["being_read"],
+            counters["catalog"], counters["errors"]),
+        "| New file | %s |" % (("`%s` (%.1f GB, clone) at %s, in the catalog after %s s (`%s`)" % (
+            new_info.get("source"), new_info.get("size", 0) / 1e9, new_info.get("placed"), new_info.get("ingested_s", "-"),
+            new_info.get("file", "-"))) if new_info else "-"),
+        "| Findings | %s |" % ("; ".join(new_info.get("findings", [])) or "-"),
+        "| Checksum scan | %s |" % (("`%s` %s s under load, %s (%s)%s" % (new_info["scan"], new_info.get("scan_seconds"), new_info.get("scan_status"),
+            new_info.get("scan_message"), ", canceled" if new_info.get("scan_canceled") else "")) if "scan" in new_info else "-"),
+        "| Read throttle | %s |" % (("checksum next to the load %.2f MiB/s over %d s, waited %.0f s; total: tech %s MB, header checksum %s MB, checksum %s MB, waited %.0f s" % (
+            throttle["checksum_mib_s"], throttle["seconds"], throttle["waited_s"], mb(bg(series[-1], "tech")), mb(bg(series[-1], "header_checksum")),
+            mb(bg(series[-1], "checksum")), waited(series[-1]))) if throttle else "-"),
+        "| Result | **%s** |" % ("passed" if not reasons else "failed: " + "; ".join(reasons)),
         "",
-        "## Verlauf (MB)",
+        "## Course (MB)",
         "",
-        "| s | Phase | RSS | anonym | LazyFree | Heap | SQLite | " + " | ".join(namen) + " | Streams | Hintergrund | gewartet s | Einlesen |",
-        "|---|---|---|---|---|---|---|" + "---|" * len(namen) + "---|---|---|---|",
+        "| s | Phase | RSS | anonymous | LazyFree | Heap | SQLite | " + " | ".join(names) + " | Streams | Background | waited s | Ingest |",
+        "|---|---|---|---|---|---|---|" + "---|" * len(names) + "---|---|---|---|",
     ]
-    for i, r in enumerate(reihe):
+    for i, r in enumerate(series):
         z.append("| %d | %s | %s | %s | %s | %s | %s | %s | %d | %s | %.0f | %d |" % (
-            r["sekunde"], r["phase"], mb(w(i, "filmhort_speicher_rss_bytes")), mb(w(i, "filmhort_speicher_anonym_bytes")),
-            mb(w(i, "filmhort_speicher_lazyfree_bytes")), mb(w(i, "filmhort_speicher_heap_bytes")), mb(w(i, "filmhort_speicher_sqlite_bytes")),
-            " | ".join(mb(w(i, 'filmhort_speicher_zwischenspeicher_bytes{speicher="%s"}' % n)) for n in namen),
-            w(i, "filmhort_streams_laufend"), mb(sum(hg(r, x) for x in ("technik", "kopfsumme", "pruefsumme"))), gew(r),
-            w(i, "filmhort_einlesen_laeufe_total")))
-    z += ["", "## Zusammenfassung", "",
-          "- RSS hoechstens %s MB, am Ende %s MB; Spitze laut Server %s MB (Linux VmHWM)." % (
-              mb(rss_max), mb(letzte.get("filmhort_speicher_rss_bytes", 0)), mb(letzte.get("filmhort_speicher_rss_spitze_bytes", 0))),
-          "- Heap (macOS, lebende Bytes) hoechstens %s MB (an den Messpunkten), am Ende %s MB." % (
-              mb(max(r["werte"].get("filmhort_speicher_heap_bytes", 0) for r in reihe)), mb(letzte.get("filmhort_speicher_heap_bytes", 0))),
-          "- Zwischenspeicher am Ende: " + ", ".join("%s %d" % (n, v) for n, v in rest.items()) + " Eintraege.",
-          "- Ablage der Untertitel auf der Platte: %s MB." % mb(letzte.get('filmhort_speicher_ablage_bytes{ablage="untertitel"}', 0))]
-    if gedrosselt:
-        z += ["", "## Log (Lesebremse, Pruefsummen, Sicherung)", ""] + ["- `%s`" % g[:200] for g in gedrosselt[:20]]
-    if fehler:
-        z += ["", "## Fehler (erste %d)" % len(fehler), ""] + ["- " + f for f in fehler]
-    os.makedirs(os.path.dirname(os.path.abspath(a.bericht)), exist_ok=True)
-    with open(a.bericht + ".md", "w") as f:
+            r["second"], r["phase"], mb(w(i, "cinevia_memory_rss_bytes")), mb(w(i, "cinevia_memory_anonymous_bytes")),
+            mb(w(i, "cinevia_memory_lazyfree_bytes")), mb(w(i, "cinevia_memory_heap_bytes")), mb(w(i, "cinevia_memory_sqlite_bytes")),
+            " | ".join(mb(w(i, 'cinevia_memory_cache_bytes{memory="%s"}' % n)) for n in names),
+            w(i, "cinevia_streams_running"), mb(sum(bg(r, x) for x in ("tech", "header_checksum", "checksum"))), waited(r),
+            w(i, "cinevia_ingest_runs_total")))
+    z += ["", "## Summary", "",
+          "- RSS at most %s MB, at the end %s MB; peak according to the server %s MB (Linux VmHWM)." % (
+              mb(rss_max), mb(last_values.get("cinevia_memory_rss_bytes", 0)), mb(last_values.get("cinevia_memory_rss_peak_bytes", 0))),
+          "- Heap (macOS, live bytes) at most %s MB (at the measuring points), at the end %s MB." % (
+              mb(max(r["values"].get("cinevia_memory_heap_bytes", 0) for r in series)), mb(last_values.get("cinevia_memory_heap_bytes", 0))),
+          "- Caches at the end: " + ", ".join("%s %d" % (n, v) for n, v in rest.items()) + " items.",
+          "- Subtitle store on disk: %s MB." % mb(last_values.get('cinevia_memory_store_bytes{store="subtitles"}', 0))]
+    if throttled:
+        z += ["", "## Log (read throttle, checksums, backup)", ""] + ["- `%s`" % g[:200] for g in throttled[:20]]
+    if errors:
+        z += ["", "## Errors (first %d)" % len(errors), ""] + ["- " + f for f in errors]
+    os.makedirs(os.path.dirname(os.path.abspath(a.report)), exist_ok=True)
+    with open(a.report + ".md", "w") as f:
         f.write("\n".join(z))
         f.write("\n")
-    with open(a.bericht + ".json", "w") as f:
-        json.dump({"zaehler": zaehler, "fehler": fehler, "reihe": reihe, "gruende": gruende, "einlesen_s": einlesen,
-                   "neue_datei": {k: v for k, v in neu_info.items() if k != "scan_beginn"}, "lesebremse": bremse, "log": gedrosselt}, f, indent=1)
-    log("Bericht %s.md: %s" % (a.bericht, "bestanden" if not gruende else "; ".join(gruende)))
+    with open(a.report + ".json", "w") as f:
+        json.dump({"counters": counters, "errors": errors, "series": series, "reasons": reasons, "ingest_s": ingest,
+                   "new_file": {k: v for k, v in new_info.items() if k != "scan_start"}, "read_throttle": throttle, "log": throttled}, f, indent=1)
+    log("report %s.md: %s" % (a.report, "passed" if not reasons else "; ".join(reasons)))
 except Exception as e:
-    log("abgebrochen:", e)
-    ergebnis = 1
+    log("aborted:", e)
+    result = 1
 finally:
     stop.set()
     if server and server.poll() is None:
@@ -575,8 +575,8 @@ finally:
             server.wait(20)
         except subprocess.TimeoutExpired:
             server.kill()
-    if a.behalten:
-        log("Arbeitsordner bleibt:", arbeit)
+    if a.keep:
+        log("work folder stays:", work)
     else:
-        shutil.rmtree(arbeit, ignore_errors=True)
-sys.exit(ergebnis)
+        shutil.rmtree(work, ignore_errors=True)
+sys.exit(result)

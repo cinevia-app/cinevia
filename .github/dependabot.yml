@@ -1,4 +1,4 @@
-# Nur die Actions aktuell halten; Swift-Abhaengigkeiten hebt ein Mensch bewusst (CONTRIBUTING.md).
+# Keep only the GitHub Actions up to date; a human raises Swift dependencies on purpose (CONTRIBUTING.md).
 version: 2
 updates:
   - package-ecosystem: github-actions

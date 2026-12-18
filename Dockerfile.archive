@@ -1,0 +1,45 @@
+# syntax=docker/dockerfile:1
+#
+# Server image from a release archive cinevia-<version>-linux-<arch>.tar.gz (scripts/build-linux.sh,
+# artifact of the CI job linux-dist, or a download). No Swift build and no dist/ in the repository needed:
+# the context is the folder with the archive (or the archives of both architectures).
+#
+#   docker build -f Dockerfile.archive --build-arg ARCHIVE=cinevia-2.0.0-linux-aarch64.tar.gz -t cinevia-server ~/Downloads
+#   docker buildx build -f Dockerfile.archive --build-arg VERSION=2.0.0 \
+#       --platform linux/arm64,linux/amd64 -t cinevia-server:2.0.0 dist/
+#
+# ARCHIVE: file name in the context; if not given, cinevia-<VERSION>-linux-<arch of the platform>.tar.gz.
+# The .sha256 files in the archive are checked (server and web/); check the archive itself beforehand against
+# SHA256SUMS or the checksum from the release.
+
+ARG VERSION=2.0.0
+
+FROM busybox:1.37 AS select
+ARG TARGETARCH
+ARG VERSION
+ARG ARCHIVE=""
+COPY *.tar.gz /archive/
+RUN set -e; \
+    case "${TARGETARCH:-arm64}" in arm64) a=aarch64 ;; amd64) a=x86_64 ;; *) echo "Architecture $TARGETARCH not supported" >&2; exit 1 ;; esac; \
+    file="${ARCHIVE:-cinevia-$VERSION-linux-$a.tar.gz}"; \
+    [ -f "/archive/$file" ] || { echo "Archive $file missing from the context (present: $(ls /archive))" >&2; exit 1; }; \
+    mkdir -p /unpacked && tar -xzf "/archive/$file" -C /unpacked; \
+    cd /unpacked/*/ && [ -f "cinevia-server-linux-$a" ] || { echo "$file contains no cinevia-server-linux-$a (wrong architecture?)" >&2; exit 1; }; \
+    sha256sum -c "cinevia-server-linux-$a.sha256" && sha256sum -c web.sha256; \
+    mkdir -p /output/data && cp "cinevia-server-linux-$a" /output/cinevia-server && cp -R web /output/web \
+ && cp LICENSE NOTICE THIRD-PARTY-NOTICES.md /output/ \
+ && chmod 0755 /output/cinevia-server && chown 65532:65532 /output/data && chmod 0750 /output/data
+
+FROM gcr.io/distroless/static-debian12:nonroot
+COPY --from=select /output/cinevia-server /opt/cinevia/cinevia-server
+COPY --from=select /output/web/ /opt/cinevia/web/
+COPY --from=select /output/LICENSE /output/NOTICE /output/THIRD-PARTY-NOTICES.md /opt/cinevia/
+COPY --from=select --chown=65532:65532 /output/data /data
+VOLUME ["/data"]
+EXPOSE 8443/tcp
+STOPSIGNAL SIGTERM
+# GET /api/v2/health (port 8443 with TLS); with --port/--without-tls adjust via --health-cmd
+HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
+    CMD ["/opt/cinevia/cinevia-server", "health"]
+ENTRYPOINT ["/opt/cinevia/cinevia-server"]
+CMD ["start", "--data", "/data"]

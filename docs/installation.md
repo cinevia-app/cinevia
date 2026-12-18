@@ -1,161 +1,155 @@
-# Cinevia installieren
+# Installing Cinevia
 
-English: [installation.en.md](installation.en.md). Betrieb im Detail (Platten, Sicherung, Umwandler, Haertung):
-[betrieb.md](betrieb.md).
+German version: [installation.de.md](installation.de.md). Operation in detail (disks, backups, converter, hardening):
+[operations.md](operations.md).
 
-Cinevia laeuft auf einem Raspberry Pi (4 oder 5, **64-Bit**-System) oder jedem Rechner mit Debian, Ubuntu oder
-Raspberry Pi OS auf arm64 (aarch64) oder amd64 (x86_64). Gebraucht werden systemd (ab 248), etwa 200 MB Platz und
-die Filme als Dateien (`.mkv`, `.mp4`, `.m2ts`, Disc-Abbilder `.iso`/`.img`, DVD- und Blu-ray-Ordner) auf einer
-Platte am Rechner oder im Netz. Fuer den optionalen Umwandler (Ton fuer Fernseher, DVDs) zusaetzlich `ffmpeg`.
+Cinevia runs on a Raspberry Pi (4 or 5, **64-bit** OS) or any machine with Debian, Ubuntu or Raspberry Pi OS on arm64
+(aarch64) or amd64 (x86_64). It needs systemd (248 or newer), about 200 MB of space and your films as files (`.mkv`,
+`.mp4`, `.m2ts`, disc images `.iso`/`.img`, DVD and Blu-ray folders) on a local or network disk. The optional
+converter (audio for TVs, DVDs) also needs `ffmpeg`.
 
-Drei Wege, alle mit demselben Ergebnis:
+Three ways, same result:
 
-| Weg | fuer | Befehl |
+| Way | for | Command |
 |---|---|---|
-| **install.sh** | die meisten, auch am Pi | `curl -fsSL https://github.com/cinevia-app/cinevia/releases/latest/download/install.sh \| sudo bash` |
-| **Debian-Paket** | wer mit `apt` verwaltet | `sudo apt install ./cinevia_<version>_arm64.deb` (bzw. `_amd64`) |
-| **Docker** | NAS, Rechner mit Docker, kein systemd | `FILME=/srv/filme docker compose -f compose.beispiel.yml up -d` |
+| **install.sh** | most people, also on the Pi | `curl -fsSL https://github.com/cinevia-app/cinevia/releases/latest/download/install.sh \| sudo bash` |
+| **Debian package** | managing with `apt` | `sudo apt install ./cinevia_<version>_arm64.deb` (or `_amd64`) |
+| **Docker** | NAS, Docker hosts, no systemd | `FILMS=/srv/films docker compose -f compose.example.yml up -d` |
 
-## 1. Mit install.sh
+## 1. With install.sh
 
 ```bash
 curl -fsSL https://github.com/cinevia-app/cinevia/releases/latest/download/install.sh | sudo bash
 ```
 
-Wer Skripte nicht ungesehen ausfuehrt: erst laden, lesen, dann starten (`curl -fsSLO .../install.sh`,
-`less install.sh`, `sudo bash install.sh`). Aus einem entpackten Archiv: `sudo ./install.sh`.
+Prefer to read scripts first: download, read, then run (`curl -fsSLO .../install.sh`, `less install.sh`,
+`sudo bash install.sh`). From an unpacked archive: `sudo ./install.sh`.
 
-Das Skript
+The script
 
-1. prueft das System (Linux mit systemd, 64 Bit, Platz, Werkzeuge) und bricht mit einem klaren Satz ab, wenn etwas
-   fehlt;
-2. laedt das Archiv fuer diesen Rechner und prueft es gegen `SHA256SUMS`;
-3. fragt nach dem Ordner mit den Filmen (leer lassen geht: angesteckte Platten haengt es unter `/srv/cinevia/<Name>`
-   ein, die Ordner waehlst du dann im Browser);
-4. richtet den Systemnutzer `cinevia` und den gehaerteten Dienst `cinevia-server` ein (mit `ffmpeg` auch
-   `cinevia-umwandler`), Konfiguration in `/etc/cinevia`, Daten in `/var/lib/cinevia`, taegliche Sicherung auf die
-   Platte;
-5. zeigt die Adresse fuer den Browser und wartet bis zu fuenf Minuten auf das erste Geraet: oeffnest du die
-   Cinevia-App und waehlst den Server, erscheint hier der **Kopplungscode**, den du am Geraet eingibst.
+1. checks the system (Linux with systemd, 64-bit, space, tools) and stops with a clear message if something is missing;
+2. downloads the archive for this machine and verifies it against `SHA256SUMS`;
+3. asks for the folder with your films (you may leave it empty: attached disks are mounted under
+   `/srv/cinevia/<name>` and you pick folders in the browser);
+4. sets up the system user `cinevia` and the hardened service `cinevia-server` (with `ffmpeg` also the converter service),
+   configuration in `/etc/cinevia`, data in `/var/lib/cinevia`, a daily backup to the disk;
+5. shows the address for the browser and waits up to five minutes for the first device: open the Cinevia app and pick
+   the server, and the **pairing code** you enter on the device appears here.
 
-Nuetzliche Optionen: `--quelle /srv/filme` (ohne Rueckfrage), `--ohne-fragen` (fuer Ansible und Co.), `--port 8443`,
-`--ohne-umwandler`, `--ohne-platten`, `--probe` (nur zeigen). Alles: `sudo ./install.sh --hilfe`.
+Useful options: `--source /srv/films` (no question), `--non-interactive`, `--port 8443`,
+`--without-converter`, `--without-disks`, `--dry-run`. All of them: `sudo ./install.sh --help`. The German option
+names of 1.x still work.
 
-## 2. Mit dem Debian-Paket
-
-```bash
-sudo apt install ./cinevia_1.0.0_arm64.deb
-```
-
-Das Paket legt das Archiv unter `/usr/lib/cinevia` ab und ruft dasselbe `installieren.sh` wie install.sh (bei einem
-neueren Paket `aktualisieren.sh`, mit Rueckfall auf die vorige Fassung, wenn die neue nicht antwortet). Es haengt
-keine Platten ein und fragt nichts; die Ordner waehlst du im Browser. `sudo apt remove cinevia` entfernt Dienste und
-Programme, Daten bleiben; `sudo apt purge cinevia` entfernt auch Konfiguration, Katalog, Zugaenge und die
-Dienstnutzer. Die Filme bleiben immer unberuehrt.
-
-## 3. Mit Docker
+## 2. With the Debian package
 
 ```bash
-FILME=/srv/filme docker compose -f compose.beispiel.yml up -d
-docker compose -f compose.beispiel.yml logs -f
+sudo apt install ./cinevia_2.0.0_arm64.deb
 ```
 
-`compose.beispiel.yml` nimmt das fertige Image `ghcr.io/cinevia-app/cinevia-server` (arm64 und amd64). Daten im
-Volume `cinevia_daten`, Filme nur lesend unter `/filme`. Damit die App den Server von selbst findet (Bonjour), braucht
-der Container `network_mode: host` (nur Linux); sonst gibst du in der App die Adresse ein. Selbst bauen:
-`docker compose up -d` mit `docker-compose.yml` im Quellbaum. Mehr: [betrieb.md](betrieb.md), Abschnitt Docker.
+The package puts the archive into `/usr/lib/cinevia` and runs the same `install-server.sh` as install.sh (for a newer
+package `update.sh`, which rolls back if the new version does not answer). It mounts no disks and asks nothing;
+pick folders in the browser. `sudo apt remove cinevia` removes services and programs and keeps data;
+`sudo apt purge cinevia` also removes configuration, catalog, access tokens and the service users. Your films are
+never touched.
 
-## Danach: einrichten und koppeln
+## 3. With Docker
 
-1. Im Browser eines Rechners oder Telefons im selben Netz `https://<rechner>.local:8443/web/` oeffnen (findet er den
-   Namen nicht, die Zahlenadresse, die install.sh zeigt). Die Zertifikatswarnung einmal bestaetigen: der Server hat
-   sein Zertifikat selbst erzeugt; die App prueft seinen Schluessel beim Koppeln.
-2. Zugang anlegen, Ordner mit den Filmen waehlen. Der Katalog fuellt sich im Hintergrund.
-3. Cinevia-App auf Apple TV, iPhone, iPad oder Mac oeffnen, den Server waehlen, "Koppeln" antippen und den Code
-   eingeben. Wo der Code steht: naechster Abschnitt.
+```bash
+FILMS=/srv/films docker compose -f compose.example.yml up -d
+docker compose -f compose.example.yml logs -f
+```
 
-## Geraet koppeln
+`compose.example.yml` uses the image `ghcr.io/cinevia-app/cinevia-server` (arm64 and amd64). Data lives in the volume
+`cinevia_data` (container path `/data`), films are mounted read-only at `/films`. For the app to find the server by itself (Bonjour) the
+container needs `network_mode: host` (Linux only); otherwise enter the address in the app. Build yourself with
+`docker compose up -d` and `docker-compose.yml` from the source tree.
 
-Die App fragt nach einem sechsstelligen Code. Den zeigt der Server, nicht die App, und zwar fuenf Minuten lang mit dem
-Namen des Geraets ("Wohnzimmer", "iPhone"). Drei Wege dorthin:
+## Afterwards: set up and pair
 
-1. **Im Browser:** `https://<rechner>.local:8443/web/#/kopplung` (der Knopf "Server-Seite oeffnen" in der App fuehrt
-   dorthin). Der Code steht gross da, dazu "Freigeben": dann koppelt sich eine neuere App selbst. Die Seite zeigt Codes
-   nur einem Browser mit Verwaltungsrecht, etwa dem, mit dem du den Server eingerichtet hast. Ist dieser Browser noch
-   nicht angemeldet: am Server `sudo cinevia-server web-link` eingeben und den Link (15 Minuten, einmal) im Browser
-   oeffnen.
-2. **Am Server im Terminal:** `sudo cinevia-server kopplung` zeigt Geraet, Code und Restzeit
-   (`sudo cinevia-server kopplung --warten` wartet, bis sich ein Geraet meldet). Freigeben statt eintippen:
-   `sudo cinevia-server kopplung bestaetigen 381204`.
-3. **Per KI (MCP):** das Werkzeug `kopplungen_wartend` nennt Code und Geraet. Es ist ab Werk aus, weil der Code zum
-   Koppeln reicht; einschalten mit `"mcpKopplung": true` in `/etc/cinevia/konfiguration.json` und
+1. Open `https://<host>.local:8443/web/` in a browser on the same network (or the numeric address install.sh shows).
+   Accept the certificate warning once: the server created its own certificate; the app checks its key when pairing.
+2. Create your login, choose the folders with your films. The catalog fills in the background.
+3. Open the Cinevia app on Apple TV, iPhone, iPad or Mac, pick the server, tap "Pair" and enter the code. Where to
+   find the code: next section.
+
+## Pairing a device
+
+The app asks for a six-digit code. The server shows it, not the app, for five minutes, together with the device name
+("Living room", "iPhone"). Three ways to get it:
+
+1. **In the browser:** `https://<host>.local:8443/web/#/pairing` (the app's "Open server page" button leads there).
+   The code is shown in large digits, with "Approve": a newer app then pairs itself. The page shows codes only to a
+   browser with the `manage` permission, such as the one you set it up with. If this browser is not signed in
+   yet: run `sudo cinevia-server web-link` on the server and open the link (15 minutes, once) in the browser.
+2. **In a terminal on the server:** `sudo cinevia-server pairing show` shows device, code and time left
+   (`sudo cinevia-server pairing show --wait` waits until a device asks). Approve instead of typing:
+   `sudo cinevia-server pairing confirm 381204`.
+3. **Via AI (MCP):** the tool `pending_pairings` names code and device. It is off by default because the code is
+   enough to pair; turn it on with `"mcpPairing": true` in `/etc/cinevia/configuration.json` and
    `sudo systemctl restart cinevia-server`.
 
-Ein Geraet, das du nicht kennst? Nichts tun, die Anfrage verfaellt nach fuenf Minuten. Wartet eine Kopplung, nennt sie
-auch `sudo cinevia-server diagnose` (ohne Code).
+A device you do not know? Do nothing; the request expires after five minutes. `sudo cinevia-server diagnose` also
+mentions a waiting pairing (without the code).
 
-## Aktualisieren
+## Updating
 
-Der Server prueft selbst auf neue Fassungen und spielt sie nach Bestaetigung im Browser ein (signiert, mit
-Rueckfall). Von Hand: neues Archiv entpacken und `sudo ./aktualisieren.sh`, oder das neuere .deb installieren.
+The server checks for new versions itself and installs them after you confirm in the browser (signed, with rollback).
+By hand: unpack the new archive and run `sudo ./update.sh`, or install the newer .deb.
+From 1.x to 2.0 the update also renames the installed files to their English names
+([operations.md](operations.md), section 3); nothing to do beforehand. Docker: the data path in the container is now
+`/data` and the variable `FILME` is now `FILMS`; keep an existing volume with `DATA_VOLUME=cinevia_daten`. <!-- language-check: german-data -->
 
-### Von Filmhort auf Cinevia
+### From Filmhort to Cinevia <!-- language-check: german-data -->
 
-Bis Dezember 2026 hiess der Server Filmhort (`filmhort-server`, `/var/lib/filmhort`). Ein solcher Server kann sich
-**nicht** selbst auf Cinevia aktualisieren; einmal von Hand genuegt: `install.sh` oder das .deb. Dabei
+Until December 2026 the server was called Filmhort (`filmhort-server`, `/var/lib/filmhort`). Such a server **cannot** <!-- language-check: german-data -->
+update itself to Cinevia; run install.sh or the .deb once. This stops the old service, renames the user `filmhort` to <!-- language-check: german-data -->
+`cinevia` (same id, so permissions on your disks still fit), moves `/var/lib/filmhort`, `/var/lib/filmhort-umwandler` <!-- language-check: german-data -->
+and `/etc/filmhort` (leaving a link) and carries over your drop-ins. Logins, pairings, playback positions and the <!-- language-check: german-data -->
+certificate stay: paired devices notice nothing, and the app finds the server under both Bonjour names
+(`_cinevia._tcp`, `_filmhort._tcp`). Disks under `/srv/filmhort/<name>` and backups in `.filmhort-sicherung` stay <!-- language-check: german-data -->
+where they are. Docker: keep the old volume with `DATA_VOLUME=filmhort_daten`. <!-- language-check: german-data -->
 
-- stoppt der alte Dienst, der Nutzer `filmhort` heisst danach `cinevia` (gleiche Kennung, die Rechte auf den Platten
-  passen weiter);
-- ziehen `/var/lib/filmhort`, `/var/lib/filmhort-umwandler` und `/etc/filmhort` an die neuen Orte (am alten Ort bleibt
-  ein Link), eigene Drop-ins (`quellen.conf`, `sicherung.conf`) wandern mit;
-- bleiben Zugaenge, Kopplungen, Wiedergabestaende und das Zertifikat: gekoppelte Geraete merken nichts. Die App findet
-  den Server unter dem neuen und dem alten Bonjour-Namen (`_cinevia._tcp`, `_filmhort._tcp`);
-- bleiben Platten unter `/srv/filmhort/<Name>` und Sicherungen in `.filmhort-sicherung`, wo sie sind.
+## Uninstalling
 
-Docker: Projekt und Volume hiessen `filmhort`; den Stand weiter nutzen mit `DATEN_VOLUME=filmhort_daten`.
-Ein Handstart mit Standardordner (`~/.filmhort`) zieht beim ersten Start von selbst nach `~/.cinevia`.
+`sudo ./install.sh --uninstall` from the archive (keeps data; `--delete-data` removes it too), or
+`sudo apt remove cinevia` / `purge` for the package.
 
-## Deinstallieren
+## Help via MCP (for you and your AI)
 
-`sudo ./install.sh --deinstallieren` aus dem Archiv (Daten bleiben; mit `--daten-loeschen` auch Konfiguration,
-Katalog, Zugaenge und die Nutzer), beim Paket `sudo apt remove cinevia` bzw. `purge`.
-
-## Hilfe per MCP (fuer dich und deine KI)
-
-Cinevia bringt einen MCP-Server mit (`https://<rechner>:8443/mcp`, [protokoll/mcp.md](../protokoll/mcp.md)). Wer eine
-KI anbindet (Claude, Codex, Copilot ...), bekommt Hilfe bei Einrichtung, Betrieb und Fehlern:
+Cinevia includes an MCP server (`https://<host>:8443/mcp`, [protocol/mcp.md](../protocol/mcp.md)). Connect your AI
+(Claude, Codex, Copilot ...) and it can help with setup, operation and errors:
 
 ```bash
-claude mcp add --transport http cinevia https://<rechner>:8443/mcp --header "Authorization: Bearer <token>"
+claude mcp add --transport http cinevia https://<host>:8443/mcp --header "Authorization: Bearer <token>"
 ```
 
-Das Token legst du im Browser an (Verwaltung, Tokens; Recht `verwalten` fuer die Werkzeuge unten) oder am Rechner mit
-`sudo -u cinevia cinevia-server token anlegen --daten /var/lib/cinevia --name KI --rechte lesen,verwalten`.
+Create the token in the browser (administration, tokens; permission `manage` for the tools below) or on the machine with
+`sudo -u cinevia cinevia-server token create --data /var/lib/cinevia --name AI --permissions read,manage`.
 
-- **Einstieg:** Werkzeug **`zustand`** (Ueberblick und naechste Schritte, Recht `lesen`), Prompts
-  **`cinevia_einfuehrung`** und **`cinevia_fehlersuche`** (im Client waehlbar, in Claude Code als
-  `/mcp__cinevia__cinevia_einfuehrung`), Hilfe zum Nachlesen unter `cinevia://hilfe/{thema}` (koppeln, quellen,
-  begleitton, sicherung, aktualisierung, datenschutz). Mehr: [mcp-einstieg.md](mcp-einstieg.md).
-- **`diagnose`**: System, Dienst, Ordner und Rechte, Netz und Bonjour, Speicher, letzte Warnungen im Log, mit einer
-  Einschaetzung je Punkt und dem naechsten Schritt. Ohne Geheimnisse (keine Tokens, Schluessel, Kopplungscodes).
-- **`bericht_erstellen`**: ein fertiger Fehlerbericht als Text fuer ein GitHub-Issue (Version, System, Befund der
-  Diagnose, Log-Auszug), ohne Tokens, ohne Namen in Pfaden, Rechnernamen und Adressen gekuerzt. Vor dem Absenden
-  lesen.
-- **`kopplungen_wartend`**: Geraete, die sich gerade koppeln wollen, mit Code ("Zeig mir die wartende Kopplung").
-  Ab Werk aus (Abschnitt "Geraet koppeln").
+- **Getting started:** tool **`status`** (overview and next steps, permission `read`), prompts
+  **`cinevia_introduction`** and **`cinevia_troubleshooting`** (selectable in the client, in Claude Code as
+  `/mcp__cinevia__cinevia_introduction`; argument `language: en` for English), help to read at `cinevia://help/{topic}`
+  (pairing, sources, companion_audio, backup, update, privacy; English via the client's language or `?language=en`).
+  More: [mcp-getting-started.md](mcp-getting-started.md).
+- **`diagnose`**: system, service, folders and permissions, network and Bonjour, storage, recent log warnings, each
+  with an assessment and the next step. No secrets (no tokens, keys or pairing codes).
+- **`create_report`**: a ready bug report as text for a GitHub issue (version, system, diagnosis, log excerpt),
+  without tokens, without user names in paths, host names and addresses shortened. Read it before you post it.
+- **`pending_pairings`**: devices that want to pair right now, with their code ("show me the waiting pairing"). Off by
+  default (section "Pairing a device").
 
-Laeuft der Dienst nicht (dann antwortet auch MCP nicht), dasselbe am Rechner: `sudo cinevia-server diagnose` bzw.
-`sudo cinevia-server diagnose --bericht`.
+If the service does not run (then MCP does not answer either), the same on the machine: `sudo cinevia-server diagnose`
+or `sudo cinevia-server diagnose --report`.
 
-## Wenn etwas nicht geht
+## Troubleshooting
 
-| Zeichen | Ursache und Abhilfe |
+| Symptom | Cause and fix |
 |---|---|
-| install.sh: "Architektur armv7l wird nicht unterstuetzt" | 32-Bit-System auf dem Pi: Raspberry Pi OS **64-Bit** neu aufspielen. |
-| Browser findet `<rechner>.local` nicht | Zahlenadresse nehmen (install.sh zeigt sie, sonst `hostname -I`). |
-| Titelliste bleibt leer | Ordner fuer `cinevia` nicht lesbar: `sudo cinevia-server diagnose` nennt ihn; Platte unter `/srv` einhaengen oder Rechte geben ([betrieb.md](betrieb.md), Platten). |
-| App findet den Server nicht | Gleiches Netz? Bonjour im Container nur mit `network_mode: host`; sonst Adresse in der App eingeben. |
-| Dienst startet nicht | `journalctl -u cinevia-server -n 50`, `sudo cinevia-server diagnose`. |
+| install.sh stops: architecture `armv7l` is not supported | 32-bit OS on the Pi: install Raspberry Pi OS **64-bit**. |
+| Browser cannot find `<host>.local` | Use the numeric address (install.sh shows it, or `hostname -I`). |
+| Title list stays empty | Folder not readable for `cinevia`: `sudo cinevia-server diagnose` names it; mount the disk under `/srv` or grant access. |
+| App does not find the server | Same network? Bonjour in a container only with `network_mode: host`; otherwise enter the address. |
+| Service does not start | `journalctl -u cinevia-server -n 50`, `sudo cinevia-server diagnose`. |
 
-Fehler melden: <https://github.com/cinevia-app/cinevia/issues> mit der Ausgabe von `bericht_erstellen` (bzw.
-`cinevia-server diagnose --bericht`).
+Report bugs at <https://github.com/cinevia-app/cinevia/issues> with the output of `create_report`
+(or `cinevia-server diagnose --report`).

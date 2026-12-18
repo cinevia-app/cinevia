@@ -1,0 +1,10 @@
+{
+  "name": "reference-web-accessibility",
+  "private": true,
+  "description": "Only for test/accessibility.test.mjs: Playwright drives the browser, axe-core checks the page. Never part of the web client or the server.",
+  "license": "Apache-2.0",
+  "devDependencies": {
+    "axe-core": "4.14.0",
+    "playwright-core": "1.56.1"
+  }
+}

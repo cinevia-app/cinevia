@@ -1,0 +1,1469 @@
+[
+  {
+    "body" : {
+      "einrichtung" : "fertig",
+      "erweiterungen" : [
+        "hls_remux",
+        "abbild_inhalt",
+        "untertitel_bilder",
+        "befunde",
+        "aktualisierung",
+        "quellen_laufzeit",
+        "einrichtung",
+        "winkel",
+        "treffer_grund",
+        "gesundheit",
+        "metriken",
+        "pairing_wartend",
+        "neustart_ankuendigung",
+        "hls_abbild",
+        "begleitton",
+        "pairing_freigabe"
+      ],
+      "fingerabdruck" : "<fingerabdruck>",
+      "last" : {
+        "katalog_ms" : 1,
+        "kerne" : 5,
+        "loadavg" : [
+          "<number>",
+          "<number>",
+          "<number>"
+        ],
+        "stream_laeuft" : false
+      },
+      "mcp_pfad" : "/mcp",
+      "name" : "Testserver",
+      "pairing_offen" : true,
+      "protokoll_version" : "1.0.0-rc.1",
+      "protokoll_versionen" : [
+        "1.0.0-rc.1"
+      ],
+      "schluessel_fingerabdruck" : "<schluessel_fingerabdruck>",
+      "server_id" : "<server_id>",
+      "software" : {
+        "name" : "cinevia-server",
+        "version" : "<version>"
+      }
+    },
+    "request" : "GET /api/v1/server",
+    "status" : 200
+  },
+  {
+    "body" : {
+      "name" : "Test",
+      "profil_id" : "pro-1",
+      "rechte" : [
+        "lesen",
+        "abspielen",
+        "steuern",
+        "pflegen",
+        "umwandeln",
+        "verwalten",
+        "messen"
+      ],
+      "token_id" : "<token_id>"
+    },
+    "request" : "GET /api/v1/ich",
+    "status" : 200
+  },
+  {
+    "body" : {
+      "eintraege" : [
+        {
+          "angelegt_am" : "<time>",
+          "id" : "pro-1",
+          "name" : "Familie",
+          "pin_gesetzt" : false,
+          "standard" : true
+        }
+      ]
+    },
+    "request" : "GET /api/v1/profile",
+    "status" : 200
+  },
+  {
+    "body" : {
+      "eintraege" : [
+        {
+          "art" : "film",
+          "gemerkt" : false,
+          "id" : "<title:big>",
+          "status" : "offen",
+          "titel" : "gross",
+          "verfuegbar" : true
+        },
+        {
+          "art" : "film",
+          "gemerkt" : false,
+          "id" : "<title:small>",
+          "status" : "offen",
+          "titel" : "klein",
+          "verfuegbar" : true
+        },
+        {
+          "art" : "film",
+          "gemerkt" : false,
+          "id" : "<title:empty>",
+          "status" : "offen",
+          "titel" : "leer",
+          "verfuegbar" : true
+        }
+      ],
+      "gesamt" : 3
+    },
+    "request" : "GET /api/v1/titel",
+    "status" : 200
+  },
+  {
+    "body" : {
+      "eintraege" : [
+        {
+          "art" : "film",
+          "gemerkt" : false,
+          "id" : "<title:big>",
+          "relevanz" : 0.857,
+          "status" : "offen",
+          "titel" : "gross",
+          "treffer_grund" : "titel_anfang",
+          "verfuegbar" : true
+        }
+      ],
+      "gesamt" : 1
+    },
+    "request" : "GET /api/v1/titel?suche=gro&sortierung=-name",
+    "status" : 200
+  },
+  {
+    "body" : {
+      "eintraege" : [
+        {
+          "art" : "film",
+          "gemerkt" : false,
+          "id" : "<title:big>",
+          "status" : "offen",
+          "titel" : "gross",
+          "verfuegbar" : true
+        },
+        {
+          "art" : "film",
+          "gemerkt" : false,
+          "id" : "<title:small>",
+          "status" : "offen",
+          "titel" : "klein",
+          "verfuegbar" : true
+        },
+        {
+          "art" : "film",
+          "gemerkt" : false,
+          "id" : "<title:empty>",
+          "status" : "offen",
+          "titel" : "leer",
+          "verfuegbar" : true
+        }
+      ],
+      "gesamt" : 3
+    },
+    "request" : "GET /api/v1/titel?art=film&status=offen&verfuegbar=true",
+    "status" : 200
+  },
+  {
+    "body" : {
+      "angelegt_am" : "<time>",
+      "art" : "film",
+      "fassungen" : [
+        {
+          "art" : "m2ts",
+          "groesse" : 5368721465,
+          "herkunft" : "original",
+          "id" : "<file:big>",
+          "rolle" : "original",
+          "speicherorte" : [
+            {
+              "erreichbar" : true,
+              "groesse" : 5368721465,
+              "id" : "ort-1",
+              "pfad" : "gross.m2ts",
+              "quelle_id" : "qu-quelle",
+              "zuletzt_gesehen" : "<time>"
+            }
+          ],
+          "technik" : {
+            "audio" : [
+
+            ],
+            "container" : "m2ts",
+            "untertitel" : [
+
+            ]
+          },
+          "titel_id" : "<title:big>"
+        }
+      ],
+      "geaendert_am" : "<time>",
+      "gemerkt" : false,
+      "id" : "<title:big>",
+      "identitaet" : {
+        "belege" : [
+          {
+            "feld" : "titel",
+            "quelle" : "dateiname",
+            "wert" : "gross"
+          }
+        ],
+        "gesperrt" : false,
+        "herkunft" : "dateiname",
+        "status" : "offen",
+        "titel" : "gross"
+      }
+    },
+    "request" : "GET /api/v1/titel/{big}",
+    "status" : 200
+  },
+  {
+    "body" : {
+      "eintraege" : [
+        {
+          "art" : "mkv",
+          "groesse" : 1000,
+          "herkunft" : "original",
+          "id" : "<file:small>",
+          "rolle" : "original",
+          "speicherorte" : [
+            {
+              "erreichbar" : true,
+              "groesse" : 1000,
+              "id" : "ort-2",
+              "pfad" : "klein.mkv",
+              "quelle_id" : "qu-quelle",
+              "zuletzt_gesehen" : "<time>"
+            }
+          ],
+          "technik" : {
+            "audio" : [
+
+            ],
+            "container" : "mkv",
+            "untertitel" : [
+
+            ]
+          },
+          "titel_id" : "<title:small>"
+        }
+      ]
+    },
+    "request" : "GET /api/v1/titel/{small}/fassungen",
+    "status" : 200
+  },
+  {
+    "body" : {
+      "belege" : [
+        {
+          "feld" : "titel",
+          "quelle" : "dateiname",
+          "wert" : "klein"
+        }
+      ],
+      "gesperrt" : false,
+      "herkunft" : "dateiname",
+      "status" : "offen",
+      "titel" : "klein"
+    },
+    "request" : "GET /api/v1/titel/{small}/identitaet",
+    "status" : 200
+  },
+  {
+    "body" : {
+      "eintraege" : [
+
+      ]
+    },
+    "request" : "GET /api/v1/titel/{small}/pruefberichte",
+    "status" : 200
+  },
+  {
+    "body" : {
+      "code" : "nicht_gefunden",
+      "detail" : "Titel tit-999999 gibt es nicht.",
+      "detail_code" : "titel_unbekannt",
+      "detail_werte" : {
+        "titel_id" : "tit-999999"
+      },
+      "status" : 404,
+      "title" : "Not Found",
+      "type" : "about:blank"
+    },
+    "request" : "GET /api/v1/titel/tit-999999",
+    "status" : 404
+  },
+  {
+    "body" : {
+      "art" : "m2ts",
+      "groesse" : 5368721465,
+      "herkunft" : "original",
+      "id" : "<file:big>",
+      "rolle" : "original",
+      "speicherorte" : [
+        {
+          "erreichbar" : true,
+          "groesse" : 5368721465,
+          "id" : "ort-1",
+          "pfad" : "gross.m2ts",
+          "quelle_id" : "qu-quelle",
+          "zuletzt_gesehen" : "<time>"
+        }
+      ],
+      "technik" : {
+        "audio" : [
+
+        ],
+        "container" : "m2ts",
+        "untertitel" : [
+
+        ]
+      },
+      "titel_id" : "<title:big>"
+    },
+    "request" : "GET /api/v1/dateien/{file:big}",
+    "status" : 200
+  },
+  {
+    "body" : {
+      "eintraege" : [
+
+      ]
+    },
+    "request" : "GET /api/v1/dateien/{file:small}/untertitel",
+    "status" : 200
+  },
+  {
+    "body" : {
+      "code" : "datei_nicht_lesbar",
+      "detail" : "Datei dat-2 ist nicht lesbar.",
+      "detail_code" : "datei_nicht_lesbar",
+      "detail_werte" : {
+        "datei_id" : "<file:small>"
+      },
+      "status" : 500,
+      "title" : "Internal Server Error",
+      "type" : "about:blank"
+    },
+    "request" : "GET /api/v1/dateien/{file:small}/kapitel",
+    "status" : 500
+  },
+  {
+    "body" : {
+      "datei_id" : "<file:small>",
+      "profil_id" : "pro-1",
+      "ton_ms" : 0,
+      "untertitel_ms" : 0
+    },
+    "request" : "GET /api/v1/dateien/{file:small}/versatz",
+    "status" : 200
+  },
+  {
+    "body" : {
+      "code" : "nicht_gefunden",
+      "detail" : "Datei dat-999999 gibt es nicht.",
+      "detail_code" : "datei_unbekannt",
+      "detail_werte" : {
+        "datei_id" : "dat-999999"
+      },
+      "status" : 404,
+      "title" : "Not Found",
+      "type" : "about:blank"
+    },
+    "request" : "GET /api/v1/dateien/dat-999999",
+    "status" : 404
+  },
+  {
+    "body" : {
+      "eintraege" : [
+        {
+          "art" : "lokal",
+          "dateien" : 3,
+          "entfernbar" : false,
+          "erreichbar" : true,
+          "id" : "qu-quelle",
+          "name" : "quelle",
+          "wurzel" : "<source-path>",
+          "zuletzt_gescannt" : "<time>"
+        }
+      ]
+    },
+    "request" : "GET /api/v1/quellen",
+    "status" : 200
+  },
+  {
+    "body" : {
+      "art" : "lokal",
+      "dateien" : 3,
+      "entfernbar" : false,
+      "erreichbar" : true,
+      "id" : "qu-quelle",
+      "name" : "quelle",
+      "verwaiste_sidecars" : [
+
+      ],
+      "wurzel" : "<source-path>",
+      "zuletzt_gescannt" : "<time>"
+    },
+    "request" : "GET /api/v1/quellen/qu-quelle",
+    "status" : 200
+  },
+  {
+    "body" : {
+      "eintraege" : [
+        {
+          "datei_ids" : [
+            "<file:big>"
+          ],
+          "geaendert_am" : "<time>",
+          "groesse" : 5368721465,
+          "medienart" : "video",
+          "pfad" : "gross.m2ts",
+          "sidecar" : "fehlt"
+        },
+        {
+          "datei_ids" : [
+            "<file:small>"
+          ],
+          "geaendert_am" : "<time>",
+          "groesse" : 1000,
+          "medienart" : "video",
+          "pfad" : "klein.mkv",
+          "sidecar" : "fehlt"
+        },
+        {
+          "datei_ids" : [
+            "<file:empty>"
+          ],
+          "geaendert_am" : "<time>",
+          "groesse" : 0,
+          "medienart" : "video",
+          "pfad" : "leer.mkv",
+          "sidecar" : "fehlt"
+        }
+      ]
+    },
+    "request" : "GET /api/v1/quellen/qu-quelle/inhalt",
+    "status" : 200
+  },
+  {
+    "body" : {
+      "abbild_fehlt" : 0,
+      "befunde" : [
+
+      ],
+      "gelesen_am" : "<time>",
+      "mit_kandidat" : 0,
+      "quelle_id" : "qu-quelle",
+      "sidecar_verwaist" : 0,
+      "titel_im_katalog" : 0,
+      "vorschlaege" : {
+
+      }
+    },
+    "request" : "GET /api/v1/quellen/qu-quelle/befunde",
+    "status" : 200
+  },
+  {
+    "body" : {
+      "code" : "nicht_gefunden",
+      "detail" : "Quelle qu-gibtsnicht gibt es nicht.",
+      "detail_code" : "quelle_unbekannt",
+      "detail_werte" : {
+        "quelle_id" : "qu-gibtsnicht"
+      },
+      "status" : 404,
+      "title" : "Not Found",
+      "type" : "about:blank"
+    },
+    "request" : "GET /api/v1/quellen/qu-gibtsnicht",
+    "status" : 404
+  },
+  {
+    "body" : {
+      "eintraege" : [
+
+      ],
+      "sprache" : "ger"
+    },
+    "request" : "GET /api/v1/genres",
+    "status" : 200
+  },
+  {
+    "body" : {
+      "eintraege" : [
+
+      ],
+      "gesamt" : 0
+    },
+    "request" : "GET /api/v1/serien",
+    "status" : 200
+  },
+  {
+    "body" : {
+      "begleitton_automatisch" : false,
+      "einlesen" : {
+        "zuletzt" : "<time>",
+        "zuletzt_sekunden" : "<number>",
+        "zuletzt_technik" : 3
+      },
+      "herkunft" : {
+        "begleitton_automatisch" : "standard",
+        "sicherung_behalten" : "standard",
+        "sicherung_ordner" : "standard",
+        "sicherung_taeglich" : "standard",
+        "standbild_freigabe" : "standard",
+        "tmdb_schluessel" : "standard",
+        "umwandlung_gleichzeitig" : "standard",
+        "umwandlung_je_tag" : "standard",
+        "umwandlung_nachtfenster" : "standard",
+        "umwandlung_reihenfolge" : "standard",
+        "umwandlungen_je_tag" : "standard",
+        "untertitel_automatisch" : "standard",
+        "untertitel_je_tag" : "standard"
+      },
+      "sicherung_behalten" : 7,
+      "standbild_freigabe" : true,
+      "tmdb_schluessel_gesetzt" : false,
+      "umwandlung_reihenfolge" : "weiterschauen",
+      "untertitel_automatisch" : true,
+      "untertitel_je_tag" : 30
+    },
+    "request" : "GET /api/v1/einstellungen",
+    "status" : 200
+  },
+  {
+    "body" : {
+      "eintraege" : [
+
+      ]
+    },
+    "request" : "GET /api/v1/auftraege",
+    "status" : 200
+  },
+  {
+    "body" : {
+      "anzahl" : {
+
+      },
+      "begleitton" : {
+        "angehalten" : "aus",
+        "automatisch" : false,
+        "betroffen" : 0,
+        "fehler" : 0,
+        "laeuft" : 0,
+        "mit" : 0,
+        "ungueltig" : 0,
+        "wartet" : 0
+      },
+      "belegt" : 0,
+      "belegt_video" : 0,
+      "film_sekunden" : 0,
+      "frei" : [
+
+      ],
+      "gemessen" : 0,
+      "heute_begonnen" : 0,
+      "meldung" : "0 warten (0 h Film), 0 laufen, 0 fertig",
+      "meldung_code" : "auftraege_uebersicht",
+      "meldung_werte" : {
+        "fertig" : 0,
+        "laeuft" : 0,
+        "stunden" : 0,
+        "wartet" : 0
+      },
+      "video" : {
+
+      }
+    },
+    "request" : "GET /api/v1/auftraege/uebersicht",
+    "status" : 200
+  },
+  {
+    "body" : {
+      "eintraege" : [
+
+      ]
+    },
+    "request" : "GET /api/v1/fortschritt",
+    "status" : 200
+  },
+  {
+    "body" : {
+      "geaendert_am" : "<time>",
+      "gesehen" : false,
+      "position" : 12.5,
+      "profil_id" : "pro-1",
+      "titel_id" : "<title:small>"
+    },
+    "request" : "PUT /api/v1/fortschritt/{small} {\"position\": 12.5, \"gesehen\": false, \"geaendert_am\": \"2026-12-01T10:00:00Z\"}",
+    "status" : 200
+  },
+  {
+    "body" : {
+      "geaendert_am" : "<time>",
+      "gesehen" : false,
+      "position" : 12.5,
+      "profil_id" : "pro-1",
+      "titel_id" : "<title:small>"
+    },
+    "request" : "GET /api/v1/fortschritt/{small}",
+    "status" : 200
+  },
+  {
+    "body" : {
+      "eintraege" : [
+        {
+          "geaendert_am" : "<time>",
+          "gesehen" : false,
+          "position" : 12.5,
+          "profil_id" : "pro-1",
+          "titel_id" : "<title:small>"
+        }
+      ]
+    },
+    "request" : "GET /api/v1/fortschritt",
+    "status" : 200
+  },
+  {
+    "body" : {
+      "hinzugefuegt_am" : "<time>",
+      "liste" : "merkliste",
+      "titel_id" : "<title:small>"
+    },
+    "request" : "PUT /api/v1/listen/merkliste/{small}",
+    "status" : 201
+  },
+  {
+    "body" : {
+      "eintraege" : [
+        {
+          "hinzugefuegt_am" : "<time>",
+          "liste" : "merkliste",
+          "titel" : {
+            "art" : "film",
+            "gemerkt" : true,
+            "id" : "<title:small>",
+            "status" : "offen",
+            "titel" : "klein",
+            "verfuegbar" : true
+          },
+          "titel_id" : "<title:small>"
+        }
+      ]
+    },
+    "request" : "GET /api/v1/listen/merkliste",
+    "status" : 200
+  },
+  {
+    "body" : {
+      "hinzugefuegt_am" : "<time>",
+      "liste" : "merkliste",
+      "titel_id" : "<title:small>"
+    },
+    "request" : "GET /api/v1/listen/merkliste/{small}",
+    "status" : 200
+  },
+  {
+    "body" : "",
+    "request" : "DELETE /api/v1/listen/merkliste/{small}",
+    "status" : 204
+  },
+  {
+    "body" : {
+      "eintraege" : [
+        {
+          "grund" : "Nur Dateiname bekannt, ohne Jahr, Vertrauen 30 %",
+          "grund_code" : "nur_dateiname_ohne_jahr",
+          "grund_werte" : {
+            "vertrauen" : 30
+          },
+          "titel" : {
+            "art" : "film",
+            "id" : "<title:big>",
+            "status" : "offen",
+            "titel" : "gross",
+            "verfuegbar" : true
+          },
+          "unpassende_belege" : 0
+        },
+        {
+          "grund" : "Nur Dateiname bekannt, ohne Jahr, Vertrauen 30 %",
+          "grund_code" : "nur_dateiname_ohne_jahr",
+          "grund_werte" : {
+            "vertrauen" : 30
+          },
+          "titel" : {
+            "art" : "film",
+            "id" : "<title:small>",
+            "status" : "offen",
+            "titel" : "klein",
+            "verfuegbar" : true
+          },
+          "unpassende_belege" : 0
+        },
+        {
+          "grund" : "Nur Dateiname bekannt, ohne Jahr, Vertrauen 30 %",
+          "grund_code" : "nur_dateiname_ohne_jahr",
+          "grund_werte" : {
+            "vertrauen" : 30
+          },
+          "titel" : {
+            "art" : "film",
+            "id" : "<title:empty>",
+            "status" : "offen",
+            "titel" : "leer",
+            "verfuegbar" : true
+          },
+          "unpassende_belege" : 0
+        }
+      ],
+      "gesamt" : 3,
+      "gleiche_filme" : [
+
+      ],
+      "je_status" : {
+        "offen" : 3,
+        "vorschlag" : 0
+      }
+    },
+    "request" : "GET /api/v1/pruefen",
+    "status" : 200
+  },
+  {
+    "body" : {
+      "code" : "methode_nicht_erlaubt",
+      "detail" : "GET ist hier nicht erlaubt",
+      "detail_code" : "methode_nicht_erlaubt",
+      "detail_werte" : {
+        "methode" : "GET"
+      },
+      "status" : 405,
+      "title" : "Method Not Allowed",
+      "type" : "about:blank"
+    },
+    "request" : "GET /api/v1/pruefen/gleiche-filme",
+    "status" : 405
+  },
+  {
+    "body" : {
+      "eintraege" : [
+
+      ],
+      "freigabe_noetig" : true
+    },
+    "request" : "GET /api/v1/standbilder",
+    "status" : 200
+  },
+  {
+    "body" : {
+      "eintraege" : [
+
+      ]
+    },
+    "request" : "GET /api/v1/geraete",
+    "status" : 200
+  },
+  {
+    "body" : {
+      "eintraege" : [
+        {
+          "angelegt_am" : "<time>",
+          "id" : "<id>",
+          "name" : "Test",
+          "rechte" : [
+            "lesen",
+            "abspielen",
+            "steuern",
+            "pflegen",
+            "umwandeln",
+            "verwalten",
+            "messen"
+          ],
+          "zuletzt_benutzt" : "<time>"
+        }
+      ]
+    },
+    "request" : "GET /api/v1/tokens",
+    "status" : 200
+  },
+  {
+    "body" : {
+      "version" : "<version>",
+      "weg" : "von_hand",
+      "zustand" : "keine"
+    },
+    "request" : "GET /api/v1/aktualisierung",
+    "status" : 200
+  },
+  {
+    "body" : {
+      "abgelehnt" : [
+
+      ],
+      "angebote" : [
+        {
+          "art" : "original",
+          "audio" : [
+
+          ],
+          "container" : "mkv",
+          "datei_id" : "<file:small>",
+          "eignung" : "voll",
+          "protokoll" : "range",
+          "rang" : 1,
+          "speicherort_id" : "ort-2",
+          "untertitel" : [
+
+          ],
+          "url" : "/api/v1/dateien/dat-2/stream?zugang=<grant>"
+        }
+      ],
+      "titel_id" : "<title:small>"
+    },
+    "request" : "POST /api/v1/wiedergabe/aushandeln {\"titel_id\": \"{small}\", \"datei_id\": \"{file:small}\", \"faehigkeiten\": {\"container\": [\"mkv\", \"mp4\"], \"video\": [\"h264\", \"hevc\"], \"audio\": [\"aac\", \"ac3\"], \"untertitel\": [\"srt\"], \"hdr\": [\"sdr\"], \"max_aufloesung\": {\"breite\": 3840, \"hoehe\": 2160}, \"audio_durchreichen\": [], \"max_bitrate\": 90000000, \"bildraten\": [23.976, 25]}}",
+    "status" : 200
+  },
+  {
+    "body" : {
+      "code" : "ungueltige_anfrage",
+      "detail" : "Feld datei_id: vorschaubild gibt es nur fuer DVD-Titel in einem Abbild",
+      "detail_code" : "feld_ungueltig",
+      "detail_werte" : {
+        "feld" : "datei_id",
+        "meldung" : "vorschaubild gibt es nur fuer DVD-Titel in einem Abbild",
+        "meldung_code" : "vorschaubild_nur_dvd"
+      },
+      "status" : 400,
+      "title" : "Bad Request",
+      "type" : "about:blank"
+    },
+    "request" : "POST /api/v1/auftraege {\"art\": \"vorschaubild\", \"titel_id\": \"{small}\"}",
+    "status" : 400
+  },
+  {
+    "body" : {
+      "code" : "ungueltige_anfrage",
+      "detail" : "Feld art: der Server nimmt glaetten, ton_umwandeln, video_umwandeln, vorschaubild, untertitel_erkennen, hintergrundbild an",
+      "detail_code" : "feld_ungueltig",
+      "detail_werte" : {
+        "feld" : "art",
+        "meldung" : "der Server nimmt glaetten, ton_umwandeln, video_umwandeln, vorschaubild, untertitel_erkennen, hintergrundbild an",
+        "meldung_code" : "auftrag_art_server",
+        "meldung_werte" : {
+          "arten" : [
+            "glaetten",
+            "ton_umwandeln",
+            "video_umwandeln",
+            "vorschaubild",
+            "untertitel_erkennen",
+            "hintergrundbild"
+          ]
+        }
+      },
+      "status" : 400,
+      "title" : "Bad Request",
+      "type" : "about:blank"
+    },
+    "request" : "POST /api/v1/auftraege {\"art\": \"gibtsnicht\"}",
+    "status" : 400
+  },
+  {
+    "body" : {
+      "code" : "methode_nicht_erlaubt",
+      "detail" : "POST ist hier nicht erlaubt",
+      "detail_code" : "methode_nicht_erlaubt",
+      "detail_werte" : {
+        "methode" : "POST"
+      },
+      "status" : 405,
+      "title" : "Method Not Allowed",
+      "type" : "about:blank"
+    },
+    "request" : "POST /api/v1/titel",
+    "status" : 405
+  },
+  {
+    "body" : {
+      "code" : "nicht_gefunden",
+      "detail" : "Unbekannter Pfad /api/v1/unbekannt",
+      "detail_code" : "pfad_unbekannt",
+      "detail_werte" : {
+        "pfad" : "<path>"
+      },
+      "status" : 404,
+      "title" : "Not Found",
+      "type" : "about:blank"
+    },
+    "request" : "GET /api/v1/unbekannt",
+    "status" : 404
+  },
+  {
+    "body" : {
+      "code" : "ungueltige_anfrage",
+      "detail" : "Feld titel: falscher Typ",
+      "detail_code" : "json_falscher_typ",
+      "detail_werte" : {
+        "feld" : "titel"
+      },
+      "status" : 400,
+      "title" : "Bad Request",
+      "type" : "about:blank"
+    },
+    "request" : "PUT /api/v1/titel/{small}/identitaet {\"titel\": 5}",
+    "status" : 400
+  },
+  {
+    "body" : {
+      "belege" : [
+        {
+          "feld" : "titel",
+          "quelle" : "dateiname",
+          "wert" : "klein"
+        }
+      ],
+      "gesperrt" : false,
+      "herkunft" : "nutzer",
+      "jahr" : 1999,
+      "status" : "offen",
+      "titel" : "Klein"
+    },
+    "request" : "PUT /api/v1/titel/{small}/identitaet {\"titel\": \"Klein\", \"jahr\": 1999, \"art\": \"film\"}",
+    "status" : 200
+  },
+  {
+    "body" : {
+      "angelegt_am" : "<time>",
+      "art" : "film",
+      "fassungen" : [
+        {
+          "art" : "mkv",
+          "groesse" : 1000,
+          "herkunft" : "original",
+          "id" : "<file:small>",
+          "rolle" : "original",
+          "speicherorte" : [
+            {
+              "erreichbar" : true,
+              "groesse" : 1000,
+              "id" : "ort-2",
+              "pfad" : "klein.mkv",
+              "quelle_id" : "qu-quelle",
+              "zuletzt_gesehen" : "<time>"
+            }
+          ],
+          "technik" : {
+            "audio" : [
+
+            ],
+            "container" : "mkv",
+            "untertitel" : [
+
+            ]
+          },
+          "titel_id" : "<title:small>"
+        }
+      ],
+      "geaendert_am" : "<time>",
+      "gemerkt" : false,
+      "id" : "<title:small>",
+      "identitaet" : {
+        "belege" : [
+          {
+            "feld" : "titel",
+            "quelle" : "dateiname",
+            "wert" : "klein"
+          }
+        ],
+        "gesperrt" : false,
+        "herkunft" : "nutzer",
+        "jahr" : 1999,
+        "status" : "offen",
+        "titel" : "Klein"
+      }
+    },
+    "request" : "GET /api/v1/titel/{small}",
+    "status" : 200
+  },
+  {
+    "body" : {
+      "id" : 1,
+      "jsonrpc" : "2.0",
+      "result" : {
+        "isError" : false,
+        "resultType" : "complete",
+        "structuredContent" : {
+          "eintraege" : [
+            {
+              "art" : "film",
+              "id" : "<title:big>",
+              "relevanz" : 0.857,
+              "status" : "offen",
+              "titel" : "gross",
+              "treffer_grund" : "titel_anfang",
+              "verfuegbar" : true
+            }
+          ],
+          "gesamt" : 1
+        }
+      }
+    },
+    "request" : "MCP titel_suchen {\"suche\": \"gro\"}",
+    "status" : 200
+  },
+  {
+    "body" : {
+      "id" : 1,
+      "jsonrpc" : "2.0",
+      "result" : {
+        "isError" : false,
+        "resultType" : "complete",
+        "structuredContent" : {
+          "bewertung" : {
+            "belege_ohne_vergleich" : 1,
+            "hinweise" : [
+              "Keine belastbare Identitaet. Mit zuordnung_setzen einen Vorschlag anlegen.",
+              "Vertrauen 35 % aus den Belegen (ab 50 % Vorschlag)."
+            ],
+            "passende_belege" : 0,
+            "status" : "offen",
+            "unpassende_belege" : 0
+          },
+          "fortschritt" : {
+            "geaendert_am" : "<time>",
+            "gesehen" : false,
+            "position" : 12.5,
+            "profil_id" : "pro-1",
+            "titel_id" : "<title:small>"
+          },
+          "titel" : {
+            "angelegt_am" : "<time>",
+            "art" : "film",
+            "fassungen" : [
+              {
+                "art" : "mkv",
+                "groesse" : 1000,
+                "herkunft" : "original",
+                "id" : "<file:small>",
+                "rolle" : "original",
+                "speicherorte" : [
+                  {
+                    "erreichbar" : true,
+                    "groesse" : 1000,
+                    "id" : "ort-2",
+                    "pfad" : "klein.mkv",
+                    "quelle_id" : "qu-quelle",
+                    "zuletzt_gesehen" : "<time>"
+                  }
+                ],
+                "technik" : {
+                  "audio" : [
+
+                  ],
+                  "container" : "mkv",
+                  "untertitel" : [
+
+                  ]
+                },
+                "titel_id" : "<title:small>"
+              }
+            ],
+            "geaendert_am" : "<time>",
+            "id" : "<title:small>",
+            "identitaet" : {
+              "belege" : [
+                {
+                  "feld" : "titel",
+                  "quelle" : "dateiname",
+                  "wert" : "klein"
+                }
+              ],
+              "gesperrt" : false,
+              "herkunft" : "nutzer",
+              "jahr" : 1999,
+              "status" : "offen",
+              "titel" : "Klein"
+            }
+          }
+        }
+      }
+    },
+    "request" : "MCP titel_pruefen {\"titel_id\": \"{small}\"}",
+    "status" : 200
+  },
+  {
+    "body" : {
+      "id" : 1,
+      "jsonrpc" : "2.0",
+      "result" : {
+        "isError" : false,
+        "resultType" : "complete",
+        "structuredContent" : {
+          "eintraege" : [
+            {
+              "grund" : "Nur Dateiname bekannt, ohne Jahr, Vertrauen 30 %",
+              "grund_code" : "nur_dateiname_ohne_jahr",
+              "grund_werte" : {
+                "vertrauen" : 30
+              },
+              "titel" : {
+                "art" : "film",
+                "id" : "<title:big>",
+                "status" : "offen",
+                "titel" : "gross",
+                "verfuegbar" : true
+              },
+              "unpassende_belege" : 0
+            },
+            {
+              "grund" : "Keine belastbare Identitaet, Vertrauen 35 %",
+              "grund_code" : "keine_identitaet",
+              "grund_werte" : {
+                "vertrauen" : 35
+              },
+              "titel" : {
+                "art" : "film",
+                "id" : "<title:small>",
+                "jahr" : 1999,
+                "status" : "offen",
+                "titel" : "Klein",
+                "verfuegbar" : true
+              },
+              "unpassende_belege" : 0
+            },
+            {
+              "grund" : "Nur Dateiname bekannt, ohne Jahr, Vertrauen 30 %",
+              "grund_code" : "nur_dateiname_ohne_jahr",
+              "grund_werte" : {
+                "vertrauen" : 30
+              },
+              "titel" : {
+                "art" : "film",
+                "id" : "<title:empty>",
+                "status" : "offen",
+                "titel" : "leer",
+                "verfuegbar" : true
+              },
+              "unpassende_belege" : 0
+            }
+          ],
+          "gesamt" : 3,
+          "je_status" : {
+            "offen" : 3,
+            "vorschlag" : 0
+          }
+        }
+      }
+    },
+    "request" : "MCP offene_zuordnungen {}",
+    "status" : 200
+  },
+  {
+    "body" : {
+      "id" : 1,
+      "jsonrpc" : "2.0",
+      "result" : {
+        "isError" : false,
+        "resultType" : "complete",
+        "structuredContent" : {
+          "begleitton_automatisch" : false,
+          "einlesen" : {
+            "zuletzt" : "<time>",
+            "zuletzt_sekunden" : "<number>",
+            "zuletzt_technik" : 3
+          },
+          "herkunft" : {
+            "begleitton_automatisch" : "standard",
+            "sicherung_behalten" : "standard",
+            "sicherung_ordner" : "standard",
+            "sicherung_taeglich" : "standard",
+            "standbild_freigabe" : "standard",
+            "tmdb_schluessel" : "standard",
+            "umwandlung_gleichzeitig" : "standard",
+            "umwandlung_je_tag" : "standard",
+            "umwandlung_nachtfenster" : "standard",
+            "umwandlung_reihenfolge" : "standard",
+            "umwandlungen_je_tag" : "standard",
+            "untertitel_automatisch" : "standard",
+            "untertitel_je_tag" : "standard"
+          },
+          "sicherung_behalten" : 7,
+          "standbild_freigabe" : true,
+          "tmdb_schluessel_gesetzt" : false,
+          "umwandlung_reihenfolge" : "weiterschauen",
+          "untertitel_automatisch" : true,
+          "untertitel_je_tag" : 30
+        }
+      }
+    },
+    "request" : "MCP einstellungen_lesen {}",
+    "status" : 200
+  },
+  {
+    "body" : {
+      "id" : 1,
+      "jsonrpc" : "2.0",
+      "result" : {
+        "isError" : false,
+        "resultType" : "complete",
+        "structuredContent" : {
+          "anzahl" : {
+
+          },
+          "begleitton" : {
+            "angehalten" : "aus",
+            "automatisch" : false,
+            "betroffen" : 0,
+            "fehler" : 0,
+            "laeuft" : 0,
+            "mit" : 0,
+            "ungueltig" : 0,
+            "wartet" : 0
+          },
+          "belegt" : 0,
+          "belegt_video" : 0,
+          "film_sekunden" : 0,
+          "frei" : [
+
+          ],
+          "gemessen" : 0,
+          "heute_begonnen" : 0,
+          "meldung" : "0 warten (0 h Film), 0 laufen, 0 fertig",
+          "meldung_code" : "auftraege_uebersicht",
+          "meldung_werte" : {
+            "fertig" : 0,
+            "laeuft" : 0,
+            "stunden" : 0,
+            "wartet" : 0
+          },
+          "video" : {
+
+          }
+        }
+      }
+    },
+    "request" : "MCP auftraege_uebersicht {}",
+    "status" : 200
+  },
+  {
+    "body" : {
+      "id" : 1,
+      "jsonrpc" : "2.0",
+      "result" : {
+        "isError" : false,
+        "resultType" : "complete",
+        "structuredContent" : {
+          "eintraege" : [
+            {
+              "datei_ids" : [
+                "<file:big>"
+              ],
+              "geaendert_am" : "<time>",
+              "groesse" : 5368721465,
+              "medienart" : "video",
+              "pfad" : "gross.m2ts",
+              "sidecar" : "fehlt"
+            },
+            {
+              "datei_ids" : [
+                "<file:small>"
+              ],
+              "geaendert_am" : "<time>",
+              "groesse" : 1000,
+              "medienart" : "video",
+              "pfad" : "klein.mkv",
+              "sidecar" : "vorhanden"
+            },
+            {
+              "geaendert_am" : "<time>",
+              "groesse" : "<number>",
+              "medienart" : "sonstige",
+              "pfad" : "<sidecar>"
+            },
+            {
+              "datei_ids" : [
+                "<file:empty>"
+              ],
+              "geaendert_am" : "<time>",
+              "groesse" : 0,
+              "medienart" : "video",
+              "pfad" : "leer.mkv",
+              "sidecar" : "fehlt"
+            }
+          ]
+        }
+      }
+    },
+    "request" : "MCP quelle_inhalt {\"quelle_id\": \"qu-quelle\"}",
+    "status" : 200
+  },
+  {
+    "body" : {
+      "id" : 1,
+      "jsonrpc" : "2.0",
+      "result" : {
+        "isError" : false,
+        "resultType" : "complete",
+        "structuredContent" : {
+          "abbild_fehlt" : 0,
+          "befunde" : [
+
+          ],
+          "gelesen_am" : "<time>",
+          "mit_kandidat" : 0,
+          "quelle_id" : "qu-quelle",
+          "sidecar_verwaist" : 0,
+          "titel_im_katalog" : 0,
+          "vorschlaege" : {
+
+          }
+        }
+      }
+    },
+    "request" : "MCP quelle_befunde {\"quelle_id\": \"qu-quelle\"}",
+    "status" : 200
+  },
+  {
+    "body" : {
+      "id" : 1,
+      "jsonrpc" : "2.0",
+      "result" : {
+        "isError" : false,
+        "resultType" : "complete",
+        "structuredContent" : {
+          "eintraege" : [
+
+          ],
+          "sprache" : "ger"
+        }
+      }
+    },
+    "request" : "MCP genres_auflisten {}",
+    "status" : 200
+  },
+  {
+    "body" : {
+      "id" : 1,
+      "jsonrpc" : "2.0",
+      "result" : {
+        "isError" : false,
+        "resultType" : "complete",
+        "structuredContent" : {
+          "eintraege" : [
+
+          ],
+          "gesamt" : 0
+        }
+      }
+    },
+    "request" : "MCP serien_auflisten {}",
+    "status" : 200
+  },
+  {
+    "body" : {
+      "id" : 1,
+      "jsonrpc" : "2.0",
+      "result" : {
+        "isError" : false,
+        "resultType" : "complete",
+        "structuredContent" : {
+          "aktiv" : "pro-1",
+          "eintraege" : [
+            {
+              "angelegt_am" : "<time>",
+              "id" : "pro-1",
+              "name" : "Familie",
+              "pin_gesetzt" : false,
+              "standard" : true
+            }
+          ]
+        }
+      }
+    },
+    "request" : "MCP profile_auflisten {}",
+    "status" : 200
+  },
+  {
+    "body" : {
+      "id" : 1,
+      "jsonrpc" : "2.0",
+      "result" : {
+        "isError" : false,
+        "resultType" : "complete",
+        "structuredContent" : {
+          "eintraege" : [
+
+          ]
+        }
+      }
+    },
+    "request" : "MCP merkliste_lesen {}",
+    "status" : 200
+  },
+  {
+    "body" : {
+      "id" : 1,
+      "jsonrpc" : "2.0",
+      "result" : {
+        "isError" : false,
+        "resultType" : "complete",
+        "structuredContent" : {
+          "datei_id" : "<file:small>",
+          "profil_id" : "pro-1",
+          "ton_ms" : 0,
+          "untertitel_ms" : 0
+        }
+      }
+    },
+    "request" : "MCP versatz_lesen {\"datei_id\": \"{file:small}\"}",
+    "status" : 200
+  },
+  {
+    "body" : {
+      "id" : 1,
+      "jsonrpc" : "2.0",
+      "result" : {
+        "isError" : false,
+        "resultType" : "complete",
+        "structuredContent" : {
+          "berichte" : [
+
+          ],
+          "titel_id" : "<title:small>"
+        }
+      }
+    },
+    "request" : "MCP pruefbericht_lesen {\"titel_id\": \"{small}\"}",
+    "status" : 200
+  },
+  {
+    "body" : {
+      "id" : 1,
+      "jsonrpc" : "2.0",
+      "result" : {
+        "isError" : false,
+        "resultType" : "complete",
+        "structuredContent" : {
+          "version" : "<version>",
+          "weg" : "von_hand",
+          "zustand" : "keine"
+        }
+      }
+    },
+    "request" : "MCP aktualisierung_pruefen {}",
+    "status" : 200
+  },
+  {
+    "body" : {
+      "error" : {
+        "code" : -32602
+      },
+      "id" : 1,
+      "jsonrpc" : "2.0"
+    },
+    "request" : "MCP gibts_nicht {}",
+    "status" : 200
+  }
+]

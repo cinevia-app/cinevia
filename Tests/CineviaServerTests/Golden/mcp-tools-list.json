@@ -1,0 +1,5005 @@
+[
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : true,
+      "title" : "Search titles"
+    },
+    "description" : "Searches movies and series episodes across all sources, tolerantly (case, umlauts and accents, punctuation and articles don't matter; word starts, partial words, one typo from four characters on, also written together like \"bladerunner2049\"). Searches title, original title, series, episode title, cast, director and description; a year in search filters (\"Running Man 1987\"), s01e02 filters episodes. Hits ordered by quality, match_reason per item (title, title_start, title_words, title_partial, original_title, series, cast, director, typo, content). Without search: all titles. Filters genre (from list_genres), year_from, year_to, fsk, sort, conversion and available as in GET /titles; further pages with after (the value next of the response). Returns a short form with id, match status, availability, genres and runtime.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "after" : {
+          "description" : "Next page: the value of next from the previous response (like after in REST)",
+          "type" : "string"
+        },
+        "available" : {
+          "description" : "true: only playable titles; false: only the others, with available_reason",
+          "type" : "boolean"
+        },
+        "conversion" : {
+          "description" : "Only DVD titles in this state; possible finds those for which create_job with convert_video is worthwhile",
+          "items" : {
+            "description" : "DVD variant (MPEG-2): possible (nothing created yet), waiting/running (job convert_video), done (variant converted to H.264)",
+            "enum" : [
+              "possible",
+              "waiting",
+              "running",
+              "done"
+            ],
+            "type" : "string"
+          },
+          "type" : "array"
+        },
+        "descending" : {
+          "default" : false,
+          "type" : "boolean"
+        },
+        "format" : {
+          "description" : "Only titles with a variant in one of these formats (by resolution: uhd 4K, bluray HD, dvd SD)",
+          "items" : {
+            "enum" : [
+              "uhd",
+              "bluray",
+              "dvd"
+            ],
+            "type" : "string"
+          },
+          "type" : "array"
+        },
+        "from" : {
+          "default" : 0,
+          "deprecated" : true,
+          "description" : "Deprecated, removed with protocol 1.0.0: index of the first item. New: after",
+          "minimum" : 0,
+          "type" : "integer"
+        },
+        "fsk" : {
+          "description" : "Only titles with a known FSK rating up to and including",
+          "enum" : [
+            0,
+            6,
+            12,
+            16,
+            18
+          ],
+          "type" : "integer"
+        },
+        "genre" : {
+          "description" : "Genre family from list_genres (id or name, e.g. science-fiction or Comedy) or a genre within it (Q-ID, e.g. Q471839)",
+          "type" : "string"
+        },
+        "hdr" : {
+          "description" : "true: only titles with an HDR variant; false: only those without",
+          "type" : "boolean"
+        },
+        "kind" : {
+          "enum" : [
+            "movie",
+            "episode",
+            "extra"
+          ],
+          "type" : "string"
+        },
+        "language" : {
+          "default" : "de",
+          "description" : "Language of the texts (genres, description)",
+          "enum" : [
+            "de",
+            "en"
+          ],
+          "type" : "string"
+        },
+        "limit" : {
+          "default" : 20,
+          "maximum" : 100,
+          "minimum" : 1,
+          "type" : "integer"
+        },
+        "search" : {
+          "description" : "Search text, e.g. \"divide\" or \"thrones 2011\"; also matches cast, director and description",
+          "type" : "string"
+        },
+        "sort" : {
+          "description" : "Omitted: by relevance with search, otherwise by name",
+          "enum" : [
+            "name",
+            "year",
+            "added",
+            "runtime"
+          ],
+          "type" : "string"
+        },
+        "status" : {
+          "description" : "Only titles with this match status",
+          "items" : {
+            "enum" : [
+              "confirmed",
+              "suggestion",
+              "open"
+            ],
+            "type" : "string"
+          },
+          "type" : "array"
+        },
+        "year_from" : {
+          "type" : "integer"
+        },
+        "year_to" : {
+          "type" : "integer"
+        }
+      },
+      "required" : [
+
+      ],
+      "type" : "object"
+    },
+    "name" : "search_titles",
+    "outputSchema" : {
+      "properties" : {
+        "items" : {
+          "items" : {
+            "properties" : {
+              "available" : {
+                "type" : "boolean"
+              },
+              "available_reason" : {
+                "description" : "Only when available is false: disc_image_missing (file moved or deleted, sidecar still present), source_unreachable (mount gone), being_copied (file still growing)",
+                "enum" : [
+                  "disc_image_missing",
+                  "source_unreachable",
+                  "being_copied"
+                ],
+                "type" : "string"
+              },
+              "backdrop" : {
+                "description" : "Landscape image (path), for landscape cards",
+                "type" : "string"
+              },
+              "conversion" : {
+                "description" : "DVD variant (MPEG-2): possible (nothing created yet), waiting/running (job convert_video), done (variant converted to H.264)",
+                "enum" : [
+                  "possible",
+                  "waiting",
+                  "running",
+                  "done"
+                ],
+                "type" : "string"
+              },
+              "formats" : {
+                "description" : "Formats of the reachable variants by resolution, best first",
+                "items" : {
+                  "enum" : [
+                    "uhd",
+                    "bluray",
+                    "dvd"
+                  ],
+                  "type" : "string"
+                },
+                "type" : "array"
+              },
+              "genres" : {
+                "items" : {
+                  "type" : "string"
+                },
+                "type" : "array"
+              },
+              "hdr" : {
+                "description" : "HDR types of the variants without sdr (hdr10, hdr10plus, hlg, dv5, dv7, dv8)",
+                "items" : {
+                  "type" : "string"
+                },
+                "type" : "array"
+              },
+              "id" : {
+                "type" : "string"
+              },
+              "kind" : {
+                "enum" : [
+                  "movie",
+                  "episode",
+                  "extra"
+                ],
+                "type" : "string"
+              },
+              "logo" : {
+                "description" : "Title logo (path, PNG with transparent background)",
+                "type" : "string"
+              },
+              "match_reason" : {
+                "description" : "Only in searches: what the title was matched on; the list is ordered by it (title before title_start before title_words before title_partial before cast)",
+                "enum" : [
+                  "title",
+                  "title_start",
+                  "title_words",
+                  "title_partial",
+                  "original_title",
+                  "series",
+                  "cast",
+                  "director",
+                  "typo",
+                  "content",
+                  "year"
+                ],
+                "type" : "string"
+              },
+              "original_title" : {
+                "type" : "string"
+              },
+              "poster" : {
+                "type" : "string"
+              },
+              "relevance" : {
+                "type" : "number"
+              },
+              "resolution" : {
+                "description" : "Highest resolution: 2160p, 1080p, 720p, 576p, 480p",
+                "type" : "string"
+              },
+              "runtime" : {
+                "description" : "Seconds, from the metadata",
+                "type" : "number"
+              },
+              "runtime_expected" : {
+                "type" : "number"
+              },
+              "series" : {
+                "type" : "object"
+              },
+              "status" : {
+                "enum" : [
+                  "confirmed",
+                  "suggestion",
+                  "open"
+                ],
+                "type" : "string"
+              },
+              "title" : {
+                "type" : "string"
+              },
+              "tmdb_id" : {
+                "type" : "integer"
+              },
+              "watchlisted" : {
+                "description" : "On the account's watchlist",
+                "type" : "boolean"
+              },
+              "year" : {
+                "type" : "integer"
+              }
+            },
+            "required" : [
+              "id",
+              "kind",
+              "title",
+              "status",
+              "available"
+            ],
+            "type" : "object"
+          },
+          "type" : "array"
+        },
+        "next" : {
+          "type" : "string"
+        },
+        "total" : {
+          "type" : "integer"
+        }
+      },
+      "required" : [
+        "items",
+        "total"
+      ],
+      "type" : "object"
+    },
+    "title" : "Search titles"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : true,
+      "title" : "Check title"
+    },
+    "description" : "Shows a title in full: identity with status and evidence (e.g. year in the library vs. TMDB, playlist runtime vs. TMDB), metadata (description, genres, director, cast, FSK) in language, all variants with storage locations and technical details, playback progress. Plus an assessment with hints on what to do.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "language" : {
+          "default" : "de",
+          "description" : "Language of the texts (genres, description)",
+          "enum" : [
+            "de",
+            "en"
+          ],
+          "type" : "string"
+        },
+        "title_id" : {
+          "description" : "Title ID from search_titles, e.g. tit-12",
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "title_id"
+      ],
+      "type" : "object"
+    },
+    "name" : "check_title",
+    "outputSchema" : {
+      "properties" : {
+        "progress" : {
+          "description" : "Saved playback progress (openapi.yaml, schema PlaybackProgress)",
+          "properties" : {
+            "changed_at" : {
+              "type" : "string"
+            },
+            "device_id" : {
+              "type" : "string"
+            },
+            "duration" : {
+              "type" : "number"
+            },
+            "file_id" : {
+              "type" : "string"
+            },
+            "position" : {
+              "type" : "number"
+            },
+            "title_id" : {
+              "type" : "string"
+            },
+            "watched" : {
+              "type" : "boolean"
+            }
+          },
+          "required" : [
+            "title_id",
+            "position",
+            "watched",
+            "changed_at"
+          ],
+          "type" : "object"
+        },
+        "rating" : {
+          "properties" : {
+            "evidence_items_without_comparison" : {
+              "type" : "integer"
+            },
+            "hints" : {
+              "items" : {
+                "type" : "string"
+              },
+              "type" : "array"
+            },
+            "matching_evidence_items" : {
+              "type" : "integer"
+            },
+            "mismatched_evidence" : {
+              "type" : "integer"
+            },
+            "status" : {
+              "enum" : [
+                "confirmed",
+                "suggestion",
+                "open"
+              ],
+              "type" : "string"
+            }
+          },
+          "required" : [
+            "status",
+            "hints"
+          ],
+          "type" : "object"
+        },
+        "title" : {
+          "properties" : {
+            "id" : {
+              "type" : "string"
+            },
+            "identity" : {
+              "description" : "Identity as in openapi.yaml (schema Identity)",
+              "properties" : {
+                "evidence" : {
+                  "items" : {
+                    "type" : "object"
+                  },
+                  "type" : "array"
+                },
+                "locked" : {
+                  "type" : "boolean"
+                },
+                "locked_at" : {
+                  "type" : "string"
+                },
+                "locked_by" : {
+                  "type" : "string"
+                },
+                "origin" : {
+                  "type" : "string"
+                },
+                "original_title" : {
+                  "type" : "string"
+                },
+                "runtime_expected" : {
+                  "type" : "number"
+                },
+                "series" : {
+                  "type" : "object"
+                },
+                "status" : {
+                  "enum" : [
+                    "confirmed",
+                    "suggestion",
+                    "open"
+                  ],
+                  "type" : "string"
+                },
+                "title" : {
+                  "type" : "string"
+                },
+                "tmdb_id" : {
+                  "type" : "integer"
+                },
+                "wikidata_id" : {
+                  "type" : "string"
+                },
+                "year" : {
+                  "type" : "integer"
+                }
+              },
+              "required" : [
+                "title",
+                "status",
+                "evidence",
+                "locked"
+              ],
+              "type" : "object"
+            },
+            "kind" : {
+              "type" : "string"
+            },
+            "metadata" : {
+              "description" : "Metadata as in openapi.yaml (schema Metadata): description, genres, runtime, director, cast, fsk, sources ...",
+              "type" : "object"
+            },
+            "variants" : {
+              "items" : {
+                "type" : "object"
+              },
+              "type" : "array"
+            }
+          },
+          "required" : [
+            "id",
+            "kind",
+            "identity",
+            "variants"
+          ],
+          "type" : "object"
+        }
+      },
+      "required" : [
+        "title",
+        "rating"
+      ],
+      "type" : "object"
+    },
+    "title" : "Check title"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : true,
+      "title" : "Open matches"
+    },
+    "description" : "List of the titles still to review (status open and/or suggestion), open first, within that mismatched evidence first. With a reason per title. Plus duplicates: titles that may be the same film (same ID, different file name), for decide_duplicates.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "limit" : {
+          "default" : 50,
+          "maximum" : 200,
+          "minimum" : 1,
+          "type" : "integer"
+        },
+        "status" : {
+          "default" : [
+            "open",
+            "suggestion"
+          ],
+          "items" : {
+            "enum" : [
+              "open",
+              "suggestion"
+            ],
+            "type" : "string"
+          },
+          "type" : "array"
+        }
+      },
+      "required" : [
+
+      ],
+      "type" : "object"
+    },
+    "name" : "open_matches",
+    "outputSchema" : {
+      "properties" : {
+        "duplicates" : {
+          "items" : {
+            "properties" : {
+              "reason" : {
+                "type" : "string"
+              },
+              "reason_code" : {
+                "type" : "string"
+              },
+              "reason_values" : {
+                "type" : "object"
+              },
+              "title" : {
+                "items" : {
+                  "properties" : {
+                    "available" : {
+                      "type" : "boolean"
+                    },
+                    "available_reason" : {
+                      "description" : "Only when available is false: disc_image_missing (file moved or deleted, sidecar still present), source_unreachable (mount gone), being_copied (file still growing)",
+                      "enum" : [
+                        "disc_image_missing",
+                        "source_unreachable",
+                        "being_copied"
+                      ],
+                      "type" : "string"
+                    },
+                    "backdrop" : {
+                      "description" : "Landscape image (path), for landscape cards",
+                      "type" : "string"
+                    },
+                    "conversion" : {
+                      "description" : "DVD variant (MPEG-2): possible (nothing created yet), waiting/running (job convert_video), done (variant converted to H.264)",
+                      "enum" : [
+                        "possible",
+                        "waiting",
+                        "running",
+                        "done"
+                      ],
+                      "type" : "string"
+                    },
+                    "formats" : {
+                      "description" : "Formats of the reachable variants by resolution, best first",
+                      "items" : {
+                        "enum" : [
+                          "uhd",
+                          "bluray",
+                          "dvd"
+                        ],
+                        "type" : "string"
+                      },
+                      "type" : "array"
+                    },
+                    "genres" : {
+                      "items" : {
+                        "type" : "string"
+                      },
+                      "type" : "array"
+                    },
+                    "hdr" : {
+                      "description" : "HDR types of the variants without sdr (hdr10, hdr10plus, hlg, dv5, dv7, dv8)",
+                      "items" : {
+                        "type" : "string"
+                      },
+                      "type" : "array"
+                    },
+                    "id" : {
+                      "type" : "string"
+                    },
+                    "kind" : {
+                      "enum" : [
+                        "movie",
+                        "episode",
+                        "extra"
+                      ],
+                      "type" : "string"
+                    },
+                    "logo" : {
+                      "description" : "Title logo (path, PNG with transparent background)",
+                      "type" : "string"
+                    },
+                    "match_reason" : {
+                      "description" : "Only in searches: what the title was matched on; the list is ordered by it (title before title_start before title_words before title_partial before cast)",
+                      "enum" : [
+                        "title",
+                        "title_start",
+                        "title_words",
+                        "title_partial",
+                        "original_title",
+                        "series",
+                        "cast",
+                        "director",
+                        "typo",
+                        "content",
+                        "year"
+                      ],
+                      "type" : "string"
+                    },
+                    "original_title" : {
+                      "type" : "string"
+                    },
+                    "poster" : {
+                      "type" : "string"
+                    },
+                    "relevance" : {
+                      "type" : "number"
+                    },
+                    "resolution" : {
+                      "description" : "Highest resolution: 2160p, 1080p, 720p, 576p, 480p",
+                      "type" : "string"
+                    },
+                    "runtime" : {
+                      "description" : "Seconds, from the metadata",
+                      "type" : "number"
+                    },
+                    "runtime_expected" : {
+                      "type" : "number"
+                    },
+                    "series" : {
+                      "type" : "object"
+                    },
+                    "status" : {
+                      "enum" : [
+                        "confirmed",
+                        "suggestion",
+                        "open"
+                      ],
+                      "type" : "string"
+                    },
+                    "title" : {
+                      "type" : "string"
+                    },
+                    "tmdb_id" : {
+                      "type" : "integer"
+                    },
+                    "watchlisted" : {
+                      "description" : "On the account's watchlist",
+                      "type" : "boolean"
+                    },
+                    "year" : {
+                      "type" : "integer"
+                    }
+                  },
+                  "required" : [
+                    "id",
+                    "kind",
+                    "title",
+                    "status",
+                    "available"
+                  ],
+                  "type" : "object"
+                },
+                "type" : "array"
+              },
+              "tmdb_id" : {
+                "type" : "integer"
+              },
+              "wikidata_id" : {
+                "type" : "string"
+              }
+            },
+            "required" : [
+              "title",
+              "reason"
+            ],
+            "type" : "object"
+          },
+          "type" : "array"
+        },
+        "items" : {
+          "items" : {
+            "properties" : {
+              "mismatched_evidence" : {
+                "type" : "integer"
+              },
+              "reason" : {
+                "type" : "string"
+              },
+              "title" : {
+                "properties" : {
+                  "available" : {
+                    "type" : "boolean"
+                  },
+                  "available_reason" : {
+                    "description" : "Only when available is false: disc_image_missing (file moved or deleted, sidecar still present), source_unreachable (mount gone), being_copied (file still growing)",
+                    "enum" : [
+                      "disc_image_missing",
+                      "source_unreachable",
+                      "being_copied"
+                    ],
+                    "type" : "string"
+                  },
+                  "backdrop" : {
+                    "description" : "Landscape image (path), for landscape cards",
+                    "type" : "string"
+                  },
+                  "conversion" : {
+                    "description" : "DVD variant (MPEG-2): possible (nothing created yet), waiting/running (job convert_video), done (variant converted to H.264)",
+                    "enum" : [
+                      "possible",
+                      "waiting",
+                      "running",
+                      "done"
+                    ],
+                    "type" : "string"
+                  },
+                  "formats" : {
+                    "description" : "Formats of the reachable variants by resolution, best first",
+                    "items" : {
+                      "enum" : [
+                        "uhd",
+                        "bluray",
+                        "dvd"
+                      ],
+                      "type" : "string"
+                    },
+                    "type" : "array"
+                  },
+                  "genres" : {
+                    "items" : {
+                      "type" : "string"
+                    },
+                    "type" : "array"
+                  },
+                  "hdr" : {
+                    "description" : "HDR types of the variants without sdr (hdr10, hdr10plus, hlg, dv5, dv7, dv8)",
+                    "items" : {
+                      "type" : "string"
+                    },
+                    "type" : "array"
+                  },
+                  "id" : {
+                    "type" : "string"
+                  },
+                  "kind" : {
+                    "enum" : [
+                      "movie",
+                      "episode",
+                      "extra"
+                    ],
+                    "type" : "string"
+                  },
+                  "logo" : {
+                    "description" : "Title logo (path, PNG with transparent background)",
+                    "type" : "string"
+                  },
+                  "match_reason" : {
+                    "description" : "Only in searches: what the title was matched on; the list is ordered by it (title before title_start before title_words before title_partial before cast)",
+                    "enum" : [
+                      "title",
+                      "title_start",
+                      "title_words",
+                      "title_partial",
+                      "original_title",
+                      "series",
+                      "cast",
+                      "director",
+                      "typo",
+                      "content",
+                      "year"
+                    ],
+                    "type" : "string"
+                  },
+                  "original_title" : {
+                    "type" : "string"
+                  },
+                  "poster" : {
+                    "type" : "string"
+                  },
+                  "relevance" : {
+                    "type" : "number"
+                  },
+                  "resolution" : {
+                    "description" : "Highest resolution: 2160p, 1080p, 720p, 576p, 480p",
+                    "type" : "string"
+                  },
+                  "runtime" : {
+                    "description" : "Seconds, from the metadata",
+                    "type" : "number"
+                  },
+                  "runtime_expected" : {
+                    "type" : "number"
+                  },
+                  "series" : {
+                    "type" : "object"
+                  },
+                  "status" : {
+                    "enum" : [
+                      "confirmed",
+                      "suggestion",
+                      "open"
+                    ],
+                    "type" : "string"
+                  },
+                  "title" : {
+                    "type" : "string"
+                  },
+                  "tmdb_id" : {
+                    "type" : "integer"
+                  },
+                  "watchlisted" : {
+                    "description" : "On the account's watchlist",
+                    "type" : "boolean"
+                  },
+                  "year" : {
+                    "type" : "integer"
+                  }
+                },
+                "required" : [
+                  "id",
+                  "kind",
+                  "title",
+                  "status",
+                  "available"
+                ],
+                "type" : "object"
+              }
+            },
+            "required" : [
+              "title",
+              "reason"
+            ],
+            "type" : "object"
+          },
+          "type" : "array"
+        },
+        "per_status" : {
+          "properties" : {
+            "open" : {
+              "type" : "integer"
+            },
+            "suggestion" : {
+              "type" : "integer"
+            }
+          },
+          "type" : "object"
+        },
+        "total" : {
+          "type" : "integer"
+        }
+      },
+      "required" : [
+        "items",
+        "total",
+        "per_status"
+      ],
+      "type" : "object"
+    },
+    "title" : "Open matches"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : false,
+      "title" : "Set match"
+    },
+    "description" : "Sets the identity of a title (TMDB ID, Wikidata ID, title, year, for episodes series with season/episode) and writes the sidecar file next to the files. The result is always status suggestion, never confirmed: afterwards check the evidence and call confirm_match. Locked titles only with unlock: true. The server does not fetch any data for the TMDB ID yet.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "note" : {
+          "description" : "Justification, appears as evidence",
+          "type" : "string"
+        },
+        "original_title" : {
+          "type" : "string"
+        },
+        "series" : {
+          "description" : "Only for series episodes",
+          "properties" : {
+            "episode" : {
+              "minimum" : 0,
+              "type" : "integer"
+            },
+            "episode_title" : {
+              "type" : "string"
+            },
+            "season" : {
+              "minimum" : 0,
+              "type" : "integer"
+            },
+            "title" : {
+              "type" : "string"
+            },
+            "tmdb_id" : {
+              "type" : "integer"
+            }
+          },
+          "required" : [
+            "title",
+            "season",
+            "episode"
+          ],
+          "type" : "object"
+        },
+        "title" : {
+          "type" : "string"
+        },
+        "title_id" : {
+          "description" : "Title ID from search_titles, e.g. tit-12",
+          "type" : "string"
+        },
+        "tmdb_id" : {
+          "description" : "TMDB ID of the film or series",
+          "minimum" : 1,
+          "type" : "integer"
+        },
+        "unlock" : {
+          "default" : false,
+          "description" : "Required when the title is confirmed and locked",
+          "type" : "boolean"
+        },
+        "wikidata_id" : {
+          "description" : "e.g. Q12345",
+          "type" : "string"
+        },
+        "year" : {
+          "maximum" : 2100,
+          "minimum" : 1880,
+          "type" : "integer"
+        }
+      },
+      "required" : [
+        "title_id"
+      ],
+      "type" : "object"
+    },
+    "name" : "set_match",
+    "outputSchema" : {
+      "properties" : {
+        "hint" : {
+          "type" : "string"
+        },
+        "identity" : {
+          "description" : "Identity as in openapi.yaml (schema Identity)",
+          "properties" : {
+            "evidence" : {
+              "items" : {
+                "type" : "object"
+              },
+              "type" : "array"
+            },
+            "locked" : {
+              "type" : "boolean"
+            },
+            "locked_at" : {
+              "type" : "string"
+            },
+            "locked_by" : {
+              "type" : "string"
+            },
+            "origin" : {
+              "type" : "string"
+            },
+            "original_title" : {
+              "type" : "string"
+            },
+            "runtime_expected" : {
+              "type" : "number"
+            },
+            "series" : {
+              "type" : "object"
+            },
+            "status" : {
+              "enum" : [
+                "confirmed",
+                "suggestion",
+                "open"
+              ],
+              "type" : "string"
+            },
+            "title" : {
+              "type" : "string"
+            },
+            "tmdb_id" : {
+              "type" : "integer"
+            },
+            "wikidata_id" : {
+              "type" : "string"
+            },
+            "year" : {
+              "type" : "integer"
+            }
+          },
+          "required" : [
+            "title",
+            "status",
+            "evidence",
+            "locked"
+          ],
+          "type" : "object"
+        },
+        "title_id" : {
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "title_id",
+        "identity"
+      ],
+      "type" : "object"
+    },
+    "title" : "Set match"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : false,
+      "title" : "Confirm match"
+    },
+    "description" : "Confirms the suggested identity of a title and locks it (default) so that scans no longer change it. Refuses when the status is open or evidence does not match (then despite_conflict: true, only after asking the user).",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "despite_conflict" : {
+          "default" : false,
+          "description" : "Confirm even if evidence does not match",
+          "type" : "boolean"
+        },
+        "lock" : {
+          "default" : true,
+          "type" : "boolean"
+        },
+        "title_id" : {
+          "description" : "Title ID from search_titles, e.g. tit-12",
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "title_id"
+      ],
+      "type" : "object"
+    },
+    "name" : "confirm_match",
+    "outputSchema" : {
+      "properties" : {
+        "hint" : {
+          "type" : "string"
+        },
+        "identity" : {
+          "description" : "Identity as in openapi.yaml (schema Identity)",
+          "properties" : {
+            "evidence" : {
+              "items" : {
+                "type" : "object"
+              },
+              "type" : "array"
+            },
+            "locked" : {
+              "type" : "boolean"
+            },
+            "locked_at" : {
+              "type" : "string"
+            },
+            "locked_by" : {
+              "type" : "string"
+            },
+            "origin" : {
+              "type" : "string"
+            },
+            "original_title" : {
+              "type" : "string"
+            },
+            "runtime_expected" : {
+              "type" : "number"
+            },
+            "series" : {
+              "type" : "object"
+            },
+            "status" : {
+              "enum" : [
+                "confirmed",
+                "suggestion",
+                "open"
+              ],
+              "type" : "string"
+            },
+            "title" : {
+              "type" : "string"
+            },
+            "tmdb_id" : {
+              "type" : "integer"
+            },
+            "wikidata_id" : {
+              "type" : "string"
+            },
+            "year" : {
+              "type" : "integer"
+            }
+          },
+          "required" : [
+            "title",
+            "status",
+            "evidence",
+            "locked"
+          ],
+          "type" : "object"
+        },
+        "title_id" : {
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "title_id",
+        "identity"
+      ],
+      "type" : "object"
+    },
+    "title" : "Confirm match"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : false,
+      "title" : "Scan source"
+    },
+    "description" : "Rescans a source right away (new, changed, removed files, technical data, titles), as a job of kind scan like POST /sources/{id}/scan, and waits for the end; if a scan is already running for the source, that is an error with its ID. Reports progress (notifications/progress) when the client sends a progressToken. Sources: resource cinevia://sources.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "checksums" : {
+          "default" : false,
+          "description" : "Afterwards compute SHA-256 for files without a checksum (hours; in the night window, cancelable). The tool returns after the ingest; cinevia://jobs shows the status",
+          "type" : "boolean"
+        },
+        "path" : {
+          "description" : "Only this subfolder, relative to the source; files outside stay untouched",
+          "type" : "string"
+        },
+        "source_id" : {
+          "description" : "e.g. qu-films (resource cinevia://sources)",
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "source_id"
+      ],
+      "type" : "object"
+    },
+    "name" : "scan_source",
+    "outputSchema" : {
+      "properties" : {
+        "job" : {
+          "properties" : {
+            "created_at" : {
+              "type" : "string"
+            },
+            "editor" : {
+              "type" : "string"
+            },
+            "file_id" : {
+              "type" : "string"
+            },
+            "id" : {
+              "type" : "string"
+            },
+            "kind" : {
+              "type" : "string"
+            },
+            "message" : {
+              "type" : "string"
+            },
+            "parameter" : {
+              "type" : "object"
+            },
+            "progress" : {
+              "type" : "number"
+            },
+            "result_file_id" : {
+              "type" : "string"
+            },
+            "source_id" : {
+              "type" : "string"
+            },
+            "status" : {
+              "enum" : [
+                "waiting",
+                "running",
+                "done",
+                "error",
+                "canceled"
+              ],
+              "type" : "string"
+            },
+            "target" : {
+              "type" : "object"
+            },
+            "title_id" : {
+              "type" : "string"
+            }
+          },
+          "required" : [
+            "id",
+            "kind",
+            "status",
+            "created_at"
+          ],
+          "type" : "object"
+        }
+      },
+      "required" : [
+        "job"
+      ],
+      "type" : "object"
+    },
+    "title" : "Scan source"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : false,
+      "title" : "Create job"
+    },
+    "description" : "Creates a job for the converter (a program on another machine; the server itself never converts). smooth: smooth motion to parameter.frame_rate (default 60 frames/s), the result is a second variant labeled \"60 fps\". convert_audio: DTS, DTS-HD and TrueHD to target.audio (e.g. eac3), video and remaining tracks stay; parameter.tracks selects tracks from tech.audio. convert_video: DVD title (MPEG-2, main film or episode) to H.264 in MKV for devices without MPEG-2 (Apple TV), audio copied, subtitles and chapters from the DVD, variant \"converted\"; assigned in the server's night window, started titles first. recognize_subtitles: an image track (PGS, VobSub) of a file via OCR (tesseract on the converter) as a WebVTT file next to the file, then a text track from 10001; file_id and parameter.track required. An identical open job is not created twice.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "file_id" : {
+          "description" : "Variant (dat-...), otherwise the original variant of the title",
+          "type" : "string"
+        },
+        "kind" : {
+          "enum" : [
+            "smooth",
+            "convert_audio",
+            "convert_video",
+            "recognize_subtitles"
+          ],
+          "type" : "string"
+        },
+        "parameter" : {
+          "description" : "smooth: frame_rate (24 to 120). convert_audio: tracks (list of track numbers), channels (1 to 8). convert_video (DVD title to H.264): crf (10 to 30, default 18), preset (libx264), only_seconds (probe). recognize_subtitles: track (number in tech.subtitles), language (ISO 639-2/B, otherwise that of the track)",
+          "type" : "object"
+        },
+        "target" : {
+          "additionalProperties" : false,
+          "properties" : {
+            "audio" : {
+              "description" : "Required for convert_audio",
+              "enum" : [
+                "eac3",
+                "ac3",
+                "aac",
+                "flac",
+                "pcm"
+              ],
+              "type" : "string"
+            },
+            "container" : {
+              "enum" : [
+                "mkv",
+                "mp4"
+              ],
+              "type" : "string"
+            },
+            "video" : {
+              "description" : "Only smooth",
+              "enum" : [
+                "hevc",
+                "h264"
+              ],
+              "type" : "string"
+            }
+          },
+          "type" : "object"
+        },
+        "title_id" : {
+          "description" : "Title ID from search_titles, e.g. tit-12",
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "kind"
+      ],
+      "type" : "object"
+    },
+    "name" : "create_job",
+    "outputSchema" : {
+      "properties" : {
+        "job" : {
+          "properties" : {
+            "created_at" : {
+              "type" : "string"
+            },
+            "editor" : {
+              "type" : "string"
+            },
+            "file_id" : {
+              "type" : "string"
+            },
+            "id" : {
+              "type" : "string"
+            },
+            "kind" : {
+              "type" : "string"
+            },
+            "message" : {
+              "type" : "string"
+            },
+            "parameter" : {
+              "type" : "object"
+            },
+            "progress" : {
+              "type" : "number"
+            },
+            "result_file_id" : {
+              "type" : "string"
+            },
+            "source_id" : {
+              "type" : "string"
+            },
+            "status" : {
+              "enum" : [
+                "waiting",
+                "running",
+                "done",
+                "error",
+                "canceled"
+              ],
+              "type" : "string"
+            },
+            "target" : {
+              "type" : "object"
+            },
+            "title_id" : {
+              "type" : "string"
+            }
+          },
+          "required" : [
+            "id",
+            "kind",
+            "status",
+            "created_at"
+          ],
+          "type" : "object"
+        }
+      },
+      "required" : [
+        "job"
+      ],
+      "type" : "object"
+    },
+    "title" : "Create job"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : false,
+      "title" : "Create jobs for several titles"
+    },
+    "description" : "Like create_job, but one job per title of a list (title_ids) or per episode of a series (series_id: series.id of an episode from search_titles or id from GET /series, optionally only season), in play order. For DVD series: kind convert_video with series_id and season converts each episode (per DVD title) separately; episodes with conversion done or without a DVD variant are listed in rejected with a reason. Identical open jobs are not created twice. At most 500 titles.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "kind" : {
+          "enum" : [
+            "smooth",
+            "convert_audio",
+            "convert_video"
+          ],
+          "type" : "string"
+        },
+        "parameter" : {
+          "description" : "like create_job, the same for every title",
+          "type" : "object"
+        },
+        "season" : {
+          "description" : "Only this season (with series_id)",
+          "minimum" : 0,
+          "type" : "integer"
+        },
+        "series_id" : {
+          "description" : "id of the series (series.id of an episode), e.g. ser-1408; instead of title_ids",
+          "type" : "string"
+        },
+        "target" : {
+          "description" : "like create_job",
+          "type" : "object"
+        },
+        "title_ids" : {
+          "items" : {
+            "description" : "Title ID from search_titles, e.g. tit-12",
+            "type" : "string"
+          },
+          "maxItems" : 500,
+          "type" : "array"
+        }
+      },
+      "required" : [
+        "kind"
+      ],
+      "type" : "object"
+    },
+    "name" : "create_jobs",
+    "outputSchema" : {
+      "properties" : {
+        "items" : {
+          "items" : {
+            "properties" : {
+              "created_at" : {
+                "type" : "string"
+              },
+              "editor" : {
+                "type" : "string"
+              },
+              "file_id" : {
+                "type" : "string"
+              },
+              "id" : {
+                "type" : "string"
+              },
+              "kind" : {
+                "type" : "string"
+              },
+              "message" : {
+                "type" : "string"
+              },
+              "parameter" : {
+                "type" : "object"
+              },
+              "progress" : {
+                "type" : "number"
+              },
+              "result_file_id" : {
+                "type" : "string"
+              },
+              "source_id" : {
+                "type" : "string"
+              },
+              "status" : {
+                "enum" : [
+                  "waiting",
+                  "running",
+                  "done",
+                  "error",
+                  "canceled"
+                ],
+                "type" : "string"
+              },
+              "target" : {
+                "type" : "object"
+              },
+              "title_id" : {
+                "type" : "string"
+              }
+            },
+            "required" : [
+              "id",
+              "kind",
+              "status",
+              "created_at"
+            ],
+            "type" : "object"
+          },
+          "type" : "array"
+        },
+        "new" : {
+          "type" : "integer"
+        },
+        "rejected" : {
+          "items" : {
+            "properties" : {
+              "reason" : {
+                "type" : "string"
+              },
+              "reason_code" : {
+                "type" : "string"
+              },
+              "reason_values" : {
+                "type" : "object"
+              },
+              "title_id" : {
+                "type" : "string"
+              }
+            },
+            "required" : [
+              "title_id",
+              "reason"
+            ],
+            "type" : "object"
+          },
+          "type" : "array"
+        }
+      },
+      "required" : [
+        "items",
+        "new",
+        "rejected"
+      ],
+      "type" : "object"
+    },
+    "title" : "Create jobs for several titles"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : false,
+      "title" : "Enqueue all DVDs for conversion"
+    },
+    "description" : "Creates convert_video for all DVD titles with conversion possible (like POST /jobs/enqueue): movies first (started ones, then by year, newer first), then series season by season in play order; at most cap titles per call (default 100, at most 500), a season is never split. With probe true it only counts and shows the order. The converter picks up the jobs only in the night window (night_window in the response). remaining says how many DVD titles are still left afterwards (next call). With thumbnails true it also creates a thumbnail job for each DVD title without a poster (one frame at 10 % of the runtime as poster fallback; no cap and no night window, takes seconds).",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "cap" : {
+          "description" : "At most this many titles (default 100)",
+          "maximum" : 500,
+          "minimum" : 1,
+          "type" : "integer"
+        },
+        "parameter" : {
+          "description" : "like create_job for convert_video (crf, preset), the same for every title",
+          "type" : "object"
+        },
+        "probe" : {
+          "description" : "Only count and show the order, create nothing",
+          "type" : "boolean"
+        },
+        "thumbnails" : {
+          "description" : "Also thumbnail for all DVD titles without a poster",
+          "type" : "boolean"
+        }
+      },
+      "required" : [
+
+      ],
+      "type" : "object"
+    },
+    "name" : "enqueue_dvds",
+    "outputSchema" : {
+      "properties" : {
+        "duration" : {
+          "description" : "Sum of the runtimes in seconds",
+          "type" : "number"
+        },
+        "episodes" : {
+          "type" : "integer"
+        },
+        "message" : {
+          "type" : "string"
+        },
+        "message_code" : {
+          "type" : "string"
+        },
+        "message_values" : {
+          "type" : "object"
+        },
+        "movies" : {
+          "type" : "integer"
+        },
+        "new" : {
+          "type" : "integer"
+        },
+        "night_window" : {
+          "type" : "string"
+        },
+        "night_window_open" : {
+          "type" : "boolean"
+        },
+        "possible" : {
+          "type" : "integer"
+        },
+        "probe" : {
+          "type" : "boolean"
+        },
+        "rejected" : {
+          "items" : {
+            "properties" : {
+              "reason" : {
+                "type" : "string"
+              },
+              "reason_code" : {
+                "type" : "string"
+              },
+              "reason_values" : {
+                "type" : "object"
+              },
+              "title_id" : {
+                "type" : "string"
+              }
+            },
+            "required" : [
+              "title_id",
+              "reason"
+            ],
+            "type" : "object"
+          },
+          "type" : "array"
+        },
+        "remaining" : {
+          "type" : "integer"
+        },
+        "skipped" : {
+          "description" : "Why DVD images are not included (already_converted, skipped_disc_image_missing, skipped_same_file ...)",
+          "items" : {
+            "properties" : {
+              "episodes" : {
+                "type" : "integer"
+              },
+              "path" : {
+                "type" : "string"
+              },
+              "reason" : {
+                "type" : "string"
+              },
+              "reason_code" : {
+                "type" : "string"
+              },
+              "reason_values" : {
+                "type" : "object"
+              },
+              "source_id" : {
+                "type" : "string"
+              },
+              "title_id" : {
+                "type" : "string"
+              }
+            },
+            "required" : [
+              "reason"
+            ],
+            "type" : "object"
+          },
+          "type" : "array"
+        },
+        "thumbnails" : {
+          "description" : "With thumbnails: newly created thumbnail jobs (with probe: possible ones)",
+          "type" : "integer"
+        },
+        "title" : {
+          "items" : {
+            "properties" : {
+              "duration" : {
+                "type" : "number"
+              },
+              "episode" : {
+                "type" : "integer"
+              },
+              "job_id" : {
+                "type" : "string"
+              },
+              "season" : {
+                "type" : "integer"
+              },
+              "series_id" : {
+                "type" : "string"
+              },
+              "space" : {
+                "type" : "integer"
+              },
+              "title" : {
+                "type" : "string"
+              },
+              "title_id" : {
+                "type" : "string"
+              },
+              "year" : {
+                "type" : "integer"
+              }
+            },
+            "required" : [
+              "title_id",
+              "title"
+            ],
+            "type" : "object"
+          },
+          "type" : "array"
+        }
+      },
+      "required" : [
+        "probe",
+        "possible",
+        "new",
+        "remaining",
+        "movies",
+        "episodes",
+        "duration",
+        "title",
+        "rejected",
+        "message"
+      ],
+      "type" : "object"
+    },
+    "title" : "Enqueue all DVDs for conversion"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : true,
+      "title" : "Files of a source"
+    },
+    "description" : "Files of a source as they are on the storage medium (like GET /sources/{id}/content), sorted by path: size, media kind, assigned variants (file_ids), sidecar state (sidecar: present, missing, orphaned for a sidecar without its file) and available_reason. For setup and troubleshooting ('why is this file missing from the catalog', 'which sidecars are orphaned'). Filters path (subfolder), media_kind, sidecar; pages with after. Permission manage.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "after" : {
+          "description" : "Next page: the value of next from the previous response (like after in REST)",
+          "type" : "string"
+        },
+        "limit" : {
+          "default" : 20,
+          "maximum" : 100,
+          "minimum" : 1,
+          "type" : "integer"
+        },
+        "media_kind" : {
+          "items" : {
+            "enum" : [
+              "video",
+              "disc_image",
+              "audio",
+              "subtitles",
+              "other"
+            ],
+            "type" : "string"
+          },
+          "type" : "array"
+        },
+        "path" : {
+          "description" : "Only this subfolder, relative to the source",
+          "type" : "string"
+        },
+        "sidecar" : {
+          "enum" : [
+            "present",
+            "missing",
+            "orphaned"
+          ],
+          "type" : "string"
+        },
+        "source_id" : {
+          "description" : "Source, e.g. qu-media (GET /sources)",
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "source_id"
+      ],
+      "type" : "object"
+    },
+    "name" : "list_source_content",
+    "outputSchema" : {
+      "properties" : {
+        "items" : {
+          "items" : {
+            "properties" : {
+              "available_reason" : {
+                "enum" : [
+                  "disc_image_missing",
+                  "source_unreachable",
+                  "being_copied"
+                ],
+                "type" : "string"
+              },
+              "changed_at" : {
+                "type" : "string"
+              },
+              "file_ids" : {
+                "items" : {
+                  "type" : "string"
+                },
+                "type" : "array"
+              },
+              "media_kind" : {
+                "type" : "string"
+              },
+              "path" : {
+                "type" : "string"
+              },
+              "sidecar" : {
+                "enum" : [
+                  "present",
+                  "missing",
+                  "orphaned"
+                ],
+                "type" : "string"
+              },
+              "size" : {
+                "type" : "integer"
+              }
+            },
+            "required" : [
+              "path",
+              "size",
+              "changed_at",
+              "media_kind"
+            ],
+            "type" : "object"
+          },
+          "type" : "array"
+        },
+        "next" : {
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "items"
+      ],
+      "type" : "object"
+    },
+    "title" : "Files of a source"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : true,
+      "title" : "Open stills"
+    },
+    "description" : "Stills from own files that nobody has looked at yet (like GET /stills): per title the image address (image, fetchable with the token), dimensions and the position in the runtime. As long as a still is unchecked, the server does not show it as a backdrop (setting still_approval, default on; approval_needed). With all, the approved ones too. Approve with approve_still, discard with discard_still; both only after the user has viewed it. Permission manage.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "all" : {
+          "description" : "also approved stills (default only unchecked ones)",
+          "type" : "boolean"
+        }
+      },
+      "required" : [
+
+      ],
+      "type" : "object"
+    },
+    "name" : "open_stills",
+    "outputSchema" : {
+      "properties" : {
+        "approval_needed" : {
+          "type" : "boolean"
+        },
+        "items" : {
+          "items" : {
+            "properties" : {
+              "approval" : {
+                "enum" : [
+                  "unchecked",
+                  "approved"
+                ],
+                "type" : "string"
+              },
+              "checked_at" : {
+                "type" : "string"
+              },
+              "created_at" : {
+                "type" : "string"
+              },
+              "discarded" : {
+                "type" : "integer"
+              },
+              "height" : {
+                "type" : "integer"
+              },
+              "image" : {
+                "description" : "Path to the image (permission manage), also before approval",
+                "type" : "string"
+              },
+              "job_id" : {
+                "type" : "string"
+              },
+              "second" : {
+                "type" : "number"
+              },
+              "title" : {
+                "type" : "string"
+              },
+              "title_id" : {
+                "type" : "string"
+              },
+              "width" : {
+                "type" : "integer"
+              },
+              "year" : {
+                "type" : "integer"
+              }
+            },
+            "required" : [
+              "title_id",
+              "title",
+              "image",
+              "approval",
+              "created_at",
+              "discarded"
+            ],
+            "type" : "object"
+          },
+          "type" : "array"
+        }
+      },
+      "required" : [
+        "items",
+        "approval_needed"
+      ],
+      "type" : "object"
+    },
+    "title" : "Open stills"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : false,
+      "title" : "Approve still"
+    },
+    "description" : "Approves the still of a title (like POST /stills/{title_id}/approve): afterwards the server shows it as a backdrop. Only when the user has seen the image and wants it; the image can show any scene of the movie. Permission manage.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "title_id" : {
+          "description" : "Title, e.g. tit-12 (open_stills)",
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "title_id"
+      ],
+      "type" : "object"
+    },
+    "name" : "approve_still",
+    "outputSchema" : {
+      "properties" : {
+        "approval" : {
+          "enum" : [
+            "unchecked",
+            "approved"
+          ],
+          "type" : "string"
+        },
+        "checked_at" : {
+          "type" : "string"
+        },
+        "created_at" : {
+          "type" : "string"
+        },
+        "discarded" : {
+          "type" : "integer"
+        },
+        "height" : {
+          "type" : "integer"
+        },
+        "image" : {
+          "description" : "Path to the image (permission manage), also before approval",
+          "type" : "string"
+        },
+        "job_id" : {
+          "type" : "string"
+        },
+        "second" : {
+          "type" : "number"
+        },
+        "title" : {
+          "type" : "string"
+        },
+        "title_id" : {
+          "type" : "string"
+        },
+        "width" : {
+          "type" : "integer"
+        },
+        "year" : {
+          "type" : "integer"
+        }
+      },
+      "required" : [
+        "title_id",
+        "title",
+        "image",
+        "approval",
+        "created_at",
+        "discarded"
+      ],
+      "type" : "object"
+    },
+    "title" : "Approve still"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : false,
+      "openWorldHint" : false,
+      "readOnlyHint" : false,
+      "title" : "Discard still"
+    },
+    "description" : "Discards the still of a title (like POST /stills/{title_id}/discard): the image is deleted, the position remembered, and a new backdrop_image job avoids all discarded positions (job). If no other position is left, job is missing and reason says why. Only at the user's request. Permission manage.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "title_id" : {
+          "description" : "Title, e.g. tit-12 (open_stills)",
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "title_id"
+      ],
+      "type" : "object"
+    },
+    "name" : "discard_still",
+    "outputSchema" : {
+      "properties" : {
+        "discarded_seconds" : {
+          "items" : {
+            "type" : "number"
+          },
+          "type" : "array"
+        },
+        "job" : {
+          "properties" : {
+            "created_at" : {
+              "type" : "string"
+            },
+            "editor" : {
+              "type" : "string"
+            },
+            "file_id" : {
+              "type" : "string"
+            },
+            "id" : {
+              "type" : "string"
+            },
+            "kind" : {
+              "type" : "string"
+            },
+            "message" : {
+              "type" : "string"
+            },
+            "parameter" : {
+              "type" : "object"
+            },
+            "progress" : {
+              "type" : "number"
+            },
+            "result_file_id" : {
+              "type" : "string"
+            },
+            "source_id" : {
+              "type" : "string"
+            },
+            "status" : {
+              "enum" : [
+                "waiting",
+                "running",
+                "done",
+                "error",
+                "canceled"
+              ],
+              "type" : "string"
+            },
+            "target" : {
+              "type" : "object"
+            },
+            "title_id" : {
+              "type" : "string"
+            }
+          },
+          "required" : [
+            "id",
+            "kind",
+            "status",
+            "created_at"
+          ],
+          "type" : "object"
+        },
+        "reason" : {
+          "type" : "string"
+        },
+        "title_id" : {
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "title_id",
+        "discarded_seconds"
+      ],
+      "type" : "object"
+    },
+    "title" : "Discard still"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : true,
+      "title" : "Findings of a source"
+    },
+    "description" : "Orphaned sidecars of a source as findings (like GET /sources/{id}/findings): per case the expected path of the missing file, reason (disc_image_missing: titles are still in the catalog; sidecar_orphaned: only the sidecar), the titles, a candidate (file with the same name or same size in one of the sources, matches: name_and_size, name, size) and a suggestion (move, recompute, keep, sidecar_orphan) with suggestion_text. Information only, changes nothing; cleaning up is done with clean_up_source. Permission manage.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "source_id" : {
+          "description" : "Source, e.g. qu-media (GET /sources)",
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "source_id"
+      ],
+      "type" : "object"
+    },
+    "name" : "get_source_findings",
+    "outputSchema" : {
+      "properties" : {
+        "disc_image_missing" : {
+          "type" : "integer"
+        },
+        "findings" : {
+          "items" : {
+            "properties" : {
+              "candidate" : {
+                "properties" : {
+                  "file_ids" : {
+                    "items" : {
+                      "type" : "string"
+                    },
+                    "type" : "array"
+                  },
+                  "matches" : {
+                    "enum" : [
+                      "name_and_size",
+                      "name",
+                      "size"
+                    ],
+                    "type" : "string"
+                  },
+                  "path" : {
+                    "type" : "string"
+                  },
+                  "size" : {
+                    "type" : "integer"
+                  },
+                  "source_id" : {
+                    "type" : "string"
+                  }
+                },
+                "required" : [
+                  "source_id",
+                  "path",
+                  "size",
+                  "matches"
+                ],
+                "type" : "object"
+              },
+              "candidates" : {
+                "type" : "integer"
+              },
+              "kind" : {
+                "type" : "string"
+              },
+              "missing_since" : {
+                "type" : "string"
+              },
+              "path" : {
+                "type" : "string"
+              },
+              "reason" : {
+                "enum" : [
+                  "disc_image_missing",
+                  "sidecar_orphaned"
+                ],
+                "type" : "string"
+              },
+              "size" : {
+                "type" : "integer"
+              },
+              "suggestion" : {
+                "enum" : [
+                  "move",
+                  "recompute",
+                  "keep",
+                  "sidecar_orphan"
+                ],
+                "type" : "string"
+              },
+              "suggestion_code" : {
+                "type" : "string"
+              },
+              "suggestion_text" : {
+                "type" : "string"
+              },
+              "suggestion_values" : {
+                "type" : "object"
+              },
+              "title" : {
+                "items" : {
+                  "properties" : {
+                    "attached" : {
+                      "items" : {
+                        "type" : "string"
+                      },
+                      "type" : "array"
+                    },
+                    "id" : {
+                      "type" : "string"
+                    },
+                    "in_catalog" : {
+                      "type" : "boolean"
+                    },
+                    "series" : {
+                      "type" : "object"
+                    },
+                    "title" : {
+                      "type" : "string"
+                    },
+                    "year" : {
+                      "type" : "integer"
+                    }
+                  },
+                  "required" : [
+                    "id",
+                    "title",
+                    "in_catalog"
+                  ],
+                  "type" : "object"
+                },
+                "type" : "array"
+              }
+            },
+            "required" : [
+              "path",
+              "reason",
+              "title",
+              "candidates",
+              "suggestion",
+              "suggestion_text"
+            ],
+            "type" : "object"
+          },
+          "type" : "array"
+        },
+        "read_at" : {
+          "type" : "string"
+        },
+        "sidecar_orphaned" : {
+          "type" : "integer"
+        },
+        "source_id" : {
+          "type" : "string"
+        },
+        "suggestions" : {
+          "additionalProperties" : {
+            "type" : "integer"
+          },
+          "type" : "object"
+        },
+        "titles_in_catalog" : {
+          "type" : "integer"
+        },
+        "with_candidate" : {
+          "type" : "integer"
+        }
+      },
+      "required" : [
+        "source_id",
+        "read_at",
+        "disc_image_missing",
+        "sidecar_orphaned",
+        "titles_in_catalog",
+        "with_candidate",
+        "suggestions",
+        "findings"
+      ],
+      "type" : "object"
+    },
+    "title" : "Findings of a source"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : false,
+      "title" : "Clean up orphaned sidecars of a source"
+    },
+    "description" : "Sidecars whose file was moved or deleted (like POST /sources/{id}/cleanup): moves them to the source's .orphaned folder (nothing is deleted) and removes their titles from the catalog. Titles with progress or a watchlist entry attached stay with their sidecar (remains). If the file comes back later, the server restores the sidecar from .orphaned. First show with probe true what would happen; without probe only when the user wants it. GET /sources/{id} (orphaned_sidecars) shows which sidecars are orphaned.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "probe" : {
+          "description" : "Only count, move nothing",
+          "type" : "boolean"
+        },
+        "source_id" : {
+          "description" : "Source, e.g. qu-media (GET /sources)",
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "source_id"
+      ],
+      "type" : "object"
+    },
+    "name" : "clean_up_source",
+    "outputSchema" : {
+      "properties" : {
+        "error" : {
+          "items" : {
+            "type" : "string"
+          },
+          "type" : "array"
+        },
+        "message" : {
+          "type" : "string"
+        },
+        "message_code" : {
+          "type" : "string"
+        },
+        "message_values" : {
+          "type" : "object"
+        },
+        "moved" : {
+          "description" : "Paths of the missing files",
+          "items" : {
+            "type" : "string"
+          },
+          "type" : "array"
+        },
+        "probe" : {
+          "type" : "boolean"
+        },
+        "remains" : {
+          "items" : {
+            "properties" : {
+              "path" : {
+                "type" : "string"
+              },
+              "reason" : {
+                "type" : "string"
+              },
+              "reason_code" : {
+                "type" : "string"
+              },
+              "reason_values" : {
+                "type" : "object"
+              },
+              "title_ids" : {
+                "items" : {
+                  "type" : "string"
+                },
+                "type" : "array"
+              }
+            },
+            "required" : [
+              "path",
+              "title_ids",
+              "reason"
+            ],
+            "type" : "object"
+          },
+          "type" : "array"
+        },
+        "source_id" : {
+          "type" : "string"
+        },
+        "target" : {
+          "type" : "string"
+        },
+        "title_removed" : {
+          "items" : {
+            "type" : "string"
+          },
+          "type" : "array"
+        }
+      },
+      "required" : [
+        "probe",
+        "source_id",
+        "target",
+        "moved",
+        "title_removed",
+        "remains",
+        "message"
+      ],
+      "type" : "object"
+    },
+    "title" : "Clean up orphaned sidecars of a source"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : true,
+      "title" : "Converter queue"
+    },
+    "description" : "How far along the converter's jobs are (like GET /jobs/overview): count per status, when the next convert_video starts (next_start) and why not right away (waiting_on: night_window, concurrent, daily_limit), since when one has been running (running_since) and when it will be done (next_done), remaining time and expected end of the queue (eta), used and free space, which converters report in (converter, with missing: [ffmpeg] if one lacks the tool) and how many variants have companion audio (companion_audio: with of affected, queue on/off, paused). For questions like 'how much longer will the Pi compute' or 'why is nothing being converted'. Individual jobs: resource cinevia://jobs.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+
+      },
+      "required" : [
+
+      ],
+      "type" : "object"
+    },
+    "name" : "jobs_overview",
+    "outputSchema" : {
+      "properties" : {
+        "companion_audio" : {
+          "properties" : {
+            "affected" : {
+              "description" : "Variants that need companion audio (including with)",
+              "type" : "integer"
+            },
+            "automatic" : {
+              "type" : "boolean"
+            },
+            "error" : {
+              "type" : "integer"
+            },
+            "invalid" : {
+              "type" : "integer"
+            },
+            "paused" : {
+              "enum" : [
+                "off",
+                "space",
+                "playback"
+              ],
+              "type" : "string"
+            },
+            "running" : {
+              "type" : "integer"
+            },
+            "waiting" : {
+              "type" : "integer"
+            },
+            "with" : {
+              "description" : "Variants with a valid audio file",
+              "type" : "integer"
+            }
+          },
+          "required" : [
+            "with",
+            "affected",
+            "invalid",
+            "waiting",
+            "running",
+            "error",
+            "automatic"
+          ],
+          "type" : "object"
+        },
+        "concurrent" : {
+          "type" : "integer"
+        },
+        "converter" : {
+          "description" : "Converters of the last 15 minutes; missing[] names missing tools (ffmpeg)",
+          "items" : {
+            "properties" : {
+              "converter" : {
+                "type" : "object"
+              },
+              "kinds" : {
+                "items" : {
+                  "type" : "string"
+                },
+                "type" : "array"
+              },
+              "last" : {
+                "type" : "string"
+              },
+              "missing" : {
+                "items" : {
+                  "type" : "string"
+                },
+                "type" : "array"
+              },
+              "name" : {
+                "type" : "string"
+              }
+            },
+            "required" : [
+              "name",
+              "last",
+              "kinds"
+            ],
+            "type" : "object"
+          },
+          "type" : "array"
+        },
+        "count" : {
+          "description" : "per status, all kinds",
+          "type" : "object"
+        },
+        "eta" : {
+          "type" : "string"
+        },
+        "free" : {
+          "items" : {
+            "properties" : {
+              "free" : {
+                "type" : "integer"
+              },
+              "source_id" : {
+                "type" : "string"
+              }
+            },
+            "required" : [
+              "source_id",
+              "free"
+            ],
+            "type" : "object"
+          },
+          "type" : "array"
+        },
+        "measured" : {
+          "type" : "integer"
+        },
+        "message" : {
+          "type" : "string"
+        },
+        "message_code" : {
+          "type" : "string"
+        },
+        "message_values" : {
+          "type" : "object"
+        },
+        "movie_seconds" : {
+          "type" : "number"
+        },
+        "next_done" : {
+          "type" : "string"
+        },
+        "next_start" : {
+          "type" : "string"
+        },
+        "night_window" : {
+          "type" : "string"
+        },
+        "night_window_open" : {
+          "type" : "boolean"
+        },
+        "per_day" : {
+          "type" : "integer"
+        },
+        "remaining_time" : {
+          "description" : "Compute time of the queue in seconds",
+          "type" : "number"
+        },
+        "running_since" : {
+          "type" : "string"
+        },
+        "space_estimated" : {
+          "type" : "integer"
+        },
+        "speed" : {
+          "description" : "Seconds of movie per second of compute time",
+          "type" : "number"
+        },
+        "started_today" : {
+          "type" : "integer"
+        },
+        "used" : {
+          "type" : "integer"
+        },
+        "used_video" : {
+          "type" : "integer"
+        },
+        "video" : {
+          "description" : "only convert_video, per status",
+          "type" : "object"
+        },
+        "waiting_on" : {
+          "enum" : [
+            "night_window",
+            "concurrent",
+            "daily_limit"
+          ],
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "count",
+        "video",
+        "started_today",
+        "movie_seconds",
+        "measured",
+        "used",
+        "used_video",
+        "free",
+        "message"
+      ],
+      "type" : "object"
+    },
+    "title" : "Converter queue"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : false,
+      "openWorldHint" : false,
+      "readOnlyHint" : false,
+      "title" : "Cancel job"
+    },
+    "description" : "Cancels a waiting or running job (like DELETE /jobs/{id}); a running converter stops at its next report, its intermediate state is discarded. Canceling a finished job is an error. Only at the user's request; retry afterwards with retry_job.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "job_id" : {
+          "description" : "Job, e.g. job-12 (resource cinevia://jobs)",
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "job_id"
+      ],
+      "type" : "object"
+    },
+    "name" : "cancel_job",
+    "outputSchema" : {
+      "properties" : {
+        "job" : {
+          "properties" : {
+            "created_at" : {
+              "type" : "string"
+            },
+            "editor" : {
+              "type" : "string"
+            },
+            "file_id" : {
+              "type" : "string"
+            },
+            "id" : {
+              "type" : "string"
+            },
+            "kind" : {
+              "type" : "string"
+            },
+            "message" : {
+              "type" : "string"
+            },
+            "parameter" : {
+              "type" : "object"
+            },
+            "progress" : {
+              "type" : "number"
+            },
+            "result_file_id" : {
+              "type" : "string"
+            },
+            "source_id" : {
+              "type" : "string"
+            },
+            "status" : {
+              "enum" : [
+                "waiting",
+                "running",
+                "done",
+                "error",
+                "canceled"
+              ],
+              "type" : "string"
+            },
+            "target" : {
+              "type" : "object"
+            },
+            "title_id" : {
+              "type" : "string"
+            }
+          },
+          "required" : [
+            "id",
+            "kind",
+            "status",
+            "created_at"
+          ],
+          "type" : "object"
+        }
+      },
+      "required" : [
+        "job"
+      ],
+      "type" : "object"
+    },
+    "title" : "Cancel job"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : false,
+      "title" : "Retry job"
+    },
+    "description" : "Recreates a job with error or canceled (like POST /jobs/{id}/retry), with the same kind, file, target and parameters; convert_video reads the DVD title again. If an identical job is already open, that one is returned (new false). Waiting or done jobs cannot be retried.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "job_id" : {
+          "description" : "Job, e.g. job-12 (resource cinevia://jobs)",
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "job_id"
+      ],
+      "type" : "object"
+    },
+    "name" : "retry_job",
+    "outputSchema" : {
+      "properties" : {
+        "job" : {
+          "properties" : {
+            "created_at" : {
+              "type" : "string"
+            },
+            "editor" : {
+              "type" : "string"
+            },
+            "file_id" : {
+              "type" : "string"
+            },
+            "id" : {
+              "type" : "string"
+            },
+            "kind" : {
+              "type" : "string"
+            },
+            "message" : {
+              "type" : "string"
+            },
+            "parameter" : {
+              "type" : "object"
+            },
+            "progress" : {
+              "type" : "number"
+            },
+            "result_file_id" : {
+              "type" : "string"
+            },
+            "source_id" : {
+              "type" : "string"
+            },
+            "status" : {
+              "enum" : [
+                "waiting",
+                "running",
+                "done",
+                "error",
+                "canceled"
+              ],
+              "type" : "string"
+            },
+            "target" : {
+              "type" : "object"
+            },
+            "title_id" : {
+              "type" : "string"
+            }
+          },
+          "required" : [
+            "id",
+            "kind",
+            "status",
+            "created_at"
+          ],
+          "type" : "object"
+        },
+        "new" : {
+          "type" : "boolean"
+        }
+      },
+      "required" : [
+        "job",
+        "new"
+      ],
+      "type" : "object"
+    },
+    "title" : "Retry job"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : true,
+      "title" : "Get converter settings"
+    },
+    "description" : "When and how much the converter computes (like GET /settings): night window, queue order, how many convert_video at the same time and how many per day, plus the daily backup of the data folder; origin says per field whether the value comes from configuration.json, from the API or is the default. Requires the manage permission.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+
+      },
+      "required" : [
+
+      ],
+      "type" : "object"
+    },
+    "name" : "get_settings",
+    "outputSchema" : {
+      "properties" : {
+        "backup_checked" : {
+          "description" : "Read-only: dry run restoring the newest snapshot (snapshot, at, result ok or error, finding, finding_code); missing until one has run",
+          "type" : "object"
+        },
+        "backup_daily" : {
+          "description" : "HH:MM: back up the data folder daily at this time (backup_keep snapshots); missing = off",
+          "type" : "string"
+        },
+        "backup_folder" : {
+          "description" : "Folder of the backups (configuration.json or API); missing on older servers",
+          "type" : "string"
+        },
+        "backup_keep" : {
+          "description" : "this many snapshots are kept (default 7); missing on older servers",
+          "type" : "integer"
+        },
+        "backup_restored" : {
+          "description" : "Read-only: from which snapshot (snapshot, at, version; ISO 8601) the data folder was last restored; missing if never",
+          "type" : "object"
+        },
+        "companion_audio_automatic" : {
+          "description" : "Companion audio queue: for each variant with only DTS/TrueHD in a language the server creates one E-AC-3 audio file after another (default off); missing on older servers",
+          "type" : "boolean"
+        },
+        "conversion_concurrent" : {
+          "description" : "at most this many convert_video at the same time; missing = no limit",
+          "type" : "integer"
+        },
+        "conversion_night_window" : {
+          "description" : "e.g. 23:00-06:30 (server local time); missing = any time",
+          "type" : "string"
+        },
+        "conversion_order" : {
+          "enum" : [
+            "continue_watching",
+            "created"
+          ],
+          "type" : "string"
+        },
+        "conversion_per_day" : {
+          "description" : "at most this many convert_video start per day (with night window: per night); missing = no limit",
+          "type" : "integer"
+        },
+        "conversions_per_day" : {
+          "deprecated" : true,
+          "description" : "Deprecated, removed with protocol 1.0.0: old name of conversion_per_day",
+          "type" : "integer"
+        },
+        "ingest" : {
+          "description" : "Read-only: ingest status (running_since, step files/tech/completion, tech_done, tech_total, throttle stream/load/stream_and_load, last, last_seconds, last_tech)",
+          "type" : "object"
+        },
+        "last_backup" : {
+          "description" : "Time and folder of the last daily backup since startup",
+          "type" : "string"
+        },
+        "next_backup" : {
+          "description" : "Start of the next daily backup (ISO 8601); missing when off",
+          "type" : "string"
+        },
+        "night_window_open" : {
+          "type" : "boolean"
+        },
+        "origin" : {
+          "description" : "per field standard, configuration or api",
+          "type" : "object"
+        },
+        "still_approval" : {
+          "description" : "Show stills from own files as backdrop only after approval (open_stills, approve_still); missing on older servers",
+          "type" : "boolean"
+        },
+        "subtitle_automatic" : {
+          "description" : "Recognize subtitles automatically at night: in the night window the server creates recognize_subtitles for image-based tracks on its own (watch history, watchlist, then everything); missing on older servers",
+          "type" : "boolean"
+        },
+        "subtitle_per_day" : {
+          "description" : "at most this many self-created recognize_subtitles per night; missing = no limit",
+          "type" : "integer"
+        },
+        "tmdb_key_set" : {
+          "description" : "whether an own TMDB key is set (posters and second runtime from TMDB); set only in the web client or with PATCH /settings, not via MCP; missing on older servers",
+          "type" : "boolean"
+        }
+      },
+      "required" : [
+        "conversion_order",
+        "origin"
+      ],
+      "type" : "object"
+    },
+    "title" : "Get converter settings"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : false,
+      "title" : "Change converter settings"
+    },
+    "description" : "Changes the converter settings immediately and permanently (like PATCH /settings): missing fields stay, null switches off (no night window, no limit); reset true discards all values set via the API (then configuration.json applies). Running conversions finish. Only change when the user wants it. Requires the manage permission.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "backup_daily" : {
+          "description" : "HH:MM (local time), e.g. 03:30; null = no daily backup",
+          "type" : [
+            "string",
+            "null"
+          ]
+        },
+        "backup_folder" : {
+          "description" : "absolute path on a drive under /srv, /mnt, /media, /run/media or in the data folder; the server creates the last component and checks that it may write; null = folder from configuration.json",
+          "type" : [
+            "string",
+            "null"
+          ]
+        },
+        "backup_keep" : {
+          "description" : "this many snapshots are kept; null = number from configuration.json",
+          "maximum" : 90,
+          "minimum" : 3,
+          "type" : [
+            "integer",
+            "null"
+          ]
+        },
+        "companion_audio_automatic" : {
+          "description" : "Companion audio queue on or off (default off); only switch on when the user explicitly asks (computes for days, needs 200 GB free)",
+          "type" : "boolean"
+        },
+        "conversion_concurrent" : {
+          "description" : "null = no limit",
+          "maximum" : 16,
+          "minimum" : 1,
+          "type" : [
+            "integer",
+            "null"
+          ]
+        },
+        "conversion_night_window" : {
+          "description" : "HH:MM-HH:MM, e.g. 23:00-06:30; null = any time",
+          "type" : [
+            "string",
+            "null"
+          ]
+        },
+        "conversion_order" : {
+          "enum" : [
+            "continue_watching",
+            "created"
+          ],
+          "type" : "string"
+        },
+        "conversion_per_day" : {
+          "description" : "null = no limit",
+          "maximum" : 1000,
+          "minimum" : 1,
+          "type" : [
+            "integer",
+            "null"
+          ]
+        },
+        "conversions_per_day" : {
+          "deprecated" : true,
+          "description" : "Deprecated, removed with protocol 1.0.0: old name of conversion_per_day",
+          "maximum" : 1000,
+          "minimum" : 1,
+          "type" : [
+            "integer",
+            "null"
+          ]
+        },
+        "reset" : {
+          "description" : "Discard values from the API, before the other fields",
+          "type" : "boolean"
+        },
+        "still_approval" : {
+          "description" : "Show stills only after approval on or off (default on); when off, the server shows them right away",
+          "type" : "boolean"
+        },
+        "subtitle_automatic" : {
+          "description" : "Recognize subtitles automatically at night on or off",
+          "type" : "boolean"
+        },
+        "subtitle_per_day" : {
+          "description" : "null = no limit per night",
+          "maximum" : 1000,
+          "minimum" : 1,
+          "type" : [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required" : [
+
+      ],
+      "type" : "object"
+    },
+    "name" : "set_settings",
+    "outputSchema" : {
+      "properties" : {
+        "backup_checked" : {
+          "description" : "Read-only: dry run restoring the newest snapshot (snapshot, at, result ok or error, finding, finding_code); missing until one has run",
+          "type" : "object"
+        },
+        "backup_daily" : {
+          "description" : "HH:MM: back up the data folder daily at this time (backup_keep snapshots); missing = off",
+          "type" : "string"
+        },
+        "backup_folder" : {
+          "description" : "Folder of the backups (configuration.json or API); missing on older servers",
+          "type" : "string"
+        },
+        "backup_keep" : {
+          "description" : "this many snapshots are kept (default 7); missing on older servers",
+          "type" : "integer"
+        },
+        "backup_restored" : {
+          "description" : "Read-only: from which snapshot (snapshot, at, version; ISO 8601) the data folder was last restored; missing if never",
+          "type" : "object"
+        },
+        "companion_audio_automatic" : {
+          "description" : "Companion audio queue: for each variant with only DTS/TrueHD in a language the server creates one E-AC-3 audio file after another (default off); missing on older servers",
+          "type" : "boolean"
+        },
+        "conversion_concurrent" : {
+          "description" : "at most this many convert_video at the same time; missing = no limit",
+          "type" : "integer"
+        },
+        "conversion_night_window" : {
+          "description" : "e.g. 23:00-06:30 (server local time); missing = any time",
+          "type" : "string"
+        },
+        "conversion_order" : {
+          "enum" : [
+            "continue_watching",
+            "created"
+          ],
+          "type" : "string"
+        },
+        "conversion_per_day" : {
+          "description" : "at most this many convert_video start per day (with night window: per night); missing = no limit",
+          "type" : "integer"
+        },
+        "conversions_per_day" : {
+          "deprecated" : true,
+          "description" : "Deprecated, removed with protocol 1.0.0: old name of conversion_per_day",
+          "type" : "integer"
+        },
+        "ingest" : {
+          "description" : "Read-only: ingest status (running_since, step files/tech/completion, tech_done, tech_total, throttle stream/load/stream_and_load, last, last_seconds, last_tech)",
+          "type" : "object"
+        },
+        "last_backup" : {
+          "description" : "Time and folder of the last daily backup since startup",
+          "type" : "string"
+        },
+        "next_backup" : {
+          "description" : "Start of the next daily backup (ISO 8601); missing when off",
+          "type" : "string"
+        },
+        "night_window_open" : {
+          "type" : "boolean"
+        },
+        "origin" : {
+          "description" : "per field standard, configuration or api",
+          "type" : "object"
+        },
+        "still_approval" : {
+          "description" : "Show stills from own files as backdrop only after approval (open_stills, approve_still); missing on older servers",
+          "type" : "boolean"
+        },
+        "subtitle_automatic" : {
+          "description" : "Recognize subtitles automatically at night: in the night window the server creates recognize_subtitles for image-based tracks on its own (watch history, watchlist, then everything); missing on older servers",
+          "type" : "boolean"
+        },
+        "subtitle_per_day" : {
+          "description" : "at most this many self-created recognize_subtitles per night; missing = no limit",
+          "type" : "integer"
+        },
+        "tmdb_key_set" : {
+          "description" : "whether an own TMDB key is set (posters and second runtime from TMDB); set only in the web client or with PATCH /settings, not via MCP; missing on older servers",
+          "type" : "boolean"
+        }
+      },
+      "required" : [
+        "conversion_order",
+        "origin"
+      ],
+      "type" : "object"
+    },
+    "title" : "Change converter settings"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : true,
+      "title" : "Get check reports"
+    },
+    "description" : "Check reports of a title, newest first: how a variant played on a device model with an app version (result passed|deviations|not_checked, deviations with feature, nominal, actual). Disc menus are never checked (menus always not_checked). Optionally filter by model or file_id.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "file_id" : {
+          "description" : "Only this variant",
+          "type" : "string"
+        },
+        "model" : {
+          "description" : "Only this device model, e.g. \"Apple TV 4K (3rd generation)\"",
+          "type" : "string"
+        },
+        "title_id" : {
+          "description" : "Title ID from search_titles, e.g. tit-12",
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "title_id"
+      ],
+      "type" : "object"
+    },
+    "name" : "get_check_reports",
+    "outputSchema" : {
+      "properties" : {
+        "last_check" : {
+          "properties" : {
+            "checked_at" : {
+              "type" : "string"
+            },
+            "file_id" : {
+              "type" : "string"
+            },
+            "model" : {
+              "type" : "string"
+            },
+            "report_id" : {
+              "type" : "string"
+            },
+            "result" : {
+              "enum" : [
+                "passed",
+                "deviations",
+                "not_checked"
+              ],
+              "type" : "string"
+            }
+          },
+          "type" : [
+            "object",
+            "null"
+          ]
+        },
+        "reports" : {
+          "items" : {
+            "description" : "openapi.yaml, schema CheckReport",
+            "type" : "object"
+          },
+          "type" : "array"
+        },
+        "title_id" : {
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "title_id",
+        "reports"
+      ],
+      "type" : "object"
+    },
+    "title" : "Get check reports"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : true,
+      "title" : "List genres"
+    },
+    "description" : "Genre families in the catalog (drama, science fiction, crime ..., from the genres in the metadata, Wikidata P136) with the number of their titles, most frequent first, other last; per family the Wikidata genres it contains. The id or name of a family or the Q-ID of a genre works for search_titles with genre. Empty as long as no metadata has been fetched.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "language" : {
+          "default" : "de",
+          "description" : "Language of the texts (genres, description)",
+          "enum" : [
+            "de",
+            "en"
+          ],
+          "type" : "string"
+        }
+      },
+      "required" : [
+
+      ],
+      "type" : "object"
+    },
+    "name" : "list_genres",
+    "outputSchema" : {
+      "properties" : {
+        "items" : {
+          "items" : {
+            "properties" : {
+              "count" : {
+                "type" : "integer"
+              },
+              "genres" : {
+                "items" : {
+                  "properties" : {
+                    "count" : {
+                      "type" : "integer"
+                    },
+                    "id" : {
+                      "type" : "string"
+                    },
+                    "name" : {
+                      "type" : "string"
+                    }
+                  },
+                  "required" : [
+                    "id",
+                    "name",
+                    "count"
+                  ],
+                  "type" : "object"
+                },
+                "type" : "array"
+              },
+              "id" : {
+                "type" : "string"
+              },
+              "name" : {
+                "type" : "string"
+              }
+            },
+            "required" : [
+              "id",
+              "name",
+              "count"
+            ],
+            "type" : "object"
+          },
+          "type" : "array"
+        },
+        "language" : {
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "items",
+        "language"
+      ],
+      "type" : "object"
+    },
+    "title" : "List genres"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : true,
+      "title" : "List series"
+    },
+    "description" : "Series from the episodes in the catalog, with seasons, number of episodes, watched episodes and the next episode to continue watching.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "after" : {
+          "description" : "Next page: the value of next from the previous response (like after in REST)",
+          "type" : "string"
+        },
+        "from" : {
+          "default" : 0,
+          "deprecated" : true,
+          "description" : "Deprecated, removed with protocol 1.0.0: index of the first item. New: after",
+          "minimum" : 0,
+          "type" : "integer"
+        },
+        "limit" : {
+          "default" : 20,
+          "maximum" : 100,
+          "minimum" : 1,
+          "type" : "integer"
+        }
+      },
+      "required" : [
+
+      ],
+      "type" : "object"
+    },
+    "name" : "list_series",
+    "outputSchema" : {
+      "properties" : {
+        "items" : {
+          "items" : {
+            "properties" : {
+              "available" : {
+                "type" : "boolean"
+              },
+              "backdrop" : {
+                "type" : "string"
+              },
+              "episodes" : {
+                "type" : "integer"
+              },
+              "first_episode" : {
+                "properties" : {
+                  "available" : {
+                    "type" : "boolean"
+                  },
+                  "available_reason" : {
+                    "description" : "Only when available is false: disc_image_missing (file moved or deleted, sidecar still present), source_unreachable (mount gone), being_copied (file still growing)",
+                    "enum" : [
+                      "disc_image_missing",
+                      "source_unreachable",
+                      "being_copied"
+                    ],
+                    "type" : "string"
+                  },
+                  "backdrop" : {
+                    "description" : "Landscape image (path), for landscape cards",
+                    "type" : "string"
+                  },
+                  "conversion" : {
+                    "description" : "DVD variant (MPEG-2): possible (nothing created yet), waiting/running (job convert_video), done (variant converted to H.264)",
+                    "enum" : [
+                      "possible",
+                      "waiting",
+                      "running",
+                      "done"
+                    ],
+                    "type" : "string"
+                  },
+                  "formats" : {
+                    "description" : "Formats of the reachable variants by resolution, best first",
+                    "items" : {
+                      "enum" : [
+                        "uhd",
+                        "bluray",
+                        "dvd"
+                      ],
+                      "type" : "string"
+                    },
+                    "type" : "array"
+                  },
+                  "genres" : {
+                    "items" : {
+                      "type" : "string"
+                    },
+                    "type" : "array"
+                  },
+                  "hdr" : {
+                    "description" : "HDR types of the variants without sdr (hdr10, hdr10plus, hlg, dv5, dv7, dv8)",
+                    "items" : {
+                      "type" : "string"
+                    },
+                    "type" : "array"
+                  },
+                  "id" : {
+                    "type" : "string"
+                  },
+                  "kind" : {
+                    "enum" : [
+                      "movie",
+                      "episode",
+                      "extra"
+                    ],
+                    "type" : "string"
+                  },
+                  "logo" : {
+                    "description" : "Title logo (path, PNG with transparent background)",
+                    "type" : "string"
+                  },
+                  "match_reason" : {
+                    "description" : "Only in searches: what the title was matched on; the list is ordered by it (title before title_start before title_words before title_partial before cast)",
+                    "enum" : [
+                      "title",
+                      "title_start",
+                      "title_words",
+                      "title_partial",
+                      "original_title",
+                      "series",
+                      "cast",
+                      "director",
+                      "typo",
+                      "content",
+                      "year"
+                    ],
+                    "type" : "string"
+                  },
+                  "original_title" : {
+                    "type" : "string"
+                  },
+                  "poster" : {
+                    "type" : "string"
+                  },
+                  "relevance" : {
+                    "type" : "number"
+                  },
+                  "resolution" : {
+                    "description" : "Highest resolution: 2160p, 1080p, 720p, 576p, 480p",
+                    "type" : "string"
+                  },
+                  "runtime" : {
+                    "description" : "Seconds, from the metadata",
+                    "type" : "number"
+                  },
+                  "runtime_expected" : {
+                    "type" : "number"
+                  },
+                  "series" : {
+                    "type" : "object"
+                  },
+                  "status" : {
+                    "enum" : [
+                      "confirmed",
+                      "suggestion",
+                      "open"
+                    ],
+                    "type" : "string"
+                  },
+                  "title" : {
+                    "type" : "string"
+                  },
+                  "tmdb_id" : {
+                    "type" : "integer"
+                  },
+                  "watchlisted" : {
+                    "description" : "On the account's watchlist",
+                    "type" : "boolean"
+                  },
+                  "year" : {
+                    "type" : "integer"
+                  }
+                },
+                "required" : [
+                  "id",
+                  "kind",
+                  "title",
+                  "status",
+                  "available"
+                ],
+                "type" : "object"
+              },
+              "id" : {
+                "type" : "string"
+              },
+              "logo" : {
+                "type" : "string"
+              },
+              "next_episode" : {
+                "properties" : {
+                  "available" : {
+                    "type" : "boolean"
+                  },
+                  "available_reason" : {
+                    "description" : "Only when available is false: disc_image_missing (file moved or deleted, sidecar still present), source_unreachable (mount gone), being_copied (file still growing)",
+                    "enum" : [
+                      "disc_image_missing",
+                      "source_unreachable",
+                      "being_copied"
+                    ],
+                    "type" : "string"
+                  },
+                  "backdrop" : {
+                    "description" : "Landscape image (path), for landscape cards",
+                    "type" : "string"
+                  },
+                  "conversion" : {
+                    "description" : "DVD variant (MPEG-2): possible (nothing created yet), waiting/running (job convert_video), done (variant converted to H.264)",
+                    "enum" : [
+                      "possible",
+                      "waiting",
+                      "running",
+                      "done"
+                    ],
+                    "type" : "string"
+                  },
+                  "formats" : {
+                    "description" : "Formats of the reachable variants by resolution, best first",
+                    "items" : {
+                      "enum" : [
+                        "uhd",
+                        "bluray",
+                        "dvd"
+                      ],
+                      "type" : "string"
+                    },
+                    "type" : "array"
+                  },
+                  "genres" : {
+                    "items" : {
+                      "type" : "string"
+                    },
+                    "type" : "array"
+                  },
+                  "hdr" : {
+                    "description" : "HDR types of the variants without sdr (hdr10, hdr10plus, hlg, dv5, dv7, dv8)",
+                    "items" : {
+                      "type" : "string"
+                    },
+                    "type" : "array"
+                  },
+                  "id" : {
+                    "type" : "string"
+                  },
+                  "kind" : {
+                    "enum" : [
+                      "movie",
+                      "episode",
+                      "extra"
+                    ],
+                    "type" : "string"
+                  },
+                  "logo" : {
+                    "description" : "Title logo (path, PNG with transparent background)",
+                    "type" : "string"
+                  },
+                  "match_reason" : {
+                    "description" : "Only in searches: what the title was matched on; the list is ordered by it (title before title_start before title_words before title_partial before cast)",
+                    "enum" : [
+                      "title",
+                      "title_start",
+                      "title_words",
+                      "title_partial",
+                      "original_title",
+                      "series",
+                      "cast",
+                      "director",
+                      "typo",
+                      "content",
+                      "year"
+                    ],
+                    "type" : "string"
+                  },
+                  "original_title" : {
+                    "type" : "string"
+                  },
+                  "poster" : {
+                    "type" : "string"
+                  },
+                  "relevance" : {
+                    "type" : "number"
+                  },
+                  "resolution" : {
+                    "description" : "Highest resolution: 2160p, 1080p, 720p, 576p, 480p",
+                    "type" : "string"
+                  },
+                  "runtime" : {
+                    "description" : "Seconds, from the metadata",
+                    "type" : "number"
+                  },
+                  "runtime_expected" : {
+                    "type" : "number"
+                  },
+                  "series" : {
+                    "type" : "object"
+                  },
+                  "status" : {
+                    "enum" : [
+                      "confirmed",
+                      "suggestion",
+                      "open"
+                    ],
+                    "type" : "string"
+                  },
+                  "title" : {
+                    "type" : "string"
+                  },
+                  "tmdb_id" : {
+                    "type" : "integer"
+                  },
+                  "watchlisted" : {
+                    "description" : "On the account's watchlist",
+                    "type" : "boolean"
+                  },
+                  "year" : {
+                    "type" : "integer"
+                  }
+                },
+                "required" : [
+                  "id",
+                  "kind",
+                  "title",
+                  "status",
+                  "available"
+                ],
+                "type" : "object"
+              },
+              "poster" : {
+                "type" : "string"
+              },
+              "seasons" : {
+                "items" : {
+                  "properties" : {
+                    "episodes" : {
+                      "type" : "integer"
+                    },
+                    "number" : {
+                      "type" : "integer"
+                    }
+                  },
+                  "required" : [
+                    "number",
+                    "episodes"
+                  ],
+                  "type" : "object"
+                },
+                "type" : "array"
+              },
+              "title" : {
+                "type" : "string"
+              },
+              "tmdb_id" : {
+                "type" : "integer"
+              },
+              "watched" : {
+                "type" : "integer"
+              },
+              "wikidata_id" : {
+                "type" : "string"
+              }
+            },
+            "required" : [
+              "id",
+              "title",
+              "seasons",
+              "episodes"
+            ],
+            "type" : "object"
+          },
+          "type" : "array"
+        },
+        "next" : {
+          "type" : "string"
+        },
+        "total" : {
+          "type" : "integer"
+        }
+      },
+      "required" : [
+        "items"
+      ],
+      "type" : "object"
+    },
+    "title" : "List series"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : true,
+      "title" : "Episodes of a series"
+    },
+    "description" : "Episodes of a series in order (season, episode), optionally only one season. The IDs work for check_title and start_playback.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "after" : {
+          "description" : "Next page: the value of next from the previous response (like after in REST)",
+          "type" : "string"
+        },
+        "from" : {
+          "default" : 0,
+          "deprecated" : true,
+          "description" : "Deprecated, removed with protocol 1.0.0: index of the first item. New: after",
+          "minimum" : 0,
+          "type" : "integer"
+        },
+        "limit" : {
+          "default" : 20,
+          "maximum" : 100,
+          "minimum" : 1,
+          "type" : "integer"
+        },
+        "season" : {
+          "minimum" : 0,
+          "type" : "integer"
+        },
+        "series_id" : {
+          "description" : "Series ID from list_series, e.g. ser-1399",
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "series_id"
+      ],
+      "type" : "object"
+    },
+    "name" : "list_episodes",
+    "outputSchema" : {
+      "properties" : {
+        "items" : {
+          "items" : {
+            "properties" : {
+              "available" : {
+                "type" : "boolean"
+              },
+              "available_reason" : {
+                "description" : "Only when available is false: disc_image_missing (file moved or deleted, sidecar still present), source_unreachable (mount gone), being_copied (file still growing)",
+                "enum" : [
+                  "disc_image_missing",
+                  "source_unreachable",
+                  "being_copied"
+                ],
+                "type" : "string"
+              },
+              "backdrop" : {
+                "description" : "Landscape image (path), for landscape cards",
+                "type" : "string"
+              },
+              "conversion" : {
+                "description" : "DVD variant (MPEG-2): possible (nothing created yet), waiting/running (job convert_video), done (variant converted to H.264)",
+                "enum" : [
+                  "possible",
+                  "waiting",
+                  "running",
+                  "done"
+                ],
+                "type" : "string"
+              },
+              "formats" : {
+                "description" : "Formats of the reachable variants by resolution, best first",
+                "items" : {
+                  "enum" : [
+                    "uhd",
+                    "bluray",
+                    "dvd"
+                  ],
+                  "type" : "string"
+                },
+                "type" : "array"
+              },
+              "genres" : {
+                "items" : {
+                  "type" : "string"
+                },
+                "type" : "array"
+              },
+              "hdr" : {
+                "description" : "HDR types of the variants without sdr (hdr10, hdr10plus, hlg, dv5, dv7, dv8)",
+                "items" : {
+                  "type" : "string"
+                },
+                "type" : "array"
+              },
+              "id" : {
+                "type" : "string"
+              },
+              "kind" : {
+                "enum" : [
+                  "movie",
+                  "episode",
+                  "extra"
+                ],
+                "type" : "string"
+              },
+              "logo" : {
+                "description" : "Title logo (path, PNG with transparent background)",
+                "type" : "string"
+              },
+              "match_reason" : {
+                "description" : "Only in searches: what the title was matched on; the list is ordered by it (title before title_start before title_words before title_partial before cast)",
+                "enum" : [
+                  "title",
+                  "title_start",
+                  "title_words",
+                  "title_partial",
+                  "original_title",
+                  "series",
+                  "cast",
+                  "director",
+                  "typo",
+                  "content",
+                  "year"
+                ],
+                "type" : "string"
+              },
+              "original_title" : {
+                "type" : "string"
+              },
+              "poster" : {
+                "type" : "string"
+              },
+              "relevance" : {
+                "type" : "number"
+              },
+              "resolution" : {
+                "description" : "Highest resolution: 2160p, 1080p, 720p, 576p, 480p",
+                "type" : "string"
+              },
+              "runtime" : {
+                "description" : "Seconds, from the metadata",
+                "type" : "number"
+              },
+              "runtime_expected" : {
+                "type" : "number"
+              },
+              "series" : {
+                "type" : "object"
+              },
+              "status" : {
+                "enum" : [
+                  "confirmed",
+                  "suggestion",
+                  "open"
+                ],
+                "type" : "string"
+              },
+              "title" : {
+                "type" : "string"
+              },
+              "tmdb_id" : {
+                "type" : "integer"
+              },
+              "watchlisted" : {
+                "description" : "On the account's watchlist",
+                "type" : "boolean"
+              },
+              "year" : {
+                "type" : "integer"
+              }
+            },
+            "required" : [
+              "id",
+              "kind",
+              "title",
+              "status",
+              "available"
+            ],
+            "type" : "object"
+          },
+          "type" : "array"
+        },
+        "next" : {
+          "type" : "string"
+        },
+        "total" : {
+          "type" : "integer"
+        }
+      },
+      "required" : [
+        "items",
+        "total"
+      ],
+      "type" : "object"
+    },
+    "title" : "Episodes of a series"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : true,
+      "title" : "Get offset"
+    },
+    "description" : "Audio and subtitle offset of a variant in milliseconds (positive: later). Never set: both 0.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "file_id" : {
+          "description" : "Variant ID from check_title (title.variants[].id), e.g. dat-3",
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "file_id"
+      ],
+      "type" : "object"
+    },
+    "name" : "get_offset",
+    "outputSchema" : {
+      "properties" : {
+        "audio_ms" : {
+          "type" : "integer"
+        },
+        "changed_at" : {
+          "type" : "string"
+        },
+        "device_id" : {
+          "type" : "string"
+        },
+        "file_id" : {
+          "type" : "string"
+        },
+        "subtitle_ms" : {
+          "type" : "integer"
+        }
+      },
+      "required" : [
+        "file_id",
+        "audio_ms",
+        "subtitle_ms"
+      ],
+      "type" : "object"
+    },
+    "title" : "Get offset"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : false,
+      "title" : "Set offset"
+    },
+    "description" : "Sets the audio and/or subtitle offset of a variant (milliseconds, -5000 to 5000, positive: later). Applies to all devices; values not given stay unchanged.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "audio_ms" : {
+          "maximum" : 5000,
+          "minimum" : -5000,
+          "type" : "integer"
+        },
+        "file_id" : {
+          "description" : "Variant ID from check_title (title.variants[].id), e.g. dat-3",
+          "type" : "string"
+        },
+        "subtitle_ms" : {
+          "maximum" : 5000,
+          "minimum" : -5000,
+          "type" : "integer"
+        }
+      },
+      "required" : [
+        "file_id"
+      ],
+      "type" : "object"
+    },
+    "name" : "set_offset",
+    "outputSchema" : {
+      "properties" : {
+        "audio_ms" : {
+          "type" : "integer"
+        },
+        "changed_at" : {
+          "type" : "string"
+        },
+        "device_id" : {
+          "type" : "string"
+        },
+        "file_id" : {
+          "type" : "string"
+        },
+        "subtitle_ms" : {
+          "type" : "integer"
+        }
+      },
+      "required" : [
+        "file_id",
+        "audio_ms",
+        "subtitle_ms"
+      ],
+      "type" : "object"
+    },
+    "title" : "Set offset"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : false,
+      "openWorldHint" : false,
+      "readOnlyHint" : false,
+      "title" : "Decide duplicate movies"
+    },
+    "description" : "Decides on titles that may be the same movie (open_matches, duplicates): consolidate makes one title with all variants, separated marks them as different movies. Only after asking the user.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "decision" : {
+          "enum" : [
+            "consolidate",
+            "separated"
+          ],
+          "type" : "string"
+        },
+        "title_ids" : {
+          "description" : "Title IDs of the group",
+          "items" : {
+            "type" : "string"
+          },
+          "minItems" : 2,
+          "type" : "array"
+        }
+      },
+      "required" : [
+        "title_ids",
+        "decision"
+      ],
+      "type" : "object"
+    },
+    "name" : "decide_duplicates",
+    "outputSchema" : {
+      "properties" : {
+        "decision" : {
+          "enum" : [
+            "consolidate",
+            "separated"
+          ],
+          "type" : "string"
+        },
+        "remains" : {
+          "type" : "string"
+        },
+        "removed" : {
+          "items" : {
+            "type" : "string"
+          },
+          "type" : "array"
+        }
+      },
+      "required" : [
+        "decision"
+      ],
+      "type" : "object"
+    },
+    "title" : "Decide duplicate movies"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : true,
+      "title" : "Check server (diagnosis)"
+    },
+    "description" : "Checks system, service, folders and permissions (data, sources, backup), network, Bonjour, storage and the last warnings in the log; per point snapshot ok, hint or problem and, where needed, next_step. Contains no secrets (no tokens, keys, pairing codes). First step when a user describes a problem with installation or operation; address problems first, hints afterwards. Changes nothing. Requires the manage permission.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+
+      },
+      "required" : [
+
+      ],
+      "type" : "object"
+    },
+    "name" : "diagnose",
+    "outputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "hints" : {
+          "type" : "integer"
+        },
+        "points" : {
+          "items" : {
+            "additionalProperties" : false,
+            "properties" : {
+              "area" : {
+                "enum" : [
+                  "system",
+                  "service",
+                  "folder",
+                  "network",
+                  "bonjour",
+                  "memory",
+                  "log"
+                ],
+                "type" : "string"
+              },
+              "name" : {
+                "type" : "string"
+              },
+              "next_step" : {
+                "description" : "what to do (missing for ok)",
+                "type" : "string"
+              },
+              "state" : {
+                "enum" : [
+                  "ok",
+                  "hint",
+                  "problem"
+                ],
+                "type" : "string"
+              },
+              "text" : {
+                "type" : "string"
+              }
+            },
+            "required" : [
+              "area",
+              "name",
+              "state",
+              "text"
+            ],
+            "type" : "object"
+          },
+          "type" : "array"
+        },
+        "problems" : {
+          "type" : "integer"
+        },
+        "system" : {
+          "type" : "string"
+        },
+        "time" : {
+          "type" : "string"
+        },
+        "version" : {
+          "type" : "string"
+        },
+        "warnings" : {
+          "description" : "last warnings and errors from the log, redacted",
+          "items" : {
+            "type" : "string"
+          },
+          "type" : "array"
+        }
+      },
+      "required" : [
+        "version",
+        "system",
+        "time",
+        "problems",
+        "hints",
+        "points",
+        "warnings"
+      ],
+      "type" : "object"
+    },
+    "title" : "Check server (diagnosis)"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : true,
+      "title" : "Create bug report for GitHub"
+    },
+    "description" : "Creates a ready bug report (Markdown) for a GitHub issue: description, environment, diagnosis as a table, last warnings. Tokens, pairing codes, key values, user names in paths, host name and IP addresses are removed. Show the text to the user and let them submit it themselves (https://github.com/cinevia-app/cinevia/issues); send nothing without their yes. Changes nothing. Requires the manage permission.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "description" : {
+          "description" : "what the user did, expected and experienced, in their own words",
+          "type" : "string"
+        }
+      },
+      "required" : [
+
+      ],
+      "type" : "object"
+    },
+    "name" : "create_report",
+    "outputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "text" : {
+          "description" : "Content of the issue (Markdown)",
+          "type" : "string"
+        },
+        "title" : {
+          "description" : "Suggested title of the issue",
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "title",
+        "text"
+      ],
+      "type" : "object"
+    },
+    "title" : "Create bug report for GitHub"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : true,
+      "title" : "Show pending pairings"
+    },
+    "description" : "Devices currently trying to pair, with their six-digit code (like GET /pairing): device_name, device_kind, platform, code, identifier, valid_until. Tell the user the code and identifier; they compare the identifier with the one on the device and type the code in there. This tool cannot pair or approve by itself. Unknown device: do nothing, the request expires after 5 minutes. Off by default on the server (configuration.json mcpPairing). Requires the manage permission.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+
+      },
+      "required" : [
+
+      ],
+      "type" : "object"
+    },
+    "name" : "pending_pairings",
+    "outputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "items" : {
+          "items" : {
+            "additionalProperties" : false,
+            "properties" : {
+              "approved" : {
+                "type" : "boolean"
+              },
+              "code" : {
+                "type" : "string"
+              },
+              "device_kind" : {
+                "type" : "string"
+              },
+              "device_name" : {
+                "type" : "string"
+              },
+              "id" : {
+                "type" : "string"
+              },
+              "identifier" : {
+                "type" : "string"
+              },
+              "platform" : {
+                "type" : "string"
+              },
+              "valid_until" : {
+                "type" : "string"
+              }
+            },
+            "required" : [
+              "id",
+              "code",
+              "valid_until"
+            ],
+            "type" : "object"
+          },
+          "type" : "array"
+        }
+      },
+      "required" : [
+        "items"
+      ],
+      "type" : "object"
+    },
+    "title" : "Show pending pairings"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : true,
+      "title" : "Server state (starting point)"
+    },
+    "description" : "Short overview as the first step in every conversation about Cinevia: version, whether the server is set up, sources (reachable, files), number of titles, how many titles still need review, how many devices are waiting for pairing (without code), companion audio (on/off, how many variants have it) and open hints from the diagnosis (without log). next_steps names what makes sense next (set up, choose a source, pair a device, companion audio, review matches). Explanations: resources cinevia://help/{topic}, prompt cinevia_introduction. Contains no secrets. Changes nothing. Requires the read permission.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "language" : {
+          "default" : "de",
+          "description" : "Language of the texts (genres, description)",
+          "enum" : [
+            "de",
+            "en"
+          ],
+          "type" : "string"
+        }
+      },
+      "required" : [
+
+      ],
+      "type" : "object"
+    },
+    "name" : "status",
+    "outputSchema" : {
+      "properties" : {
+        "companion_audio" : {
+          "properties" : {
+            "affected" : {
+              "type" : "integer"
+            },
+            "automatic" : {
+              "type" : "boolean"
+            },
+            "with" : {
+              "type" : "integer"
+            }
+          },
+          "required" : [
+            "automatic",
+            "with",
+            "affected"
+          ],
+          "type" : "object"
+        },
+        "hints" : {
+          "description" : "Diagnosis points with snapshot problem or hint, problems first",
+          "items" : {
+            "additionalProperties" : false,
+            "properties" : {
+              "area" : {
+                "enum" : [
+                  "system",
+                  "service",
+                  "folder",
+                  "network",
+                  "bonjour",
+                  "memory",
+                  "log"
+                ],
+                "type" : "string"
+              },
+              "name" : {
+                "type" : "string"
+              },
+              "next_step" : {
+                "description" : "what to do (missing for ok)",
+                "type" : "string"
+              },
+              "state" : {
+                "enum" : [
+                  "ok",
+                  "hint",
+                  "problem"
+                ],
+                "type" : "string"
+              },
+              "text" : {
+                "type" : "string"
+              }
+            },
+            "required" : [
+              "area",
+              "name",
+              "state",
+              "text"
+            ],
+            "type" : "object"
+          },
+          "type" : "array"
+        },
+        "next_steps" : {
+          "items" : {
+            "type" : "string"
+          },
+          "type" : "array"
+        },
+        "pending_pairings" : {
+          "description" : "Devices currently waiting for pairing (code: pending_pairings or at the server)",
+          "type" : "integer"
+        },
+        "setup" : {
+          "description" : "done as soon as there is an access with the manage permission",
+          "enum" : [
+            "done",
+            "open"
+          ],
+          "type" : "string"
+        },
+        "sources" : {
+          "items" : {
+            "properties" : {
+              "files" : {
+                "type" : "integer"
+              },
+              "id" : {
+                "type" : "string"
+              },
+              "name" : {
+                "type" : "string"
+              },
+              "reachable" : {
+                "type" : "boolean"
+              }
+            },
+            "required" : [
+              "id",
+              "name",
+              "reachable"
+            ],
+            "type" : "object"
+          },
+          "type" : "array"
+        },
+        "title" : {
+          "description" : "Titles in the catalog (movies, episodes, extras)",
+          "type" : "integer"
+        },
+        "to_check" : {
+          "description" : "Titles with status open or suggestion",
+          "type" : "integer"
+        },
+        "version" : {
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "version",
+        "setup",
+        "sources",
+        "title",
+        "pending_pairings",
+        "hints",
+        "next_steps"
+      ],
+      "type" : "object"
+    },
+    "title" : "Server state (starting point)"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : true,
+      "title" : "Check for server update"
+    },
+    "description" : "State of the self-update (like GET /update): running version, channel, whether a newer version is available, and how the last run ended (state, reason). With now true the server reads the release list immediately (otherwise daily in the night window). Nothing is installed. Requires the manage permission.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "now" : {
+          "description" : "Read the release list now",
+          "type" : "boolean"
+        }
+      },
+      "required" : [
+
+      ],
+      "type" : "object"
+    },
+    "name" : "check_update",
+    "outputSchema" : {
+      "properties" : {
+        "available" : {
+          "description" : "newer version: version, date, hint",
+          "type" : [
+            "object",
+            "null"
+          ]
+        },
+        "channel" : {
+          "description" : "Address of the release list; null = off",
+          "type" : [
+            "string",
+            "null"
+          ]
+        },
+        "detail" : {
+          "type" : "string"
+        },
+        "hint" : {
+          "type" : "string"
+        },
+        "last_checked" : {
+          "type" : [
+            "string",
+            "null"
+          ]
+        },
+        "mode" : {
+          "enum" : [
+            "automatic",
+            "self",
+            "manual"
+          ],
+          "type" : "string"
+        },
+        "percent" : {
+          "type" : "integer"
+        },
+        "reason" : {
+          "description" : "why it failed (channel_unreachable, checksum_wrong, signature_wrong ...)",
+          "type" : "string"
+        },
+        "restart_at" : {
+          "description" : "Step announcement: from then on the server installs and restarts",
+          "type" : "string"
+        },
+        "restart_needed" : {
+          "type" : "boolean"
+        },
+        "state" : {
+          "enum" : [
+            "none",
+            "available",
+            "running",
+            "done",
+            "failed"
+          ],
+          "type" : "string"
+        },
+        "step" : {
+          "type" : "string"
+        },
+        "version" : {
+          "description" : "running version",
+          "type" : "string"
+        },
+        "waiting_until" : {
+          "description" : "Step wait: the server waits at most this long for the streams to end",
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "version",
+        "state",
+        "mode"
+      ],
+      "type" : "object"
+    },
+    "title" : "Check for server update"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : false,
+      "openWorldHint" : false,
+      "readOnlyHint" : false,
+      "title" : "Install new server version"
+    },
+    "description" : "Downloads the available version, checks SHA-256 and signature and installs it (like POST /update/install); the server restarts in the process. If a stream is running, it waits up to ten minutes for it to end (step wait, waiting_until) and otherwise does not install (reason stream_running); only with despite_stream is playback briefly interrupted, and the restart is announced to the viewers beforehand. Responds immediately with state running; check_update shows the outcome. Only when the user explicitly wants it, and name the version with check_update first. Requires the manage permission.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "despite_stream" : {
+          "description" : "do not wait for running streams to end; the restart is announced to the viewers 30 seconds beforehand. Only when the user explicitly wants that",
+          "type" : "boolean"
+        },
+        "version" : {
+          "description" : "expected version from check_update (available.version)",
+          "type" : "string"
+        }
+      },
+      "required" : [
+
+      ],
+      "type" : "object"
+    },
+    "name" : "install_update",
+    "outputSchema" : {
+      "properties" : {
+        "available" : {
+          "description" : "newer version: version, date, hint",
+          "type" : [
+            "object",
+            "null"
+          ]
+        },
+        "channel" : {
+          "description" : "Address of the release list; null = off",
+          "type" : [
+            "string",
+            "null"
+          ]
+        },
+        "detail" : {
+          "type" : "string"
+        },
+        "hint" : {
+          "type" : "string"
+        },
+        "last_checked" : {
+          "type" : [
+            "string",
+            "null"
+          ]
+        },
+        "mode" : {
+          "enum" : [
+            "automatic",
+            "self",
+            "manual"
+          ],
+          "type" : "string"
+        },
+        "percent" : {
+          "type" : "integer"
+        },
+        "reason" : {
+          "description" : "why it failed (channel_unreachable, checksum_wrong, signature_wrong ...)",
+          "type" : "string"
+        },
+        "restart_at" : {
+          "description" : "Step announcement: from then on the server installs and restarts",
+          "type" : "string"
+        },
+        "restart_needed" : {
+          "type" : "boolean"
+        },
+        "state" : {
+          "enum" : [
+            "none",
+            "available",
+            "running",
+            "done",
+            "failed"
+          ],
+          "type" : "string"
+        },
+        "step" : {
+          "type" : "string"
+        },
+        "version" : {
+          "description" : "running version",
+          "type" : "string"
+        },
+        "waiting_until" : {
+          "description" : "Step wait: the server waits at most this long for the streams to end",
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "version",
+        "state",
+        "mode"
+      ],
+      "type" : "object"
+    },
+    "title" : "Install new server version"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : true,
+      "title" : "Get watchlist"
+    },
+    "description" : "Titles on the watchlist of the active profile (the profile of the device or token the model is connected with), most recently added first, with short form. Each profile has its own watchlist.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "after" : {
+          "description" : "Next page: the value of next from the previous response (like after in REST)",
+          "type" : "string"
+        },
+        "from" : {
+          "default" : 0,
+          "deprecated" : true,
+          "description" : "Deprecated, removed with protocol 1.0.0: index of the first item. New: after",
+          "minimum" : 0,
+          "type" : "integer"
+        },
+        "language" : {
+          "default" : "de",
+          "description" : "Language of the texts (genres, description)",
+          "enum" : [
+            "de",
+            "en"
+          ],
+          "type" : "string"
+        },
+        "limit" : {
+          "default" : 20,
+          "maximum" : 100,
+          "minimum" : 1,
+          "type" : "integer"
+        }
+      },
+      "required" : [
+
+      ],
+      "type" : "object"
+    },
+    "name" : "get_watchlist",
+    "outputSchema" : {
+      "properties" : {
+        "items" : {
+          "items" : {
+            "properties" : {
+              "added_at" : {
+                "type" : "string"
+              },
+              "list" : {
+                "type" : "string"
+              },
+              "title" : {
+                "properties" : {
+                  "available" : {
+                    "type" : "boolean"
+                  },
+                  "available_reason" : {
+                    "description" : "Only when available is false: disc_image_missing (file moved or deleted, sidecar still present), source_unreachable (mount gone), being_copied (file still growing)",
+                    "enum" : [
+                      "disc_image_missing",
+                      "source_unreachable",
+                      "being_copied"
+                    ],
+                    "type" : "string"
+                  },
+                  "backdrop" : {
+                    "description" : "Landscape image (path), for landscape cards",
+                    "type" : "string"
+                  },
+                  "conversion" : {
+                    "description" : "DVD variant (MPEG-2): possible (nothing created yet), waiting/running (job convert_video), done (variant converted to H.264)",
+                    "enum" : [
+                      "possible",
+                      "waiting",
+                      "running",
+                      "done"
+                    ],
+                    "type" : "string"
+                  },
+                  "formats" : {
+                    "description" : "Formats of the reachable variants by resolution, best first",
+                    "items" : {
+                      "enum" : [
+                        "uhd",
+                        "bluray",
+                        "dvd"
+                      ],
+                      "type" : "string"
+                    },
+                    "type" : "array"
+                  },
+                  "genres" : {
+                    "items" : {
+                      "type" : "string"
+                    },
+                    "type" : "array"
+                  },
+                  "hdr" : {
+                    "description" : "HDR types of the variants without sdr (hdr10, hdr10plus, hlg, dv5, dv7, dv8)",
+                    "items" : {
+                      "type" : "string"
+                    },
+                    "type" : "array"
+                  },
+                  "id" : {
+                    "type" : "string"
+                  },
+                  "kind" : {
+                    "enum" : [
+                      "movie",
+                      "episode",
+                      "extra"
+                    ],
+                    "type" : "string"
+                  },
+                  "logo" : {
+                    "description" : "Title logo (path, PNG with transparent background)",
+                    "type" : "string"
+                  },
+                  "match_reason" : {
+                    "description" : "Only in searches: what the title was matched on; the list is ordered by it (title before title_start before title_words before title_partial before cast)",
+                    "enum" : [
+                      "title",
+                      "title_start",
+                      "title_words",
+                      "title_partial",
+                      "original_title",
+                      "series",
+                      "cast",
+                      "director",
+                      "typo",
+                      "content",
+                      "year"
+                    ],
+                    "type" : "string"
+                  },
+                  "original_title" : {
+                    "type" : "string"
+                  },
+                  "poster" : {
+                    "type" : "string"
+                  },
+                  "relevance" : {
+                    "type" : "number"
+                  },
+                  "resolution" : {
+                    "description" : "Highest resolution: 2160p, 1080p, 720p, 576p, 480p",
+                    "type" : "string"
+                  },
+                  "runtime" : {
+                    "description" : "Seconds, from the metadata",
+                    "type" : "number"
+                  },
+                  "runtime_expected" : {
+                    "type" : "number"
+                  },
+                  "series" : {
+                    "type" : "object"
+                  },
+                  "status" : {
+                    "enum" : [
+                      "confirmed",
+                      "suggestion",
+                      "open"
+                    ],
+                    "type" : "string"
+                  },
+                  "title" : {
+                    "type" : "string"
+                  },
+                  "tmdb_id" : {
+                    "type" : "integer"
+                  },
+                  "watchlisted" : {
+                    "description" : "On the account's watchlist",
+                    "type" : "boolean"
+                  },
+                  "year" : {
+                    "type" : "integer"
+                  }
+                },
+                "required" : [
+                  "id",
+                  "kind",
+                  "title",
+                  "status",
+                  "available"
+                ],
+                "type" : "object"
+              },
+              "title_id" : {
+                "type" : "string"
+              }
+            },
+            "required" : [
+              "title_id",
+              "list",
+              "added_at"
+            ],
+            "type" : "object"
+          },
+          "type" : "array"
+        },
+        "next" : {
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "items"
+      ],
+      "type" : "object"
+    },
+    "title" : "Get watchlist"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : false,
+      "title" : "Set watchlist"
+    },
+    "description" : "Puts a title on the watchlist of the active profile (watchlisted true) or takes it off (false). Idempotent.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "title_id" : {
+          "description" : "Title ID from search_titles, e.g. tit-12",
+          "type" : "string"
+        },
+        "watchlisted" : {
+          "type" : "boolean"
+        }
+      },
+      "required" : [
+        "title_id",
+        "watchlisted"
+      ],
+      "type" : "object"
+    },
+    "name" : "set_watchlist",
+    "outputSchema" : {
+      "properties" : {
+        "added_at" : {
+          "type" : "string"
+        },
+        "title_id" : {
+          "type" : "string"
+        },
+        "watchlisted" : {
+          "type" : "boolean"
+        }
+      },
+      "required" : [
+        "title_id",
+        "watchlisted"
+      ],
+      "type" : "object"
+    },
+    "title" : "Set watchlist"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : true,
+      "title" : "List profiles"
+    },
+    "description" : "Profiles of the server (name, color, symbol, age rating, whether a PIN is set) and the active profile of this connection. Watchlist, progress and offset apply per profile; titles above the age rating of the active profile are missing from the lists. Only the human can switch, in the app (PIN).",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+
+      },
+      "required" : [
+
+      ],
+      "type" : "object"
+    },
+    "name" : "list_profiles",
+    "outputSchema" : {
+      "properties" : {
+        "active" : {
+          "description" : "Profile ID of this connection",
+          "type" : "string"
+        },
+        "items" : {
+          "items" : {
+            "properties" : {
+              "changed_at" : {
+                "type" : "string"
+              },
+              "color" : {
+                "type" : "string"
+              },
+              "created_at" : {
+                "type" : "string"
+              },
+              "fsk" : {
+                "type" : "integer"
+              },
+              "id" : {
+                "type" : "string"
+              },
+              "name" : {
+                "type" : "string"
+              },
+              "pin_set" : {
+                "type" : "boolean"
+              },
+              "show_without_fsk" : {
+                "type" : "boolean"
+              },
+              "standard" : {
+                "type" : "boolean"
+              },
+              "symbol" : {
+                "type" : "string"
+              }
+            },
+            "required" : [
+              "id",
+              "name",
+              "pin_set",
+              "standard",
+              "created_at"
+            ],
+            "type" : "object"
+          },
+          "type" : "array"
+        }
+      },
+      "required" : [
+        "items",
+        "active"
+      ],
+      "type" : "object"
+    },
+    "title" : "List profiles"
+  }
+]

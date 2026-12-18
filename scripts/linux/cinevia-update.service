@@ -1,0 +1,14 @@
+# Self-update helper, started by cinevia-update.path (docs/operations.md
+# "Update without manual work"). Runs as root: swaps binaries, web client and units, restarts the
+# server, falls back if the new version does not start, and writes result.json for the server.
+
+[Unit]
+Description=Install the self-update of the media library server
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/share/cinevia/tools/update.sh --job /var/lib/cinevia/update
+TimeoutStartSec=15min
+SyslogIdentifier=cinevia-update
+PrivateTmp=yes

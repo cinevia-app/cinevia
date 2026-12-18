@@ -1,0 +1,7810 @@
+{
+  "source_sha256": "967d0fdfcb94b438fb46b50b451f9c0382fe185128a39d99b75cd56002b4fbab",
+  "schemas": [
+    "CatalogExport",
+    "Problem",
+    "MessageValues",
+    "Cursor",
+    "Permission",
+    "MediaKind",
+    "SourceItem",
+    "Me",
+    "Profile",
+    "ProfileCreation",
+    "ProfileChange",
+    "ProfileSelection",
+    "ProfileChanged",
+    "AuditItem",
+    "DiscImageFolder",
+    "SourceContent",
+    "ServerInfo",
+    "BackupChecked",
+    "Update",
+    "ChannelTrust",
+    "ChannelCertificate",
+    "ChannelTrustSet",
+    "UpdateState",
+    "UpdateMethod",
+    "UpdateReason",
+    "Approval",
+    "UpdateInstall",
+    "RestartAnnouncement",
+    "Setup",
+    "Last",
+    "Health",
+    "HealthReason",
+    "SetupRequest",
+    "SetupResult",
+    "Drives",
+    "Drive",
+    "SourceCreation",
+    "PairingRequest",
+    "PairingProcess",
+    "PairingWaiting",
+    "PairingResult",
+    "Token",
+    "MatchStatus",
+    "TitleKind",
+    "ConversionStatus",
+    "TitleSummary",
+    "ListItem",
+    "ListChanged",
+    "SeriesReference",
+    "Title",
+    "ImageAttribution",
+    "CheckReport",
+    "CheckLevel",
+    "CheckResult",
+    "CheckSummary",
+    "Identity",
+    "Evidence",
+    "IdentityChange",
+    "CheckItem",
+    "FileKind",
+    "File",
+    "Location",
+    "Tech",
+    "Container",
+    "VideoCodec",
+    "HDR",
+    "AudioCodec",
+    "SubtitleFormat",
+    "AudioTrack",
+    "SubtitleTrack",
+    "SubtitleImages",
+    "Chapter",
+    "Source",
+    "SourceLink",
+    "OrphanedSidecar",
+    "OrphanedSidecarItem",
+    "Still",
+    "StillList",
+    "StillDiscarded",
+    "SourceFindings",
+    "SourceFinding",
+    "Cleanup",
+    "DeviceKind",
+    "Capabilities",
+    "CapabilityRule",
+    "RuleCondition",
+    "RuleOutcome",
+    "Device",
+    "PlaybackState",
+    "PlaybackStart",
+    "ControlCommand",
+    "CommandAck",
+    "PlaybackProgress",
+    "ProgressMessage",
+    "Offset",
+    "OffsetMessage",
+    "NegotiateRequest",
+    "NegotiateResponse",
+    "Offer",
+    "Reason",
+    "JobKind",
+    "JobStatus",
+    "JobBatch",
+    "BatchResult",
+    "Settings",
+    "IngestStatus",
+    "SettingsChange",
+    "JobOverview",
+    "Enqueue",
+    "EnqueueResult",
+    "JobCreation",
+    "Job",
+    "Event",
+    "Metadata",
+    "Genre",
+    "GenreList",
+    "SearchResult",
+    "Series",
+    "SeriesList",
+    "ReviewList",
+    "Duplicates",
+    "DuplicatesDecision",
+    "DuplicatesResult",
+    "PairingConfirmation",
+    "TokenCreation",
+    "NewToken",
+    "ScanRequest",
+    "DeviceChange",
+    "JobClaim",
+    "ConverterStatus",
+    "ResultReference",
+    "JobMessage",
+    "Sidecar",
+    "SidecarTitle"
+  ],
+  "enums": {
+    "Permission": [
+      "read",
+      "play",
+      "control",
+      "maintain",
+      "convert",
+      "manage",
+      "measure"
+    ],
+    "MediaKind": [
+      "video",
+      "disc_image",
+      "audio",
+      "subtitles",
+      "other"
+    ],
+    "SourceItem.sidecar": [
+      "present",
+      "missing",
+      "orphaned"
+    ],
+    "SourceItem.available_reason": [
+      "disc_image_missing",
+      "source_unreachable",
+      "being_copied"
+    ],
+    "ProfileChanged.kind": [
+      "created",
+      "changed",
+      "removed"
+    ],
+    "ServerInfo.extensions[]": [
+      "hls_remux",
+      "disc_image_content",
+      "subtitle_images",
+      "subtitle_webvtt_ocr",
+      "federation",
+      "converter",
+      "mcp",
+      "dlna",
+      "findings",
+      "update",
+      "sources_runtime",
+      "setup",
+      "angle",
+      "match_reason",
+      "health",
+      "metrics",
+      "pairing_waiting",
+      "restart_announcement",
+      "hls_disc_image",
+      "companion_audio",
+      "pairing_approval"
+    ],
+    "BackupChecked.result": [
+      "ok",
+      "error"
+    ],
+    "ChannelTrust.kind": [
+      "system",
+      "fingerprint",
+      "ca_file"
+    ],
+    "ChannelTrust.source": [
+      "configuration",
+      "web",
+      "default"
+    ],
+    "UpdateState": [
+      "none",
+      "available",
+      "running",
+      "done",
+      "failed"
+    ],
+    "UpdateMethod": [
+      "automatic",
+      "self",
+      "manual"
+    ],
+    "UpdateReason": [
+      "channel_unreachable",
+      "approval_invalid",
+      "load_canceled",
+      "checksum_wrong",
+      "signature_wrong",
+      "install_not_possible",
+      "install_failed",
+      "new_version_fails_to_start",
+      "space_low",
+      "stream_running"
+    ],
+    "Setup": [
+      "open",
+      "done"
+    ],
+    "HealthReason": [
+      "space_low",
+      "backup_space_low",
+      "restart_after_crash",
+      "converter_without_tool",
+      "backup_not_restorable"
+    ],
+    "PairingProcess.status": [
+      "waiting",
+      "paired",
+      "expired",
+      "discarded"
+    ],
+    "MatchStatus": [
+      "confirmed",
+      "suggestion",
+      "open"
+    ],
+    "TitleKind": [
+      "movie",
+      "episode",
+      "extra"
+    ],
+    "TitleSummary.match_reason": [
+      "title",
+      "title_start",
+      "title_words",
+      "title_partial",
+      "original_title",
+      "series",
+      "cast",
+      "director",
+      "typo",
+      "content",
+      "year"
+    ],
+    "TitleSummary.available_reason": [
+      "disc_image_missing",
+      "source_unreachable",
+      "being_copied"
+    ],
+    "TitleSummary.formats[]": [
+      "uhd",
+      "bluray",
+      "dvd"
+    ],
+    "CheckReport.deviations[].severity": [
+      "must",
+      "should"
+    ],
+    "CheckReport.menus": [
+      "not_checked"
+    ],
+    "CheckLevel": [
+      "inner",
+      "reference_comparison",
+      "reference_disc",
+      "outer"
+    ],
+    "CheckResult": [
+      "passed",
+      "deviations",
+      "not_checked"
+    ],
+    "Identity.origin": [
+      "existing",
+      "sidecar",
+      "disc",
+      "tmdb",
+      "wikidata",
+      "nfo",
+      "filename",
+      "user"
+    ],
+    "Evidence.field": [
+      "title",
+      "year",
+      "runtime",
+      "director",
+      "poster",
+      "disc_title",
+      "disc_id",
+      "episode",
+      "note"
+    ],
+    "Evidence.source": [
+      "existing",
+      "sidecar",
+      "disc",
+      "tmdb",
+      "wikidata",
+      "nfo",
+      "filename",
+      "user"
+    ],
+    "CheckItem.candidates[].source": [
+      "existing",
+      "sidecar",
+      "disc",
+      "tmdb",
+      "wikidata",
+      "nfo",
+      "filename",
+      "user"
+    ],
+    "FileKind": [
+      "mkv",
+      "iso",
+      "img",
+      "bdmv_folder",
+      "video_ts_folder",
+      "mp4",
+      "m2ts",
+      "mka"
+    ],
+    "File.role": [
+      "original",
+      "conversion",
+      "companion_audio"
+    ],
+    "File.origin": [
+      "original",
+      "converter"
+    ],
+    "Container": [
+      "mkv",
+      "m2ts",
+      "mpeg_ps",
+      "iso",
+      "img",
+      "mp4",
+      "hls",
+      "mka"
+    ],
+    "VideoCodec": [
+      "hevc",
+      "h264",
+      "mpeg2",
+      "vc1",
+      "av1"
+    ],
+    "HDR": [
+      "sdr",
+      "hdr10",
+      "hdr10plus",
+      "hlg",
+      "dv5",
+      "dv7",
+      "dv8"
+    ],
+    "AudioCodec": [
+      "ac3",
+      "eac3",
+      "dts",
+      "dtshd",
+      "truehd",
+      "pcm",
+      "aac",
+      "mp2",
+      "flac",
+      "alac",
+      "opus"
+    ],
+    "SubtitleFormat": [
+      "pgs",
+      "vobsub",
+      "webvtt",
+      "srt",
+      "ass",
+      "tx3g"
+    ],
+    "SubtitleTrack.offered[]": [
+      "webvtt",
+      "images",
+      "raw"
+    ],
+    "Source.kind": [
+      "local",
+      "nfs_mount",
+      "smb_mount",
+      "server_federation"
+    ],
+    "SourceLink.kind": [
+      "folder",
+      "file"
+    ],
+    "SourceLink.reason": [
+      "outside",
+      "locked",
+      "foreign_owner",
+      "loop",
+      "target_missing"
+    ],
+    "OrphanedSidecarItem.attached[]": [
+      "progress",
+      "watchlist"
+    ],
+    "Still.approval": [
+      "unchecked",
+      "approved"
+    ],
+    "SourceFinding.reason": [
+      "disc_image_missing",
+      "sidecar_orphaned",
+      "companion_audio_orphaned"
+    ],
+    "SourceFinding.candidate.matches": [
+      "name_and_size",
+      "name",
+      "size"
+    ],
+    "SourceFinding.suggestion": [
+      "move",
+      "recompute",
+      "keep",
+      "sidecar_orphan"
+    ],
+    "DeviceKind": [
+      "tv",
+      "phone",
+      "tablet",
+      "computer",
+      "web",
+      "script"
+    ],
+    "Capabilities.frame_rate_smoothing": [
+      "live",
+      "upfront",
+      "none"
+    ],
+    "Device.status": [
+      "paired",
+      "unpaired"
+    ],
+    "PlaybackState.status": [
+      "empty",
+      "loading",
+      "playing",
+      "paused",
+      "finished",
+      "error"
+    ],
+    "ControlCommand.command": [
+      "pause",
+      "next",
+      "stop",
+      "jump",
+      "relative",
+      "chapters",
+      "audio_track",
+      "subtitles",
+      "volume"
+    ],
+    "NegotiateResponse.suggestion.action": [
+      "request_conversion",
+      "request_smoothing",
+      "check_source"
+    ],
+    "Offer.kind": [
+      "original",
+      "disc_image_content",
+      "remux",
+      "conversion"
+    ],
+    "Offer.protocol": [
+      "range",
+      "hls"
+    ],
+    "Offer.subtitles[].mode": [
+      "embedded",
+      "webvtt",
+      "images",
+      "file"
+    ],
+    "Offer.suitability": [
+      "full",
+      "limited"
+    ],
+    "JobKind": [
+      "scan",
+      "import",
+      "enrichment",
+      "conversion",
+      "smooth",
+      "convert_audio",
+      "convert_video",
+      "thumbnail",
+      "checksum",
+      "recognize_subtitles",
+      "backdrop_image"
+    ],
+    "JobStatus": [
+      "waiting",
+      "running",
+      "done",
+      "error",
+      "canceled"
+    ],
+    "Settings.conversion_order": [
+      "continue_watching",
+      "created"
+    ],
+    "SettingsChange.conversion_order": [
+      "continue_watching",
+      "created"
+    ],
+    "JobOverview.waiting_on": [
+      "night_window",
+      "concurrent",
+      "daily_limit"
+    ],
+    "JobOverview.companion_audio.paused": [
+      "off",
+      "space",
+      "playback"
+    ],
+    "Event.type": [
+      "scan.started",
+      "scan.progress",
+      "scan.finished",
+      "title.new",
+      "title.changed",
+      "title.removed",
+      "match.changed",
+      "source.reachable",
+      "source.unreachable",
+      "device.connected",
+      "device.disconnected",
+      "device.command",
+      "playback.state",
+      "progress.changed",
+      "offset.changed",
+      "list.changed",
+      "profile.changed",
+      "job.changed",
+      "job.done",
+      "stream.gap",
+      "update.changed",
+      "server.restart_announced",
+      "server.restart_canceled"
+    ],
+    "DuplicatesDecision.decision": [
+      "consolidate",
+      "separated"
+    ],
+    "DuplicatesResult.decision": [
+      "consolidate",
+      "separated"
+    ],
+    "Sidecar.file.origin": [
+      "original",
+      "converter"
+    ]
+  },
+  "fields": {
+    "CatalogExport": [
+      "access",
+      "created",
+      "format",
+      "jobs",
+      "profiles",
+      "program",
+      "separated",
+      "series_lookup",
+      "source",
+      "title",
+      "version"
+    ],
+    "Problem": [
+      "code",
+      "current",
+      "detail",
+      "detail_code",
+      "detail_values",
+      "fields",
+      "instance",
+      "job_id",
+      "status",
+      "title",
+      "type"
+    ],
+    "Problem.fields[]": [
+      "field",
+      "message",
+      "message_code",
+      "message_values"
+    ],
+    "SourceItem": [
+      "available_reason",
+      "changed_at",
+      "file_ids",
+      "media_kind",
+      "path",
+      "sha256",
+      "sidecar",
+      "size"
+    ],
+    "Me": [
+      "device_id",
+      "name",
+      "permissions",
+      "profile_id",
+      "token_id",
+      "valid_until"
+    ],
+    "Profile": [
+      "changed_at",
+      "color",
+      "created_at",
+      "fsk",
+      "id",
+      "name",
+      "pin_set",
+      "show_without_fsk",
+      "standard",
+      "symbol"
+    ],
+    "ProfileCreation": [
+      "color",
+      "fsk",
+      "name",
+      "pin",
+      "show_without_fsk",
+      "standard",
+      "symbol"
+    ],
+    "ProfileChange": [
+      "color",
+      "fsk",
+      "name",
+      "pin",
+      "show_without_fsk",
+      "standard",
+      "symbol"
+    ],
+    "ProfileSelection": [
+      "pin",
+      "profile_id"
+    ],
+    "ProfileChanged": [
+      "kind",
+      "profile",
+      "profile_id"
+    ],
+    "AuditItem": [
+      "from",
+      "kind",
+      "target",
+      "text",
+      "time"
+    ],
+    "DiscImageFolder": [
+      "items",
+      "path"
+    ],
+    "DiscImageFolder.items[]": [
+      "directory",
+      "name",
+      "size"
+    ],
+    "SourceContent": [
+      "items",
+      "next"
+    ],
+    "ServerInfo": [
+      "backup_checked",
+      "extensions",
+      "fingerprint",
+      "key_fingerprint",
+      "load",
+      "mcp_path",
+      "name",
+      "pairing_open",
+      "protocol_version",
+      "protocol_versions",
+      "server_id",
+      "setup",
+      "software",
+      "update_available"
+    ],
+    "ServerInfo.software": [
+      "name",
+      "version"
+    ],
+    "BackupChecked": [
+      "at",
+      "finding",
+      "finding_code",
+      "result",
+      "snapshot"
+    ],
+    "Update": [
+      "available",
+      "channel",
+      "channel_trust",
+      "detail",
+      "detail_code",
+      "detail_values",
+      "hint",
+      "last_checked",
+      "mode",
+      "percent",
+      "reason",
+      "restart_at",
+      "restart_needed",
+      "state",
+      "step",
+      "version",
+      "waiting_until"
+    ],
+    "ChannelTrust": [
+      "ca_file",
+      "fingerprint",
+      "kind",
+      "set_at",
+      "source"
+    ],
+    "ChannelCertificate": [
+      "certificate_sha256",
+      "computer",
+      "fingerprint",
+      "issuer",
+      "port",
+      "self_signed",
+      "subject",
+      "system_trusted",
+      "trusted",
+      "valid_until"
+    ],
+    "ChannelTrustSet": [
+      "fingerprint"
+    ],
+    "Approval": [
+      "date",
+      "hint",
+      "version"
+    ],
+    "UpdateInstall": [
+      "despite_stream",
+      "version"
+    ],
+    "RestartAnnouncement": [
+      "reason",
+      "scheduled_at",
+      "seconds",
+      "version"
+    ],
+    "Last": [
+      "catalog_ms",
+      "cores",
+      "iowait_percent",
+      "loadavg",
+      "stream_running"
+    ],
+    "Health": [
+      "backup_checked",
+      "catalog_ready",
+      "reasons",
+      "runtime_seconds",
+      "setup",
+      "status",
+      "update_available",
+      "version"
+    ],
+    "SetupRequest": [
+      "name"
+    ],
+    "SetupResult": [
+      "fingerprint",
+      "key_fingerprint",
+      "name",
+      "permissions",
+      "token",
+      "token_id"
+    ],
+    "Drives": [
+      "items"
+    ],
+    "Drive": [
+      "filesystem",
+      "free",
+      "is_source",
+      "path",
+      "size",
+      "suggestions"
+    ],
+    "Drive.suggestions[]": [
+      "is_source",
+      "path",
+      "videos"
+    ],
+    "SourceCreation": [
+      "path"
+    ],
+    "PairingRequest": [
+      "capabilities",
+      "client",
+      "device_kind",
+      "device_name",
+      "platform"
+    ],
+    "PairingRequest.client": [
+      "name",
+      "version"
+    ],
+    "PairingProcess": [
+      "approved",
+      "code",
+      "code_length",
+      "device_name",
+      "fingerprint",
+      "id",
+      "identifier",
+      "key_fingerprint",
+      "status",
+      "valid_until"
+    ],
+    "PairingWaiting": [
+      "approved",
+      "code",
+      "code_length",
+      "device_kind",
+      "device_name",
+      "fingerprint",
+      "id",
+      "identifier",
+      "key_fingerprint",
+      "platform",
+      "status",
+      "valid_until"
+    ],
+    "PairingResult": [
+      "device_id",
+      "fingerprint",
+      "key_fingerprint",
+      "permissions",
+      "token",
+      "token_id"
+    ],
+    "Token": [
+      "created_at",
+      "device_id",
+      "id",
+      "last_used",
+      "name",
+      "permissions",
+      "valid_until"
+    ],
+    "TitleSummary": [
+      "available",
+      "available_reason",
+      "backdrop",
+      "backdrop_origin",
+      "conversion",
+      "formats",
+      "genres",
+      "hdr",
+      "id",
+      "kind",
+      "logo",
+      "match_reason",
+      "original_title",
+      "poster",
+      "poster_origin",
+      "relevance",
+      "resolution",
+      "runtime",
+      "runtime_expected",
+      "series",
+      "status",
+      "title",
+      "tmdb_id",
+      "watchlisted",
+      "year"
+    ],
+    "ListItem": [
+      "added_at",
+      "list",
+      "title",
+      "title_id"
+    ],
+    "ListItem.title": [
+      "available",
+      "available_reason",
+      "backdrop",
+      "backdrop_origin",
+      "conversion",
+      "formats",
+      "genres",
+      "hdr",
+      "id",
+      "kind",
+      "logo",
+      "match_reason",
+      "original_title",
+      "poster",
+      "poster_origin",
+      "relevance",
+      "resolution",
+      "runtime",
+      "runtime_expected",
+      "series",
+      "status",
+      "title",
+      "tmdb_id",
+      "watchlisted",
+      "year"
+    ],
+    "ListChanged": [
+      "account",
+      "contained",
+      "list",
+      "title_id"
+    ],
+    "SeriesReference": [
+      "episode",
+      "episode_title",
+      "id",
+      "season",
+      "title",
+      "tmdb_id",
+      "wikidata_id"
+    ],
+    "Title": [
+      "changed_at",
+      "created_at",
+      "id",
+      "identity",
+      "images",
+      "kind",
+      "last_check",
+      "metadata",
+      "variants",
+      "watchlisted"
+    ],
+    "Title.images": [
+      "backdrop",
+      "backdrop_attribution",
+      "backdrop_origin",
+      "logo",
+      "logo_attribution",
+      "poster",
+      "poster_attribution",
+      "poster_origin",
+      "poster_reason"
+    ],
+    "ImageAttribution": [
+      "author",
+      "credit",
+      "license",
+      "license_url",
+      "page",
+      "source"
+    ],
+    "CheckReport": [
+      "check_plan",
+      "checked_at",
+      "deviations",
+      "device",
+      "file_id",
+      "id",
+      "levels",
+      "menus",
+      "not_checked",
+      "playlists",
+      "result",
+      "software",
+      "title_id"
+    ],
+    "CheckReport.device": [
+      "device_id",
+      "kind",
+      "model",
+      "output"
+    ],
+    "CheckReport.software": [
+      "engine",
+      "name",
+      "system",
+      "version"
+    ],
+    "CheckReport.deviations[]": [
+      "actual",
+      "feature",
+      "message",
+      "nominal",
+      "playlist",
+      "severity",
+      "time",
+      "track"
+    ],
+    "CheckReport.not_checked[]": [
+      "feature",
+      "reason"
+    ],
+    "CheckSummary": [
+      "checked_at",
+      "file_id",
+      "model",
+      "report_id",
+      "result"
+    ],
+    "Identity": [
+      "evidence",
+      "locked",
+      "locked_at",
+      "locked_by",
+      "origin",
+      "original_title",
+      "runtime_expected",
+      "series",
+      "status",
+      "title",
+      "tmdb_id",
+      "wikidata_id",
+      "year"
+    ],
+    "Evidence": [
+      "comparison_source",
+      "comparison_value",
+      "field",
+      "hint",
+      "hint_code",
+      "hint_values",
+      "matches",
+      "source",
+      "tolerance",
+      "value",
+      "value_code",
+      "value_values"
+    ],
+    "IdentityChange": [
+      "kind",
+      "locked",
+      "note",
+      "original_title",
+      "series",
+      "status",
+      "title",
+      "tmdb_id",
+      "wikidata_id",
+      "year"
+    ],
+    "CheckItem": [
+      "candidates",
+      "mismatched_evidence",
+      "reason",
+      "reason_code",
+      "reason_values",
+      "title"
+    ],
+    "CheckItem.candidates[]": [
+      "image",
+      "original_title",
+      "points",
+      "reasons",
+      "source",
+      "title",
+      "tmdb_id",
+      "wikidata_id",
+      "year"
+    ],
+    "CheckItem.candidates[].reasons[]": [
+      "text",
+      "text_code",
+      "text_values"
+    ],
+    "File": [
+      "derived_from",
+      "id",
+      "kind",
+      "label",
+      "locations",
+      "origin",
+      "role",
+      "sha256",
+      "size",
+      "tech",
+      "title_id"
+    ],
+    "Location": [
+      "id",
+      "last_seen",
+      "path",
+      "reachable",
+      "sha256",
+      "size",
+      "source_id"
+    ],
+    "Tech": [
+      "audio",
+      "bitrate",
+      "bitrate_peak",
+      "chapter_count",
+      "container",
+      "duration",
+      "playlist",
+      "subtitles",
+      "video"
+    ],
+    "Tech.playlist": [
+      "angle",
+      "further",
+      "name",
+      "number"
+    ],
+    "Tech.video": [
+      "aspect_ratio",
+      "codec",
+      "display_height",
+      "display_width",
+      "frame_rate",
+      "hdr",
+      "height",
+      "interlaced",
+      "movie_frame_rate",
+      "profile",
+      "width"
+    ],
+    "AudioTrack": [
+      "atmos",
+      "channels",
+      "codec",
+      "core",
+      "derived_from",
+      "file_id",
+      "label",
+      "language",
+      "standard",
+      "track"
+    ],
+    "SubtitleTrack": [
+      "detected",
+      "file",
+      "forced",
+      "format",
+      "language",
+      "offered",
+      "sdh",
+      "standard",
+      "track"
+    ],
+    "SubtitleImages": [
+      "items",
+      "resolution",
+      "track"
+    ],
+    "SubtitleImages.resolution": [
+      "height",
+      "width"
+    ],
+    "SubtitleImages.items[]": [
+      "end",
+      "forced",
+      "height",
+      "image",
+      "number",
+      "start",
+      "width",
+      "x",
+      "y"
+    ],
+    "Chapter": [
+      "number",
+      "preview",
+      "start",
+      "title"
+    ],
+    "Source": [
+      "bandwidth",
+      "files",
+      "id",
+      "kind",
+      "last_scanned",
+      "links",
+      "name",
+      "orphaned_sidecars",
+      "reachable",
+      "removable",
+      "root",
+      "unreadable",
+      "unreadable_folder"
+    ],
+    "Source.bandwidth[]": [
+      "bits_per_second",
+      "measured_at",
+      "site"
+    ],
+    "SourceLink": [
+      "kind",
+      "path",
+      "reason",
+      "target",
+      "tracked"
+    ],
+    "OrphanedSidecar": [
+      "kind",
+      "missing_since",
+      "path",
+      "size",
+      "title"
+    ],
+    "OrphanedSidecarItem": [
+      "attached",
+      "id",
+      "in_catalog",
+      "series",
+      "title",
+      "year"
+    ],
+    "Still": [
+      "approval",
+      "checked_at",
+      "created_at",
+      "discarded",
+      "height",
+      "image",
+      "job_id",
+      "second",
+      "title",
+      "title_id",
+      "width",
+      "year"
+    ],
+    "StillList": [
+      "approval_needed",
+      "items"
+    ],
+    "StillDiscarded": [
+      "discarded_seconds",
+      "job",
+      "reason",
+      "title_id"
+    ],
+    "SourceFindings": [
+      "companion_audio_orphaned",
+      "disc_image_missing",
+      "findings",
+      "read_at",
+      "sidecar_orphaned",
+      "source_id",
+      "suggestions",
+      "titles_in_catalog",
+      "with_candidate"
+    ],
+    "SourceFinding": [
+      "candidate",
+      "candidates",
+      "kind",
+      "missing_since",
+      "path",
+      "reason",
+      "size",
+      "suggestion",
+      "suggestion_code",
+      "suggestion_text",
+      "suggestion_values",
+      "title"
+    ],
+    "SourceFinding.candidate": [
+      "file_ids",
+      "matches",
+      "path",
+      "size",
+      "source_id"
+    ],
+    "Cleanup": [
+      "error",
+      "message",
+      "message_code",
+      "message_values",
+      "moved",
+      "probe",
+      "remains",
+      "source_id",
+      "target",
+      "title_removed"
+    ],
+    "Cleanup.remains[]": [
+      "path",
+      "reason",
+      "reason_code",
+      "reason_values",
+      "title_ids"
+    ],
+    "Capabilities": [
+      "audio",
+      "audio_limited",
+      "audio_pass_through",
+      "container",
+      "frame_rate_max",
+      "frame_rate_smoothing",
+      "frame_rates",
+      "hdr",
+      "max_bitrate",
+      "max_resolution",
+      "rules",
+      "subtitles",
+      "video"
+    ],
+    "Capabilities.max_resolution": [
+      "height",
+      "width"
+    ],
+    "CapabilityRule": [
+      "hint",
+      "only",
+      "when"
+    ],
+    "RuleCondition": [
+      "container",
+      "from_resolution",
+      "video"
+    ],
+    "RuleCondition.from_resolution": [
+      "height",
+      "width"
+    ],
+    "RuleOutcome": [
+      "audio",
+      "hdr",
+      "max_bitrate",
+      "subtitles",
+      "video"
+    ],
+    "Device": [
+      "capabilities",
+      "connected",
+      "controllable",
+      "id",
+      "kind",
+      "last_connected",
+      "name",
+      "platform",
+      "profile_id",
+      "state",
+      "status"
+    ],
+    "PlaybackState": [
+      "audio_track",
+      "duration",
+      "file_id",
+      "message",
+      "position",
+      "status",
+      "subtitle_track",
+      "time",
+      "title_id",
+      "volume"
+    ],
+    "PlaybackStart": [
+      "audio_language",
+      "audio_track",
+      "file_id",
+      "position",
+      "subtitle_language",
+      "subtitle_track",
+      "title_id"
+    ],
+    "ControlCommand": [
+      "chapters",
+      "command",
+      "position",
+      "seconds",
+      "track",
+      "value"
+    ],
+    "CommandAck": [
+      "command_id",
+      "delivered_at",
+      "device_id"
+    ],
+    "PlaybackProgress": [
+      "changed_at",
+      "device_id",
+      "duration",
+      "file_id",
+      "position",
+      "profile_id",
+      "title_id",
+      "watched"
+    ],
+    "ProgressMessage": [
+      "changed_at",
+      "duration",
+      "file_id",
+      "position",
+      "watched"
+    ],
+    "Offset": [
+      "audio_ms",
+      "changed_at",
+      "device_id",
+      "file_id",
+      "profile_id",
+      "subtitle_ms"
+    ],
+    "OffsetMessage": [
+      "audio_ms",
+      "subtitle_ms"
+    ],
+    "NegotiateRequest": [
+      "capabilities",
+      "device_id",
+      "frame_rate",
+      "languages",
+      "site",
+      "title_id"
+    ],
+    "NegotiateResponse": [
+      "offers",
+      "rejected",
+      "suggestion",
+      "title_id"
+    ],
+    "NegotiateResponse.rejected[]": [
+      "file_id",
+      "reasons"
+    ],
+    "NegotiateResponse.suggestion": [
+      "action",
+      "job",
+      "text",
+      "text_code",
+      "text_values"
+    ],
+    "Offer": [
+      "audio",
+      "bitrate",
+      "container",
+      "file_id",
+      "frame_rate",
+      "hdr_effective",
+      "kind",
+      "limitations",
+      "location_id",
+      "playlist",
+      "protocol",
+      "rank",
+      "subtitles",
+      "suitability",
+      "url",
+      "video_codec"
+    ],
+    "Offer.audio[]": [
+      "codec",
+      "file_id",
+      "language",
+      "track",
+      "url",
+      "via_core"
+    ],
+    "Offer.subtitles[]": [
+      "file",
+      "forced",
+      "language",
+      "mode",
+      "sdh",
+      "track"
+    ],
+    "Reason": [
+      "code",
+      "rule",
+      "text",
+      "text_code",
+      "text_values"
+    ],
+    "JobBatch": [
+      "kind",
+      "parameter",
+      "season",
+      "series_id",
+      "target",
+      "title_ids"
+    ],
+    "BatchResult": [
+      "items",
+      "new",
+      "rejected"
+    ],
+    "BatchResult.rejected[]": [
+      "reason",
+      "reason_code",
+      "reason_values",
+      "title_id"
+    ],
+    "Settings": [
+      "backup_checked",
+      "backup_daily",
+      "backup_folder",
+      "backup_keep",
+      "backup_restored",
+      "companion_audio_automatic",
+      "conversion_concurrent",
+      "conversion_night_window",
+      "conversion_order",
+      "conversion_per_day",
+      "conversions_per_day",
+      "ingest",
+      "last_backup",
+      "next_backup",
+      "night_window_open",
+      "origin",
+      "still_approval",
+      "subtitle_automatic",
+      "subtitle_per_day",
+      "tmdb_key_set"
+    ],
+    "Settings.backup_restored": [
+      "at",
+      "snapshot",
+      "version"
+    ],
+    "IngestStatus": [
+      "last",
+      "last_seconds",
+      "last_tech",
+      "running_since",
+      "step",
+      "tech_done",
+      "tech_total",
+      "throttle"
+    ],
+    "SettingsChange": [
+      "backup_daily",
+      "backup_folder",
+      "backup_keep",
+      "companion_audio_automatic",
+      "conversion_concurrent",
+      "conversion_night_window",
+      "conversion_order",
+      "conversion_per_day",
+      "conversions_per_day",
+      "reset",
+      "still_approval",
+      "subtitle_automatic",
+      "subtitle_per_day",
+      "tmdb_key"
+    ],
+    "JobOverview": [
+      "companion_audio",
+      "concurrent",
+      "converter",
+      "count",
+      "eta",
+      "free",
+      "measured",
+      "message",
+      "message_code",
+      "message_values",
+      "movie_seconds",
+      "next_done",
+      "next_start",
+      "night_window",
+      "night_window_open",
+      "per_day",
+      "remaining_time",
+      "running_since",
+      "space_estimated",
+      "speed",
+      "started_today",
+      "used",
+      "used_video",
+      "video",
+      "waiting_on"
+    ],
+    "JobOverview.free[]": [
+      "free",
+      "source_id"
+    ],
+    "JobOverview.companion_audio": [
+      "affected",
+      "automatic",
+      "error",
+      "invalid",
+      "paused",
+      "running",
+      "waiting",
+      "with"
+    ],
+    "Enqueue": [
+      "cap",
+      "parameter",
+      "probe",
+      "thumbnails"
+    ],
+    "EnqueueResult": [
+      "duration",
+      "episodes",
+      "message",
+      "message_code",
+      "message_values",
+      "movies",
+      "new",
+      "night_window",
+      "night_window_open",
+      "possible",
+      "probe",
+      "rejected",
+      "remaining",
+      "skipped",
+      "thumbnails",
+      "title"
+    ],
+    "EnqueueResult.title[]": [
+      "duration",
+      "episode",
+      "job_id",
+      "season",
+      "series_id",
+      "space",
+      "title",
+      "title_id",
+      "year"
+    ],
+    "EnqueueResult.rejected[]": [
+      "reason",
+      "reason_code",
+      "reason_values",
+      "title_id"
+    ],
+    "EnqueueResult.skipped[]": [
+      "episodes",
+      "path",
+      "reason",
+      "reason_code",
+      "reason_values",
+      "source_id",
+      "title_id"
+    ],
+    "JobCreation": [
+      "file_id",
+      "kind",
+      "parameter",
+      "source_id",
+      "target",
+      "title_id"
+    ],
+    "JobCreation.target": [
+      "audio",
+      "container",
+      "frame_rate",
+      "max_bitrate",
+      "max_resolution",
+      "tracks",
+      "video"
+    ],
+    "JobCreation.target.max_resolution": [
+      "height",
+      "width"
+    ],
+    "Job": [
+      "created_at",
+      "editor",
+      "ended_at",
+      "file_id",
+      "id",
+      "kind",
+      "message",
+      "message_code",
+      "message_values",
+      "parameter",
+      "progress",
+      "remaining_time",
+      "result",
+      "result_file_id",
+      "source_id",
+      "space",
+      "started_at",
+      "status",
+      "target",
+      "title_id"
+    ],
+    "Job.result": [
+      "check",
+      "forced",
+      "items"
+    ],
+    "Event": [
+      "data",
+      "id",
+      "time",
+      "type"
+    ],
+    "Metadata": [
+      "cast",
+      "content",
+      "description",
+      "director",
+      "episode_description",
+      "episode_title",
+      "families",
+      "fetched_at",
+      "fsk",
+      "genre_ids",
+      "genres",
+      "imdb_id",
+      "language",
+      "original_title",
+      "rating",
+      "release_date",
+      "runtime",
+      "sources",
+      "text_language"
+    ],
+    "Metadata.families[]": [
+      "id",
+      "name"
+    ],
+    "Genre": [
+      "count",
+      "genres",
+      "id",
+      "name"
+    ],
+    "GenreList": [
+      "items",
+      "language"
+    ],
+    "SearchResult": [
+      "items",
+      "next",
+      "total"
+    ],
+    "Series": [
+      "available",
+      "backdrop",
+      "episodes",
+      "first_episode",
+      "id",
+      "logo",
+      "next_episode",
+      "poster",
+      "seasons",
+      "title",
+      "tmdb_id",
+      "watched",
+      "wikidata_id"
+    ],
+    "Series.seasons[]": [
+      "episodes",
+      "number"
+    ],
+    "SeriesList": [
+      "items",
+      "next",
+      "total"
+    ],
+    "ReviewList": [
+      "duplicates",
+      "items",
+      "next",
+      "per_status",
+      "total"
+    ],
+    "ReviewList.per_status": [
+      "open",
+      "suggestion"
+    ],
+    "Duplicates": [
+      "reason",
+      "reason_code",
+      "reason_values",
+      "title",
+      "tmdb_id",
+      "wikidata_id"
+    ],
+    "DuplicatesDecision": [
+      "decision",
+      "title"
+    ],
+    "DuplicatesResult": [
+      "decision",
+      "remains",
+      "removed"
+    ],
+    "PairingConfirmation": [
+      "code"
+    ],
+    "TokenCreation": [
+      "name",
+      "permissions",
+      "valid_until"
+    ],
+    "NewToken": [
+      "created_at",
+      "device_id",
+      "id",
+      "last_used",
+      "name",
+      "permissions",
+      "token",
+      "valid_until"
+    ],
+    "ScanRequest": [
+      "checksums",
+      "path"
+    ],
+    "DeviceChange": [
+      "capabilities",
+      "name",
+      "pin",
+      "profile_id"
+    ],
+    "JobClaim": [
+      "confirm_receipt",
+      "converter",
+      "deadline",
+      "missing",
+      "supports"
+    ],
+    "JobClaim.supports": [
+      "audio",
+      "frame_rate_max",
+      "kinds",
+      "resolution_max",
+      "video"
+    ],
+    "JobClaim.supports.resolution_max": [
+      "height",
+      "width"
+    ],
+    "JobClaim.converter": [
+      "name",
+      "version"
+    ],
+    "ConverterStatus": [
+      "converter",
+      "kinds",
+      "last",
+      "missing",
+      "name"
+    ],
+    "ConverterStatus.converter": [
+      "name",
+      "version"
+    ],
+    "ResultReference": [
+      "path"
+    ],
+    "JobMessage": [
+      "message",
+      "message_code",
+      "message_values",
+      "progress",
+      "remaining_time",
+      "result_file_id",
+      "result_path",
+      "status"
+    ],
+    "Sidecar": [
+      "file",
+      "format",
+      "title",
+      "version",
+      "written_at"
+    ],
+    "Sidecar.file": [
+      "conversion",
+      "kind",
+      "origin",
+      "paths",
+      "sha256",
+      "size",
+      "tech"
+    ],
+    "Sidecar.file.conversion": [
+      "converter",
+      "generated_at",
+      "kind",
+      "parameter",
+      "source",
+      "target"
+    ],
+    "Sidecar.file.tech": [
+      "audio",
+      "bitrate",
+      "bitrate_peak",
+      "chapter_count",
+      "container",
+      "duration",
+      "playlist",
+      "subtitles",
+      "video"
+    ],
+    "SidecarTitle": [
+      "duration",
+      "identity",
+      "kind",
+      "playlist",
+      "title_id"
+    ]
+  },
+  "errorCodes": [
+    "invalid_request",
+    "not_authenticated",
+    "origin_rejected",
+    "permission_missing",
+    "not_found",
+    "title_locked",
+    "etag_stale",
+    "device_unreachable",
+    "source_unreachable",
+    "scan_running",
+    "progress_stale",
+    "pairing_expired",
+    "code_wrong",
+    "not_supported",
+    "format_not_available",
+    "subtitle_being_read",
+    "method_not_allowed",
+    "range_unsatisfiable",
+    "file_unreadable",
+    "file_moving",
+    "too_many_requests",
+    "variant_present",
+    "job_not_assigned",
+    "job_reassigned",
+    "job_finished",
+    "job_not_retryable",
+    "already_set_up",
+    "only_local_network",
+    "no_update",
+    "update_running",
+    "stream_running",
+    "channel_unreachable",
+    "channel_without_tls",
+    "channel_trust_configuration",
+    "channel_fingerprint_mismatch",
+    "source_overlap",
+    "source_fixed",
+    "not_compatible",
+    "token_renewed",
+    "age_rating",
+    "pin_wrong",
+    "profile_default",
+    "internal"
+  ],
+  "reasonCodes": [
+    "container",
+    "video_codec",
+    "hdr",
+    "hdr_fallback",
+    "audio_codec",
+    "audio_only_core",
+    "language",
+    "bitrate",
+    "resolution",
+    "frame_rate",
+    "source_offline",
+    "subtitles"
+  ],
+  "examples": [
+    {
+      "place": "GET /server response 200 example",
+      "type": "ServerInfo",
+      "value": {
+        "name": "Living-room-Pi",
+        "server_id": "srv-7f3a91",
+        "protocol_version": "2.0.0",
+        "protocol_versions": [
+          "1.0.0-rc.1",
+          "2.0.0"
+        ],
+        "software": {
+          "name": "cinevia-server",
+          "version": "0.3.0"
+        },
+        "fingerprint": "5c:1e:...:9a",
+        "key_fingerprint": "7ERbAYFCrst4BrZBx/zn0vTQBdaKg2WYep/dCaAL/Do=",
+        "extensions": [
+          "hls_remux",
+          "subtitle_images",
+          "federation",
+          "mcp",
+          "findings",
+          "update",
+          "sources_runtime",
+          "setup"
+        ],
+        "mcp_path": "/mcp",
+        "pairing_open": true
+      }
+    },
+    {
+      "place": "GET /health response 200 ok",
+      "type": "Health",
+      "value": {
+        "status": "ok",
+        "version": "0.3.0",
+        "runtime_seconds": 3600,
+        "catalog_ready": true,
+        "setup": "done"
+      }
+    },
+    {
+      "place": "GET /health response 200 limited",
+      "type": "Health",
+      "value": {
+        "status": "limited",
+        "version": "0.3.0",
+        "runtime_seconds": 120,
+        "catalog_ready": true,
+        "setup": "done",
+        "reasons": [
+          "space_low",
+          "restart_after_crash"
+        ]
+      }
+    },
+    {
+      "place": "GET /health response 429 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Too Many Requests",
+        "status": 429,
+        "code": "too_many_requests",
+        "detail": "8 pairings are already waiting."
+      }
+    },
+    {
+      "place": "POST /setup request example",
+      "type": "SetupRequest",
+      "value": {
+        "name": "Management in the browser"
+      }
+    },
+    {
+      "place": "POST /setup response 201 example",
+      "type": "SetupResult",
+      "value": {
+        "token": "mh1_q8V3...Zk",
+        "token_id": "tok-1",
+        "name": "Management in the browser",
+        "permissions": [
+          "read",
+          "play",
+          "control",
+          "maintain",
+          "manage",
+          "measure"
+        ],
+        "key_fingerprint": "7ERbAYFCrst4BrZBx/zn0vTQBdaKg2WYep/dCaAL/Do="
+      }
+    },
+    {
+      "place": "POST /setup response 400 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "invalid_request",
+        "detail": "Field tmdb_id: integer expected",
+        "fields": [
+          {
+            "field": "tmdb_id",
+            "message": "integer expected"
+          }
+        ]
+      }
+    },
+    {
+      "place": "POST /setup response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "POST /setup response 409 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Conflict",
+        "status": 409,
+        "code": "already_set_up",
+        "detail": "The server is already set up."
+      }
+    },
+    {
+      "place": "POST /setup response 429 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Too Many Requests",
+        "status": 429,
+        "code": "too_many_requests",
+        "detail": "8 pairings are already waiting."
+      }
+    },
+    {
+      "place": "GET /setup/drives response 200 example",
+      "type": "Drives",
+      "value": {
+        "items": [
+          {
+            "path": "/media/filme",
+            "filesystem": "ext4",
+            "size": 4000787030016,
+            "free": 1250000000000,
+            "is_source": false,
+            "suggestions": [
+              {
+                "path": "/media/filme",
+                "videos": 412,
+                "is_source": false
+              },
+              {
+                "path": "/media/filme/Filme",
+                "videos": 300,
+                "is_source": false
+              },
+              {
+                "path": "/media/filme/Serien",
+                "videos": 112,
+                "is_source": false
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "place": "GET /setup/drives response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "GET /update response 200 available",
+      "type": "Update",
+      "value": {
+        "version": "0.3.0",
+        "channel": "https://example.org/cinevia/releases.json",
+        "last_checked": "2026-11-11T03:12:00Z",
+        "available": {
+          "version": "0.3.1",
+          "date": "2026-11-10",
+          "hint": "HLS segments piece by piece"
+        },
+        "state": "available",
+        "mode": "automatic"
+      }
+    },
+    {
+      "place": "GET /update response 200 failed",
+      "type": "Update",
+      "value": {
+        "version": "0.3.0",
+        "channel": "https://example.org/cinevia/releases.json",
+        "last_checked": "2026-11-11T03:12:00Z",
+        "available": {
+          "version": "0.3.1"
+        },
+        "state": "failed",
+        "reason": "signature_wrong",
+        "detail": "Archive signature does not match any key of this server",
+        "mode": "automatic"
+      }
+    },
+    {
+      "place": "GET /update response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "POST /update/check response 200 example",
+      "type": "Update",
+      "value": {
+        "version": "0.3.0",
+        "channel": "https://example.org/cinevia/releases.json",
+        "last_checked": "2026-11-11T03:12:00Z",
+        "available": {
+          "version": "0.3.1",
+          "date": "2026-11-10",
+          "hint": "HLS segments piece by piece"
+        },
+        "state": "available",
+        "mode": "automatic"
+      }
+    },
+    {
+      "place": "POST /update/check response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "POST /update/install request expected",
+      "type": "UpdateInstall",
+      "value": {
+        "version": "0.3.1"
+      }
+    },
+    {
+      "place": "POST /update/install request despite_stream",
+      "type": "UpdateInstall",
+      "value": {
+        "version": "0.3.1",
+        "despite_stream": true
+      }
+    },
+    {
+      "place": "POST /update/install response 202 started",
+      "type": "Update",
+      "value": {
+        "version": "0.3.0",
+        "channel": "https://example.org/cinevia/releases.json",
+        "available": {
+          "version": "0.3.1"
+        },
+        "state": "running",
+        "step": "load",
+        "percent": 0,
+        "mode": "automatic"
+      }
+    },
+    {
+      "place": "POST /update/install response 202 waiting_on_stream",
+      "type": "Update",
+      "value": {
+        "version": "0.3.0",
+        "channel": "https://example.org/cinevia/releases.json",
+        "available": {
+          "version": "0.3.1"
+        },
+        "state": "running",
+        "step": "wait",
+        "waiting_until": "2026-11-11T20:25:00Z",
+        "mode": "automatic"
+      }
+    },
+    {
+      "place": "POST /update/install response 202 announced",
+      "type": "Update",
+      "value": {
+        "version": "0.3.0",
+        "channel": "https://example.org/cinevia/releases.json",
+        "available": {
+          "version": "0.3.1"
+        },
+        "state": "running",
+        "step": "announcement",
+        "restart_at": "2026-11-11T20:15:30Z",
+        "mode": "automatic"
+      }
+    },
+    {
+      "place": "POST /update/install response 400 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "invalid_request",
+        "detail": "Field tmdb_id: integer expected",
+        "fields": [
+          {
+            "field": "tmdb_id",
+            "message": "integer expected"
+          }
+        ]
+      }
+    },
+    {
+      "place": "POST /update/install response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "POST /update/install response 409 no_update",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Conflict",
+        "status": 409,
+        "code": "no_update",
+        "detail": "Version 0.3.1 is not offered."
+      }
+    },
+    {
+      "place": "POST /update/install response 409 stream_running",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Conflict",
+        "status": 409,
+        "code": "stream_running",
+        "detail": "A stream is still running, and the server has already waited 10 minutes. Try again later or install with despite_stream (viewers will be notified of the restart).",
+        "detail_code": "stream_running",
+        "detail_values": {
+          "minutes": 10
+        }
+      }
+    },
+    {
+      "place": "GET /update/channel/certificate response 200 example",
+      "type": "ChannelCertificate",
+      "value": {
+        "computer": "gitlab.example",
+        "port": 43001,
+        "fingerprint": "q5c0yU5k0bWQh9tB8m3H1oXj0dGm2Q9a4v7n6s1x2Yc=",
+        "certificate_sha256": "3B:AE:EC:3B:E7:26:4B:B4:D6:12:BD:A1:F5:8E:80:C4:AF:8A:34:33:04:1B:D5:77:78:13:7F:C8:72:40:97:44",
+        "subject": "gitlab.local",
+        "issuer": "gitlab.local",
+        "valid_until": "2027-08-01T00:00:00Z",
+        "self_signed": true,
+        "system_trusted": false,
+        "trusted": false
+      }
+    },
+    {
+      "place": "GET /update/channel/certificate response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "PUT /update/channel/trust request example",
+      "type": "ChannelTrustSet",
+      "value": {
+        "fingerprint": "q5c0yU5k0bWQh9tB8m3H1oXj0dGm2Q9a4v7n6s1x2Yc="
+      }
+    },
+    {
+      "place": "PUT /update/channel/trust response 200 example",
+      "type": "Update",
+      "value": {
+        "version": "0.3.0",
+        "channel": "https://github.com/cinevia-app/cinevia/releases/latest/download/approvals.json",
+        "last_checked": "2026-11-12T06:10:00Z",
+        "state": "none",
+        "mode": "self",
+        "channel_trust": {
+          "kind": "fingerprint",
+          "fingerprint": "q5c0yU5k0bWQh9tB8m3H1oXj0dGm2Q9a4v7n6s1x2Yc=",
+          "source": "web",
+          "set_at": "2026-11-12T06:10:00Z"
+        }
+      }
+    },
+    {
+      "place": "PUT /update/channel/trust response 400 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "invalid_request",
+        "detail": "Field tmdb_id: integer expected",
+        "fields": [
+          {
+            "field": "tmdb_id",
+            "message": "integer expected"
+          }
+        ]
+      }
+    },
+    {
+      "place": "PUT /update/channel/trust response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "PUT /update/channel/trust response 409 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Conflict",
+        "status": 409,
+        "code": "channel_fingerprint_mismatch",
+        "detail": "The channel now presents the fingerprint Zm9v..., not q5c0... Nothing stored; review the certificate again.",
+        "detail_code": "channel_fingerprint_mismatch"
+      }
+    },
+    {
+      "place": "DELETE /update/channel/trust response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "GET /metrics response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "GET /metrics response 429 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Too Many Requests",
+        "status": 429,
+        "code": "too_many_requests",
+        "detail": "8 pairings are already waiting."
+      }
+    },
+    {
+      "place": "GET /pairing response 200 example",
+      "type": "List<PairingWaiting>",
+      "value": {
+        "items": [
+          {
+            "id": "pair-41c2",
+            "status": "waiting",
+            "code_length": 6,
+            "valid_until": "2026-11-08T14:05:00Z",
+            "device_name": "Living room",
+            "device_kind": "tv",
+            "platform": "tvos",
+            "code": "381204"
+          }
+        ]
+      }
+    },
+    {
+      "place": "GET /pairing response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "POST /pairing request example",
+      "type": "PairingRequest",
+      "value": {
+        "device_name": "Living room",
+        "device_kind": "tv",
+        "platform": "tvos",
+        "client": {
+          "name": "Example client",
+          "version": "1.0.0"
+        }
+      }
+    },
+    {
+      "place": "POST /pairing response 201 example",
+      "type": "PairingProcess",
+      "value": {
+        "id": "pair-41c2",
+        "status": "waiting",
+        "code_length": 6,
+        "valid_until": "2026-11-08T14:05:00Z",
+        "fingerprint": "5c:1e:...:9a",
+        "key_fingerprint": "7ERbAYFCrst4BrZBx/zn0vTQBdaKg2WYep/dCaAL/Do="
+      }
+    },
+    {
+      "place": "POST /pairing response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "POST /pairing response 429 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Too Many Requests",
+        "status": 429,
+        "code": "too_many_requests",
+        "detail": "8 pairings are already waiting."
+      }
+    },
+    {
+      "place": "GET /pairing/{pairing_id} response 404 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "not_found",
+        "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "POST /pairing/{pairing_id}/confirm request example",
+      "type": "PairingConfirmation",
+      "value": {
+        "code": "381204"
+      }
+    },
+    {
+      "place": "POST /pairing/{pairing_id}/confirm response 200 example",
+      "type": "PairingResult",
+      "value": {
+        "device_id": "ger-living-room",
+        "token": "mh1_q8V3...Zk",
+        "token_id": "tok-19",
+        "permissions": [
+          "read",
+          "play",
+          "control"
+        ],
+        "fingerprint": "5c:1e:...:9a",
+        "key_fingerprint": "7ERbAYFCrst4BrZBx/zn0vTQBdaKg2WYep/dCaAL/Do="
+      }
+    },
+    {
+      "place": "POST /pairing/{pairing_id}/confirm response 400 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "invalid_request",
+        "detail": "Field tmdb_id: integer expected",
+        "fields": [
+          {
+            "field": "tmdb_id",
+            "message": "integer expected"
+          }
+        ]
+      }
+    },
+    {
+      "place": "POST /pairing/{pairing_id}/confirm response 404 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "not_found",
+        "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "POST /pairing/{pairing_id}/approve response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "POST /pairing/{pairing_id}/approve response 404 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "not_found",
+        "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "PATCH /me request example",
+      "type": "ProfileSelection",
+      "value": {
+        "profile_id": "pro-2",
+        "pin": "1234"
+      }
+    },
+    {
+      "place": "PATCH /me response 400 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "invalid_request",
+        "detail": "Field tmdb_id: integer expected",
+        "fields": [
+          {
+            "field": "tmdb_id",
+            "message": "integer expected"
+          }
+        ]
+      }
+    },
+    {
+      "place": "GET /profiles response 200 example",
+      "type": "List<Profile>",
+      "value": {
+        "items": [
+          {
+            "id": "pro-1",
+            "name": "Family",
+            "pin_set": false,
+            "standard": true,
+            "created_at": "2026-11-08T17:00:00Z"
+          },
+          {
+            "id": "pro-2",
+            "name": "Kids",
+            "color": "#33AA55",
+            "symbol": "star",
+            "fsk": 6,
+            "pin_set": true,
+            "standard": false,
+            "created_at": "2026-11-09T10:00:00Z"
+          }
+        ]
+      }
+    },
+    {
+      "place": "GET /profiles response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "POST /profiles request example",
+      "type": "ProfileCreation",
+      "value": {
+        "name": "Kids",
+        "color": "#33AA55",
+        "symbol": "star",
+        "fsk": 6,
+        "pin": "1234"
+      }
+    },
+    {
+      "place": "POST /profiles response 400 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "invalid_request",
+        "detail": "Field tmdb_id: integer expected",
+        "fields": [
+          {
+            "field": "tmdb_id",
+            "message": "integer expected"
+          }
+        ]
+      }
+    },
+    {
+      "place": "POST /profiles response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "GET /profiles/{profile_id} response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "GET /profiles/{profile_id} response 404 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "not_found",
+        "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "PATCH /profiles/{profile_id} request example",
+      "type": "ProfileChange",
+      "value": {
+        "fsk": 12,
+        "pin": null
+      }
+    },
+    {
+      "place": "PATCH /profiles/{profile_id} response 400 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "invalid_request",
+        "detail": "Field tmdb_id: integer expected",
+        "fields": [
+          {
+            "field": "tmdb_id",
+            "message": "integer expected"
+          }
+        ]
+      }
+    },
+    {
+      "place": "PATCH /profiles/{profile_id} response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "PATCH /profiles/{profile_id} response 404 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "not_found",
+        "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "DELETE /profiles/{profile_id} response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "DELETE /profiles/{profile_id} response 404 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "not_found",
+        "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "POST /me/renew response 201 example",
+      "type": "NewToken",
+      "value": {
+        "id": "tok-24",
+        "name": "Living room",
+        "permissions": [
+          "read",
+          "play",
+          "control"
+        ],
+        "created_at": "2026-11-09T10:00:00Z",
+        "valid_until": "2027-02-07T10:00:00Z",
+        "token": "mh1_Qm4x...9a"
+      }
+    },
+    {
+      "place": "GET /audit response 200 example",
+      "type": "List<AuditItem>",
+      "value": {
+        "items": [
+          {
+            "time": "2026-11-11T02:09:06Z",
+            "kind": "profile_created",
+            "from": "tok-1",
+            "target": "pro-2",
+            "text": "Kids"
+          },
+          {
+            "time": "2026-11-09T10:00:00Z",
+            "kind": "pairing_locked",
+            "from": "address:192.168.178.20",
+            "text": "too many wrong codes, locked for 900 s"
+          }
+        ],
+        "next": "c2"
+      }
+    },
+    {
+      "place": "GET /audit response 400 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "invalid_request",
+        "detail": "Field tmdb_id: integer expected",
+        "fields": [
+          {
+            "field": "tmdb_id",
+            "message": "integer expected"
+          }
+        ]
+      }
+    },
+    {
+      "place": "GET /audit response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "GET /tokens response 200 example",
+      "type": "List<Token>",
+      "value": {
+        "items": [
+          {
+            "id": "tok-1",
+            "name": "Living room",
+            "permissions": [
+              "read",
+              "play",
+              "control"
+            ],
+            "created_at": "2026-11-08T17:05:00Z",
+            "last_used": "2026-11-11T02:08:50Z"
+          }
+        ]
+      }
+    },
+    {
+      "place": "GET /tokens response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "POST /tokens request example",
+      "type": "TokenCreation",
+      "value": {
+        "name": "Claude Code",
+        "permissions": [
+          "read",
+          "control",
+          "maintain"
+        ]
+      }
+    },
+    {
+      "place": "POST /tokens response 201 example",
+      "type": "NewToken",
+      "value": {
+        "id": "tok-23",
+        "name": "Claude Code",
+        "permissions": [
+          "read",
+          "control",
+          "maintain"
+        ],
+        "created_at": "2026-11-08T16:40:00Z",
+        "token": "mh1_Jt0c...4w"
+      }
+    },
+    {
+      "place": "POST /tokens response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "DELETE /tokens/{token_id} response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "DELETE /tokens/{token_id} response 404 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "not_found",
+        "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "GET /titles response 200 example",
+      "type": "SearchResult",
+      "value": {
+        "items": [
+          {
+            "id": "tit-0001",
+            "kind": "movie",
+            "title": "The Divide",
+            "year": 2011,
+            "status": "confirmed",
+            "runtime_expected": 6720,
+            "poster": "/api/v2/titles/tit-0001/images/poster",
+            "tmdb_id": 38541,
+            "relevance": 1,
+            "available": true,
+            "genres": [
+              "Horror",
+              "Science-Fiction"
+            ],
+            "runtime": 6720
+          }
+        ],
+        "total": 1
+      }
+    },
+    {
+      "place": "GET /titles response 400 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "invalid_request",
+        "detail": "Field tmdb_id: integer expected",
+        "fields": [
+          {
+            "field": "tmdb_id",
+            "message": "integer expected"
+          }
+        ]
+      }
+    },
+    {
+      "place": "GET /titles response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "GET /export response 400 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "invalid_request",
+        "detail": "Field tmdb_id: integer expected",
+        "fields": [
+          {
+            "field": "tmdb_id",
+            "message": "integer expected"
+          }
+        ]
+      }
+    },
+    {
+      "place": "GET /export response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "GET /settings response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "PATCH /settings request at_night",
+      "type": "SettingsChange",
+      "value": {
+        "conversion_night_window": "23:00-06:30",
+        "conversion_concurrent": 1,
+        "conversion_per_day": 3
+      }
+    },
+    {
+      "place": "PATCH /settings request off",
+      "type": "SettingsChange",
+      "value": {
+        "conversion_night_window": null,
+        "conversion_per_day": null
+      }
+    },
+    {
+      "place": "PATCH /settings response 400 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "invalid_request",
+        "detail": "Field tmdb_id: integer expected",
+        "fields": [
+          {
+            "field": "tmdb_id",
+            "message": "integer expected"
+          }
+        ]
+      }
+    },
+    {
+      "place": "PATCH /settings response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "GET /genres response 200 example",
+      "type": "GenreList",
+      "value": {
+        "items": [
+          {
+            "id": "science-fiction",
+            "name": "Science-Fiction",
+            "count": 12,
+            "genres": [
+              {
+                "id": "Q471839",
+                "name": "Science-Fiction-Film",
+                "count": 9
+              },
+              {
+                "id": "Q140472311",
+                "name": "science fiction television series",
+                "count": 3
+              }
+            ]
+          },
+          {
+            "id": "Q130232",
+            "name": "Film drama",
+            "count": 9
+          }
+        ],
+        "language": "ger"
+      }
+    },
+    {
+      "place": "GET /genres response 400 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "invalid_request",
+        "detail": "Field tmdb_id: integer expected",
+        "fields": [
+          {
+            "field": "tmdb_id",
+            "message": "integer expected"
+          }
+        ]
+      }
+    },
+    {
+      "place": "GET /genres response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "GET /series response 200 example",
+      "type": "SeriesList",
+      "value": {
+        "items": [
+          {
+            "id": "ser-1408",
+            "title": "Dr. House",
+            "tmdb_id": 1408,
+            "wikidata_id": "Q23558",
+            "seasons": [
+              {
+                "number": 1,
+                "episodes": 22
+              },
+              {
+                "number": 2,
+                "episodes": 24
+              }
+            ],
+            "episodes": 46,
+            "watched": 3,
+            "first_episode": {
+              "id": "tit-0101",
+              "kind": "episode",
+              "title": "Dr. House",
+              "status": "confirmed",
+              "series": {
+                "id": "ser-1408",
+                "tmdb_id": 1408,
+                "wikidata_id": "Q23558",
+                "title": "Dr. House",
+                "season": 1,
+                "episode": 1
+              },
+              "available": true
+            },
+            "next_episode": {
+              "id": "tit-0104",
+              "kind": "episode",
+              "title": "Dr. House",
+              "status": "confirmed",
+              "series": {
+                "id": "ser-1408",
+                "tmdb_id": 1408,
+                "wikidata_id": "Q23558",
+                "title": "Dr. House",
+                "season": 1,
+                "episode": 4
+              },
+              "available": true
+            },
+            "poster": "/api/v2/titles/tit-0101/images/poster",
+            "available": true
+          }
+        ],
+        "total": 1
+      }
+    },
+    {
+      "place": "GET /series response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "GET /series/{series_id}/episodes response 200 example",
+      "type": "SearchResult",
+      "value": {
+        "items": [
+          {
+            "id": "tit-0102",
+            "kind": "episode",
+            "title": "Pilot",
+            "status": "confirmed",
+            "series": {
+              "id": "ser-1408",
+              "tmdb_id": 1408,
+              "title": "Dr. House",
+              "season": 1,
+              "episode": 1,
+              "episode_title": "Pilot"
+            },
+            "available": true,
+            "runtime": 2640
+          }
+        ],
+        "total": 1
+      }
+    },
+    {
+      "place": "GET /series/{series_id}/episodes response 404 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "not_found",
+        "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "GET /series/{series_id}/images/{image_kind} response 404 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "not_found",
+        "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "GET /titles/{title_id} response 200 movie",
+      "type": "Title",
+      "value": {
+        "id": "tit-0001",
+        "kind": "movie",
+        "identity": {
+          "tmdb_id": 38541,
+          "title": "The Divide",
+          "original_title": "The Divide",
+          "year": 2011,
+          "runtime_expected": 6720,
+          "status": "confirmed",
+          "origin": "existing",
+          "locked": true,
+          "locked_at": "2026-11-08T14:12:00Z",
+          "locked_by": "Web UI",
+          "evidence": [
+            {
+              "field": "title",
+              "source": "existing",
+              "value": "The Divide",
+              "comparison_source": "tmdb",
+              "comparison_value": "The Divide",
+              "matches": true
+            },
+            {
+              "field": "year",
+              "source": "existing",
+              "value": 2011,
+              "comparison_source": "tmdb",
+              "comparison_value": 2011,
+              "matches": true
+            },
+            {
+              "field": "runtime",
+              "source": "disc",
+              "value": 6721,
+              "comparison_source": "tmdb",
+              "comparison_value": 6720,
+              "tolerance": 180,
+              "matches": true
+            }
+          ]
+        },
+        "variants": [
+          {
+            "id": "dat-0001",
+            "title_id": "tit-0001",
+            "kind": "mkv",
+            "role": "original",
+            "label": "Blu-ray MKV",
+            "size": 24614813696,
+            "locations": [
+              {
+                "id": "so-0001",
+                "source_id": "qu-raid-zuhause",
+                "path": "Movies/The Divide (2011)/The Divide (2011).mkv",
+                "size": 24614813696,
+                "last_seen": "2026-11-08T03:00:00Z",
+                "reachable": true
+              }
+            ],
+            "tech": {
+              "duration": 6721,
+              "bitrate": 29300000,
+              "container": "mkv",
+              "video": {
+                "codec": "h264",
+                "profile": "high",
+                "width": 1920,
+                "height": 1080,
+                "frame_rate": 23.976,
+                "interlaced": false,
+                "hdr": [
+                  "sdr"
+                ]
+              },
+              "audio": [
+                {
+                  "track": 1,
+                  "codec": "dtshd",
+                  "core": "dts",
+                  "channels": 6,
+                  "language": "eng",
+                  "standard": true
+                },
+                {
+                  "track": 2,
+                  "codec": "ac3",
+                  "channels": 6,
+                  "language": "ger",
+                  "standard": false
+                }
+              ],
+              "subtitles": [
+                {
+                  "track": 3,
+                  "format": "pgs",
+                  "language": "ger",
+                  "forced": false,
+                  "offered": [
+                    "images",
+                    "raw"
+                  ]
+                }
+              ],
+              "chapter_count": 16
+            }
+          }
+        ],
+        "images": {
+          "poster": "/api/v2/titles/tit-0001/images/poster",
+          "backdrop": "/api/v2/titles/tit-0001/images/hintergrund",
+          "poster_origin": "candidate",
+          "poster_attribution": {
+            "source": "commons",
+            "page": "https://commons.wikimedia.org/wiki/File:Beispiel%20Logo.png",
+            "license": "CC BY-SA 4.0",
+            "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+            "author": "Example"
+          },
+          "backdrop_attribution": {
+            "source": "commons",
+            "page": "https://commons.wikimedia.org/wiki/File:Beispiel%20Szene.jpg"
+          }
+        },
+        "last_check": {
+          "report_id": "pb-0001",
+          "file_id": "dat-0001",
+          "checked_at": "2026-11-08T19:42:00Z",
+          "model": "Apple TV 4K (3rd generation)",
+          "result": "deviations"
+        }
+      }
+    },
+    {
+      "place": "GET /titles/{title_id} response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "GET /titles/{title_id} response 404 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "not_found",
+        "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "GET /titles/{title_id}/identity response 200 example",
+      "type": "Identity",
+      "value": {
+        "title": "H264 1080p23976 Sdr",
+        "status": "open",
+        "origin": "filename",
+        "locked": false,
+        "evidence": [
+          {
+            "field": "title",
+            "source": "filename",
+            "value": "H264 1080p23976 Sdr"
+          },
+          {
+            "field": "runtime",
+            "source": "disc",
+            "value": 10
+          }
+        ]
+      }
+    },
+    {
+      "place": "GET /titles/{title_id}/identity response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "GET /titles/{title_id}/identity response 404 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "not_found",
+        "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "PUT /titles/{title_id}/identity request set",
+      "type": "IdentityChange",
+      "value": {
+        "tmdb_id": 38541
+      }
+    },
+    {
+      "place": "PUT /titles/{title_id}/identity request confirm",
+      "type": "IdentityChange",
+      "value": {
+        "status": "confirmed"
+      }
+    },
+    {
+      "place": "PUT /titles/{title_id}/identity request correct",
+      "type": "IdentityChange",
+      "value": {
+        "locked": false,
+        "tmdb_id": 38541,
+        "status": "confirmed"
+      }
+    },
+    {
+      "place": "PUT /titles/{title_id}/identity response 200 example",
+      "type": "Identity",
+      "value": {
+        "title": "H264 1080p23976 Sdr",
+        "status": "open",
+        "origin": "filename",
+        "locked": false,
+        "evidence": [
+          {
+            "field": "title",
+            "source": "filename",
+            "value": "H264 1080p23976 Sdr"
+          },
+          {
+            "field": "runtime",
+            "source": "disc",
+            "value": 10
+          }
+        ]
+      }
+    },
+    {
+      "place": "PUT /titles/{title_id}/identity response 400 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "invalid_request",
+        "detail": "Field tmdb_id: integer expected",
+        "fields": [
+          {
+            "field": "tmdb_id",
+            "message": "integer expected"
+          }
+        ]
+      }
+    },
+    {
+      "place": "PUT /titles/{title_id}/identity response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "PUT /titles/{title_id}/identity response 404 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "not_found",
+        "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "PUT /titles/{title_id}/identity response 409 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Conflict",
+        "status": 409,
+        "code": "title_locked",
+        "detail": "Confirmed on 2026-11-08 by Claude Code. To change it, send locked=false."
+      }
+    },
+    {
+      "place": "GET /titles/{title_id}/check-reports response 200 example",
+      "type": "List<CheckReport>",
+      "value": {
+        "items": [
+          {
+            "id": "pb-0001",
+            "title_id": "tit-0001",
+            "file_id": "dat-0001",
+            "playlists": [
+
+            ],
+            "checked_at": "2026-11-08T19:42:00Z",
+            "check_plan": "1",
+            "device": {
+              "device_id": "ger-living-room",
+              "model": "Apple TV 4K (3rd generation)",
+              "kind": "tv",
+              "output": "HDMI, 3840x2160 59.94 Hz, SDR, AV-Receiver"
+            },
+            "software": {
+              "name": "Cinevia",
+              "version": "1.2.0 (412)",
+              "system": "tvOS 26.1",
+              "engine": "AVPlayer"
+            },
+            "levels": [
+              "inner",
+              "reference_comparison"
+            ],
+            "result": "deviations",
+            "deviations": [
+              {
+                "feature": "frame_rate",
+                "nominal": 23.976,
+                "actual": 59.94,
+                "severity": "should",
+                "message": "Output not switched to the content's frame rate (Match Frame Rate off)"
+              },
+              {
+                "feature": "subtitle_time",
+                "nominal": 0,
+                "actual": 0.48,
+                "severity": "must",
+                "track": 3,
+                "time": 1312.5,
+                "message": "PGS subtitles 480 ms late after seeking"
+              }
+            ],
+            "not_checked": [
+              {
+                "feature": "menu_bdj",
+                "reason": "The server does not play disc menus (BD-J)"
+              }
+            ],
+            "menus": "not_checked"
+          }
+        ]
+      }
+    },
+    {
+      "place": "GET /titles/{title_id}/check-reports response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "GET /titles/{title_id}/check-reports response 404 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "not_found",
+        "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "PUT /titles/{title_id}/check-reports request deviations",
+      "type": "CheckReport",
+      "value": {
+        "id": "pb-0001",
+        "title_id": "tit-0001",
+        "file_id": "dat-0001",
+        "playlists": [
+
+        ],
+        "checked_at": "2026-11-08T19:42:00Z",
+        "check_plan": "1",
+        "device": {
+          "device_id": "ger-living-room",
+          "model": "Apple TV 4K (3rd generation)",
+          "kind": "tv",
+          "output": "HDMI, 3840x2160 59.94 Hz, SDR, AV-Receiver"
+        },
+        "software": {
+          "name": "Cinevia",
+          "version": "1.2.0 (412)",
+          "system": "tvOS 26.1",
+          "engine": "AVPlayer"
+        },
+        "levels": [
+          "inner",
+          "reference_comparison"
+        ],
+        "result": "deviations",
+        "deviations": [
+          {
+            "feature": "frame_rate",
+            "nominal": 23.976,
+            "actual": 59.94,
+            "severity": "should",
+            "message": "Output not switched to the content frame rate (Match Frame Rate off)"
+          },
+          {
+            "feature": "subtitle_time",
+            "nominal": 0,
+            "actual": 0.48,
+            "severity": "must",
+            "track": 3,
+            "time": 1312.5,
+            "message": "PGS subtitles 480 ms late after a seek"
+          }
+        ],
+        "not_checked": [
+          {
+            "feature": "menu_bdj",
+            "reason": "The server does not play disc menus (BD-J)"
+          }
+        ],
+        "menus": "not_checked"
+      }
+    },
+    {
+      "place": "PUT /titles/{title_id}/check-reports request passed",
+      "type": "CheckReport",
+      "value": {
+        "file_id": "dat-0001",
+        "checked_at": "2026-11-08T20:10:00Z",
+        "device": {
+          "model": "Apple TV 4K (2nd generation)",
+          "kind": "tv"
+        },
+        "software": {
+          "name": "Cinevia",
+          "version": "1.2.0 (412)",
+          "system": "tvOS 26.1",
+          "engine": "AVPlayer"
+        },
+        "levels": [
+          "inner"
+        ],
+        "result": "passed",
+        "deviations": [
+
+        ],
+        "menus": "not_checked"
+      }
+    },
+    {
+      "place": "PUT /titles/{title_id}/check-reports response 200 example",
+      "type": "CheckReport",
+      "value": {
+        "id": "pb-0001",
+        "title_id": "tit-0001",
+        "file_id": "dat-0001",
+        "playlists": [
+
+        ],
+        "checked_at": "2026-11-08T19:42:00Z",
+        "check_plan": "1",
+        "device": {
+          "device_id": "ger-living-room",
+          "model": "Apple TV 4K (3rd generation)",
+          "kind": "tv",
+          "output": "HDMI, 3840x2160 59.94 Hz, SDR, AV-Receiver"
+        },
+        "software": {
+          "name": "Cinevia",
+          "version": "1.2.0 (412)",
+          "system": "tvOS 26.1",
+          "engine": "AVPlayer"
+        },
+        "levels": [
+          "inner",
+          "reference_comparison"
+        ],
+        "result": "deviations",
+        "deviations": [
+          {
+            "feature": "frame_rate",
+            "nominal": 23.976,
+            "actual": 59.94,
+            "severity": "should",
+            "message": "Output not switched to the content's frame rate (Match Frame Rate off)"
+          },
+          {
+            "feature": "subtitle_time",
+            "nominal": 0,
+            "actual": 0.48,
+            "severity": "must",
+            "track": 3,
+            "time": 1312.5,
+            "message": "PGS subtitles 480 ms late after seeking"
+          }
+        ],
+        "not_checked": [
+          {
+            "feature": "menu_bdj",
+            "reason": "The server does not play disc menus (BD-J)"
+          }
+        ],
+        "menus": "not_checked"
+      }
+    },
+    {
+      "place": "PUT /titles/{title_id}/check-reports response 201 new",
+      "type": "CheckReport",
+      "value": {
+        "id": "pb-0001",
+        "title_id": "tit-0001",
+        "file_id": "dat-0001",
+        "playlists": [
+
+        ],
+        "checked_at": "2026-11-08T19:42:00Z",
+        "check_plan": "1",
+        "device": {
+          "device_id": "ger-living-room",
+          "model": "Apple TV 4K (3rd generation)",
+          "kind": "tv",
+          "output": "HDMI, 3840x2160 59.94 Hz, SDR, AV-Receiver"
+        },
+        "software": {
+          "name": "Cinevia",
+          "version": "1.2.0 (412)",
+          "system": "tvOS 26.1",
+          "engine": "AVPlayer"
+        },
+        "levels": [
+          "inner",
+          "reference_comparison"
+        ],
+        "result": "deviations",
+        "deviations": [
+          {
+            "feature": "frame_rate",
+            "nominal": 23.976,
+            "actual": 59.94,
+            "severity": "should",
+            "message": "Output not switched to the content frame rate (Match Frame Rate off)"
+          },
+          {
+            "feature": "subtitle_time",
+            "nominal": 0,
+            "actual": 0.48,
+            "severity": "must",
+            "track": 3,
+            "time": 1312.5,
+            "message": "PGS subtitles 480 ms late after a seek"
+          }
+        ],
+        "not_checked": [
+          {
+            "feature": "menu_bdj",
+            "reason": "The server does not play disc menus (BD-J)"
+          }
+        ],
+        "menus": "not_checked"
+      }
+    },
+    {
+      "place": "PUT /titles/{title_id}/check-reports response 400 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "invalid_request",
+        "detail": "Field tmdb_id: integer expected",
+        "fields": [
+          {
+            "field": "tmdb_id",
+            "message": "integer expected"
+          }
+        ]
+      }
+    },
+    {
+      "place": "PUT /titles/{title_id}/check-reports response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "PUT /titles/{title_id}/check-reports response 404 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "not_found",
+        "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "GET /titles/{title_id}/variants response 200 example",
+      "type": "List<File>",
+      "value": {
+        "items": [
+          {
+            "id": "dat-14",
+            "title_id": "tit-8",
+            "kind": "mkv",
+            "role": "original",
+            "origin": "original",
+            "size": 7706914,
+            "locations": [
+              {
+                "id": "ort-57",
+                "source_id": "qu-testmedien",
+                "path": "h264-1080p23976-sdr.mkv",
+                "size": 7706914,
+                "last_seen": "2026-11-11T02:08:44Z",
+                "reachable": true
+              }
+            ],
+            "tech": {
+              "container": "mkv",
+              "duration": 10.031,
+              "bitrate": 6146477,
+              "chapter_count": 4,
+              "video": {
+                "codec": "h264",
+                "profile": "high",
+                "width": 1920,
+                "height": 1080,
+                "display_width": 1920,
+                "display_height": 1080,
+                "frame_rate": 23.976,
+                "interlaced": false,
+                "aspect_ratio": "16:9",
+                "hdr": [
+                  "sdr"
+                ]
+              },
+              "audio": [
+                {
+                  "track": 2,
+                  "codec": "ac3",
+                  "channels": 6,
+                  "language": "ger",
+                  "label": "AC3 440 Hz",
+                  "standard": true
+                },
+                {
+                  "track": 3,
+                  "codec": "eac3",
+                  "channels": 2,
+                  "language": "eng",
+                  "label": "EAC3 660 Hz",
+                  "standard": false
+                }
+              ],
+              "subtitles": [
+                {
+                  "track": 5,
+                  "format": "srt",
+                  "language": "ger",
+                  "standard": false
+                },
+                {
+                  "track": 6,
+                  "format": "srt",
+                  "language": "ger",
+                  "forced": true,
+                  "standard": false
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "place": "GET /titles/{title_id}/variants response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "GET /titles/{title_id}/variants response 404 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "not_found",
+        "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "GET /titles/{title_id}/images/{image_kind} response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "GET /titles/{title_id}/images/{image_kind} response 404 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "not_found",
+        "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "GET /titles/{title_id}/candidates/{candidate}/image response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "GET /titles/{title_id}/candidates/{candidate}/image response 404 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "not_found",
+        "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "GET /review response 200 example",
+      "type": "ReviewList",
+      "value": {
+        "items": [
+          {
+            "title": {
+              "id": "tit-0004",
+              "kind": "movie",
+              "title": "DVD_0173",
+              "status": "open",
+              "available": true
+            },
+            "reason": "Only file name known, no entry in the collection, no disc hints",
+            "mismatched_evidence": 0,
+            "candidates": [
+
+            ]
+          },
+          {
+            "title": {
+              "id": "tit-0012",
+              "kind": "movie",
+              "title": "Running Man",
+              "year": 1987,
+              "status": "suggestion",
+              "available": true
+            },
+            "reason": "Suggestion with 1 mismatched evidence item, confidence 55%",
+            "reason_code": "suggestion_mismatched",
+            "reason_values": {
+              "count": 1,
+              "trust": 55
+            },
+            "mismatched_evidence": 1,
+            "candidates": [
+              {
+                "tmdb_id": 865,
+                "title": "Running Man",
+                "original_title": "The Running Man",
+                "year": 1987,
+                "points": 1,
+                "source": "tmdb",
+                "image": "/api/v2/titles/tit-0012/candidates/tmdb-865/image",
+                "reasons": [
+                  {
+                    "text": "Title matches",
+                    "text_code": "candidate_title_equal"
+                  },
+                  {
+                    "text": "Year 1987 as expected",
+                    "text_code": "candidate_year_equal",
+                    "text_values": {
+                      "year": 1987
+                    }
+                  },
+                  {
+                    "text": "Runtime 101 min matches the file",
+                    "text_code": "candidate_runtime_matches",
+                    "text_values": {
+                      "minutes": 101
+                    }
+                  },
+                  {
+                    "text": "With TMDB identifier",
+                    "text_code": "candidate_tmdb_id"
+                  }
+                ]
+              },
+              {
+                "wikidata_id": "Q100000001",
+                "title": "The Running Man",
+                "year": 2025,
+                "points": 0.3,
+                "source": "wikidata",
+                "reasons": [
+                  {
+                    "text": "Title matches",
+                    "text_code": "candidate_title_equal"
+                  },
+                  {
+                    "text": "Jahr 2025 statt 1987",
+                    "text_code": "candidate_year_different",
+                    "text_values": {
+                      "year": 2025,
+                      "expected": 1987
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "total": 2,
+        "per_status": {
+          "open": 1,
+          "suggestion": 1
+        },
+        "duplicates": [
+          {
+            "title": [
+              {
+                "id": "tit-0030",
+                "kind": "movie",
+                "title": "Blade Runner",
+                "year": 1982,
+                "status": "suggestion",
+                "available": true
+              },
+              {
+                "id": "tit-0031",
+                "kind": "movie",
+                "title": "Blade Runner Final Cut",
+                "year": 1982,
+                "status": "suggestion",
+                "available": true
+              }
+            ],
+            "tmdb_id": 78,
+            "reason": "Same TMDB ID 78, different file name"
+          }
+        ]
+      }
+    },
+    {
+      "place": "GET /review response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "POST /review/duplicates request example",
+      "type": "DuplicatesDecision",
+      "value": {
+        "title": [
+          "tit-0030",
+          "tit-0031"
+        ],
+        "decision": "separated"
+      }
+    },
+    {
+      "place": "POST /review/duplicates response 200 example",
+      "type": "DuplicatesResult",
+      "value": {
+        "decision": "consolidate",
+        "remains": "tit-0030",
+        "removed": [
+          "tit-0031"
+        ]
+      }
+    },
+    {
+      "place": "POST /review/duplicates response 400 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "invalid_request",
+        "detail": "Field tmdb_id: integer expected",
+        "fields": [
+          {
+            "field": "tmdb_id",
+            "message": "integer expected"
+          }
+        ]
+      }
+    },
+    {
+      "place": "POST /review/duplicates response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "POST /review/duplicates response 404 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "not_found",
+        "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "POST /review/duplicates response 409 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Conflict",
+        "status": 409,
+        "code": "not_compatible",
+        "detail": "tit-0030 and tit-0031 have different TMDB IDs (78 and 335984)."
+      }
+    },
+    {
+      "place": "GET /files/{file_id} response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "GET /files/{file_id} response 404 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "not_found",
+        "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "GET /files/{file_id}/stream response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "GET /files/{file_id}/stream response 404 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "not_found",
+        "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "GET /files/{file_id}/stream response 416 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Range Not Satisfiable",
+        "status": 416,
+        "code": "range_unsatisfiable",
+        "detail": "Range outside of 48318382080 bytes"
+      }
+    },
+    {
+      "place": "HEAD /files/{file_id}/stream response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "HEAD /files/{file_id}/stream response 404 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "not_found",
+        "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "GET /files/{file_id}/content/{inner_path} response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "GET /files/{file_id}/content/{inner_path} response 404 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "not_found",
+        "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "GET /files/{file_id}/title-stream response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "GET /files/{file_id}/title-stream response 400 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "invalid_request",
+        "detail": "Field tmdb_id: integer expected",
+        "fields": [
+          {
+            "field": "tmdb_id",
+            "message": "integer expected"
+          }
+        ]
+      }
+    },
+    {
+      "place": "GET /files/{file_id}/title-stream response 404 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "not_found",
+        "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "GET /files/{file_id}/hls/{hls_path} response 400 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "invalid_request",
+        "detail": "Field tmdb_id: integer expected",
+        "fields": [
+          {
+            "field": "tmdb_id",
+            "message": "integer expected"
+          }
+        ]
+      }
+    },
+    {
+      "place": "GET /files/{file_id}/hls/{hls_path} response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "GET /files/{file_id}/hls/{hls_path} response 404 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "not_found",
+        "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "GET /files/{file_id}/subtitles response 200 example",
+      "type": "List<SubtitleTrack>",
+      "value": {
+        "items": [
+          {
+            "track": 5,
+            "format": "srt",
+            "language": "ger",
+            "standard": false,
+            "offered": [
+              "webvtt"
+            ]
+          },
+          {
+            "track": 6,
+            "format": "srt",
+            "language": "ger",
+            "forced": true,
+            "standard": false,
+            "offered": [
+              "webvtt"
+            ]
+          },
+          {
+            "track": 32,
+            "format": "vobsub",
+            "offered": [
+              "images",
+              "raw"
+            ]
+          },
+          {
+            "track": 10001,
+            "format": "srt",
+            "language": "ger",
+            "forced": false,
+            "standard": false,
+            "offered": [
+              "webvtt",
+              "raw"
+            ],
+            "sdh": false,
+            "file": "Film (2001).de.srt"
+          },
+          {
+            "track": 10002,
+            "format": "ass",
+            "language": "eng",
+            "forced": true,
+            "standard": false,
+            "offered": [
+              "webvtt",
+              "raw"
+            ],
+            "sdh": false,
+            "file": "Film (2001).en.forced.ass"
+          }
+        ]
+      }
+    },
+    {
+      "place": "GET /files/{file_id}/subtitles response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "GET /files/{file_id}/subtitles/{track} response 200 example",
+      "type": "SubtitleImages",
+      "value": {
+        "track": 5,
+        "resolution": {
+          "width": 720,
+          "height": 576
+        },
+        "items": [
+          {
+            "number": 0,
+            "start": 62.48,
+            "end": 65.2,
+            "image": "/api/v2/files/dat-0042/subtitles/5/images/0",
+            "x": 188,
+            "y": 478,
+            "width": 344,
+            "height": 62
+          },
+          {
+            "number": 2,
+            "start": 66.04,
+            "end": 68.36,
+            "image": "/api/v2/files/dat-0042/subtitles/5/images/2",
+            "x": 152,
+            "y": 446,
+            "width": 416,
+            "height": 94,
+            "forced": true
+          }
+        ]
+      }
+    },
+    {
+      "place": "GET /files/{file_id}/subtitles/{track} response 400 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "invalid_request",
+        "detail": "Field tmdb_id: integer expected",
+        "fields": [
+          {
+            "field": "tmdb_id",
+            "message": "integer expected"
+          }
+        ]
+      }
+    },
+    {
+      "place": "GET /files/{file_id}/subtitles/{track} response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "GET /files/{file_id}/subtitles/{track} response 404 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "not_found",
+        "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "GET /files/{file_id}/subtitles/{track}/images/{number} response 400 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "invalid_request",
+        "detail": "Field tmdb_id: integer expected",
+        "fields": [
+          {
+            "field": "tmdb_id",
+            "message": "integer expected"
+          }
+        ]
+      }
+    },
+    {
+      "place": "GET /files/{file_id}/subtitles/{track}/images/{number} response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "GET /files/{file_id}/subtitles/{track}/images/{number} response 404 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "not_found",
+        "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "GET /files/{file_id}/chapters response 200 example",
+      "type": "List<Chapter>",
+      "value": {
+        "items": [
+          {
+            "number": 1,
+            "start": 0,
+            "title": "Kapitel 1"
+          },
+          {
+            "number": 2,
+            "start": 412.5,
+            "title": "Kapitel 2"
+          }
+        ]
+      }
+    },
+    {
+      "place": "GET /files/{file_id}/chapters response 400 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "invalid_request",
+        "detail": "Field tmdb_id: integer expected",
+        "fields": [
+          {
+            "field": "tmdb_id",
+            "message": "integer expected"
+          }
+        ]
+      }
+    },
+    {
+      "place": "GET /files/{file_id}/chapters response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "GET /files/{file_id}/chapters response 404 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "not_found",
+        "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "GET /files/{file_id}/offset response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "GET /files/{file_id}/offset response 404 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "not_found",
+        "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "PUT /files/{file_id}/offset request example",
+      "type": "OffsetMessage",
+      "value": {
+        "audio_ms": -120,
+        "subtitle_ms": 500
+      }
+    },
+    {
+      "place": "PUT /files/{file_id}/offset response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "PUT /files/{file_id}/offset response 404 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "not_found",
+        "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "GET /sources response 200 example",
+      "type": "List<Source>",
+      "value": {
+        "items": [
+          {
+            "id": "qu-testmedien",
+            "name": "test_media",
+            "kind": "local",
+            "root": "/mnt/disk/movies",
+            "reachable": true,
+            "removable": false,
+            "files": 62,
+            "last_scanned": "2026-11-11T02:08:44Z"
+          },
+          {
+            "id": "qu-lakeside",
+            "name": "RAID Lakeside",
+            "kind": "server_federation",
+            "root": "https://lake.example:8443",
+            "reachable": true,
+            "last_scanned": "2026-11-08T03:00:00Z",
+            "files": 2,
+            "bandwidth": [
+              {
+                "site": "home",
+                "bits_per_second": 40000000,
+                "measured_at": "2026-11-08T03:00:00Z"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "place": "GET /sources response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "POST /sources request example",
+      "type": "SourceCreation",
+      "value": {
+        "path": "/media/filme/Filme"
+      }
+    },
+    {
+      "place": "POST /sources response 400 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "invalid_request",
+        "detail": "Field tmdb_id: integer expected",
+        "fields": [
+          {
+            "field": "tmdb_id",
+            "message": "integer expected"
+          }
+        ]
+      }
+    },
+    {
+      "place": "POST /sources response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "POST /sources response 409 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Conflict",
+        "status": 409,
+        "code": "source_overlap",
+        "detail": "/media/filme lies inside source qu-filme."
+      }
+    },
+    {
+      "place": "GET /sources/{source_id} response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "GET /sources/{source_id} response 404 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "not_found",
+        "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "DELETE /sources/{source_id} response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "DELETE /sources/{source_id} response 404 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "not_found",
+        "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "DELETE /sources/{source_id} response 409 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Conflict",
+        "status": 409,
+        "code": "source_fixed",
+        "detail": "Source qu-mediathek is in the configuration and remains."
+      }
+    },
+    {
+      "place": "POST /sources/{source_id}/cleanup response 200 example",
+      "type": "Cleanup",
+      "value": {
+        "source_id": "qu-testmedien",
+        "probe": true,
+        "target": ".verwaist",
+        "moved": [
+
+        ],
+        "title_removed": [
+
+        ],
+        "remains": [
+
+        ],
+        "message": "0 orphaned sidecars would move to .verwaist, 0 titles would be removed, 0 would remain",
+        "message_code": "cleanup_dry_run",
+        "message_values": {
+          "moved": 0,
+          "title": 0,
+          "remains": 0,
+          "target": ".verwaist"
+        }
+      }
+    },
+    {
+      "place": "POST /sources/{source_id}/cleanup response 400 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "invalid_request",
+        "detail": "Field tmdb_id: integer expected",
+        "fields": [
+          {
+            "field": "tmdb_id",
+            "message": "integer expected"
+          }
+        ]
+      }
+    },
+    {
+      "place": "POST /sources/{source_id}/cleanup response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "POST /sources/{source_id}/cleanup response 404 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "not_found",
+        "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "GET /sources/{source_id}/content response 200 example",
+      "type": "SourceContent",
+      "value": {
+        "items": [
+          {
+            "path": "Movies/The Divide (2011)/The Divide (2011).mkv",
+            "size": 24614813696,
+            "changed_at": "2024-03-02T19:44:10Z",
+            "media_kind": "video",
+            "file_ids": [
+              "dat-0001"
+            ]
+          },
+          {
+            "path": "Series/Game of Thrones/S01_D1.img",
+            "size": 46871150592,
+            "changed_at": "2023-12-27T10:02:51Z",
+            "media_kind": "disc_image",
+            "file_ids": [
+              "dat-0003",
+              "dat-0004"
+            ],
+            "sidecar": "present"
+          },
+          {
+            "path": "Series/Game of Thrones/S01_D1.img.mediathek.json",
+            "size": 2817,
+            "changed_at": "2026-11-08T17:59:36Z",
+            "media_kind": "other"
+          },
+          {
+            "path": "Serien/Dr. House/S02E01-E04.iso.mediathek.json",
+            "size": 3114,
+            "changed_at": "2026-11-09T20:12:03Z",
+            "media_kind": "other",
+            "file_ids": [
+              "dat-51",
+              "dat-52",
+              "dat-53",
+              "dat-54"
+            ],
+            "sidecar": "orphaned",
+            "available_reason": "disc_image_missing"
+          }
+        ],
+        "next": "s50"
+      }
+    },
+    {
+      "place": "GET /sources/{source_id}/content response 400 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "invalid_request",
+        "detail": "Field tmdb_id: integer expected",
+        "fields": [
+          {
+            "field": "tmdb_id",
+            "message": "integer expected"
+          }
+        ]
+      }
+    },
+    {
+      "place": "GET /sources/{source_id}/content response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "GET /sources/{source_id}/content response 404 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "not_found",
+        "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "GET /sources/{source_id}/findings response 200 example",
+      "type": "SourceFindings",
+      "value": {
+        "source_id": "qu-mediathek",
+        "read_at": "2026-11-10T22:30:00Z",
+        "disc_image_missing": 1,
+        "sidecar_orphaned": 1,
+        "titles_in_catalog": 1,
+        "with_candidate": 1,
+        "suggestions": {
+          "move": 1,
+          "sidecar_orphan": 1
+        },
+        "findings": [
+          {
+            "path": "Gattaca (1997).iso",
+            "reason": "sidecar_orphaned",
+            "kind": "iso",
+            "size": 4214403072,
+            "title": [
+              {
+                "id": "tit-88",
+                "title": "Gattaca",
+                "year": 1997,
+                "in_catalog": false
+              }
+            ],
+            "candidates": 0,
+            "suggestion": "sidecar_orphan",
+            "suggestion_text": "No file with the same name or size in the sources: move sidecar to .verwaist (cleanup)",
+            "suggestion_code": "finding_sidecar_orphan",
+            "suggestion_values": {
+              "target": ".verwaist"
+            }
+          },
+          {
+            "path": "Pulp Fiction (1994).iso",
+            "reason": "disc_image_missing",
+            "kind": "iso",
+            "size": 7834583040,
+            "missing_since": "2026-11-10T02:00:00Z",
+            "title": [
+              {
+                "id": "tit-412",
+                "title": "Pulp Fiction",
+                "year": 1994,
+                "in_catalog": true
+              }
+            ],
+            "candidate": {
+              "source_id": "qu-archiv",
+              "path": "pulp-fiction/Pulp Fiction (1994).iso",
+              "size": 7834583040,
+              "matches": "name_and_size",
+              "file_ids": [
+                "dat-301"
+              ]
+            },
+            "candidates": 1,
+            "suggestion": "move",
+            "suggestion_text": "qu-archiv:pulp-fiction/Pulp Fiction (1994).iso has the name and size of the missing file: move it back to Pulp Fiction (1994).iso",
+            "suggestion_code": "finding_move",
+            "suggestion_values": {
+              "candidate": "qu-archiv:pulp-fiction/Pulp Fiction (1994).iso",
+              "path": "Pulp Fiction (1994).iso"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "place": "GET /sources/{source_id}/findings response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "GET /sources/{source_id}/findings response 404 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "not_found",
+        "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "GET /stills response 200 example",
+      "type": "StillList",
+      "value": {
+        "approval_needed": true,
+        "items": [
+          {
+            "title_id": "tit-12",
+            "title": "Blade Runner 2049",
+            "year": 2017,
+            "image": "/api/v2/stills/tit-12/image",
+            "width": 1920,
+            "height": 796,
+            "second": 2457.4,
+            "approval": "unchecked",
+            "created_at": "2026-12-11T02:14:00Z",
+            "job_id": "job-61",
+            "discarded": 0
+          }
+        ]
+      }
+    },
+    {
+      "place": "GET /stills response 400 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "invalid_request",
+        "detail": "Field tmdb_id: integer expected",
+        "fields": [
+          {
+            "field": "tmdb_id",
+            "message": "integer expected"
+          }
+        ]
+      }
+    },
+    {
+      "place": "GET /stills response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "GET /stills/{title_id}/image response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "GET /stills/{title_id}/image response 404 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "not_found",
+        "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "POST /stills/{title_id}/approve response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "POST /stills/{title_id}/approve response 404 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "not_found",
+        "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "POST /stills/{title_id}/discard response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "POST /stills/{title_id}/discard response 404 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "not_found",
+        "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "POST /sources/{source_id}/scan request example",
+      "type": "ScanRequest",
+      "value": {
+        "path": "Backup",
+        "checksums": false
+      }
+    },
+    {
+      "place": "POST /sources/{source_id}/scan response 202 example",
+      "type": "Job",
+      "value": {
+        "id": "job-412",
+        "kind": "scan",
+        "status": "waiting",
+        "source_id": "qu-mediathek",
+        "parameter": {
+          "path": "Serien/Dr. House"
+        },
+        "progress": 0,
+        "message": "Waiting for the running ingest",
+        "message_code": "scan_waiting",
+        "created_at": "2026-11-10T09:12:44Z"
+      }
+    },
+    {
+      "place": "POST /sources/{source_id}/scan response 400 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "invalid_request",
+        "detail": "Field tmdb_id: integer expected",
+        "fields": [
+          {
+            "field": "tmdb_id",
+            "message": "integer expected"
+          }
+        ]
+      }
+    },
+    {
+      "place": "POST /sources/{source_id}/scan response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "POST /playback/negotiate request example",
+      "type": "NegotiateRequest",
+      "value": {
+        "title_id": "tit-0001",
+        "device_id": "ger-living-room",
+        "capabilities": {
+          "container": [
+            "mkv",
+            "m2ts",
+            "iso",
+            "img",
+            "mp4",
+            "hls"
+          ],
+          "video": [
+            "hevc",
+            "h264"
+          ],
+          "hdr": [
+            "hdr10",
+            "hlg",
+            "dv5",
+            "dv8"
+          ],
+          "audio": [
+            "ac3",
+            "eac3",
+            "pcm",
+            "aac"
+          ],
+          "subtitles": [
+            "pgs",
+            "webvtt"
+          ],
+          "max_bitrate": 95000000,
+          "max_resolution": {
+            "width": 3840,
+            "height": 2160
+          },
+          "frame_rates": [
+            23.976,
+            24,
+            25,
+            50,
+            59.94
+          ]
+        },
+        "languages": [
+          "ger",
+          "eng"
+        ]
+      }
+    },
+    {
+      "place": "POST /playback/negotiate request apple_tv",
+      "type": "NegotiateRequest",
+      "value": {
+        "title_id": "tit-0006",
+        "device_id": "ger-living-room",
+        "capabilities": {
+          "container": [
+            "mkv",
+            "m2ts",
+            "iso",
+            "img",
+            "mp4",
+            "hls"
+          ],
+          "video": [
+            "hevc",
+            "h264"
+          ],
+          "hdr": [
+            "sdr",
+            "hdr10",
+            "hlg",
+            "dv5",
+            "dv8"
+          ],
+          "audio": [
+            "ac3",
+            "eac3",
+            "pcm",
+            "aac",
+            "alac",
+            "flac"
+          ],
+          "audio_pass_through": [
+
+          ],
+          "subtitles": [
+            "pgs",
+            "vobsub",
+            "webvtt",
+            "tx3g"
+          ],
+          "max_bitrate": 90000000,
+          "max_resolution": {
+            "width": 3840,
+            "height": 2160
+          },
+          "frame_rates": [
+            23.976,
+            24,
+            25,
+            29.97,
+            50,
+            59.94
+          ],
+          "frame_rate_max": 60,
+          "frame_rate_smoothing": "upfront",
+          "rules": [
+            {
+              "when": {
+                "container": [
+                  "hls",
+                  "mp4"
+                ]
+              },
+              "only": {
+                "subtitles": [
+                  "webvtt",
+                  "tx3g"
+                ]
+              },
+              "hint": "AVPlayer shows only WebVTT and tx3g in HLS and MP4"
+            }
+          ]
+        },
+        "languages": [
+          "de",
+          "en"
+        ]
+      }
+    },
+    {
+      "place": "POST /playback/negotiate request webos",
+      "type": "NegotiateRequest",
+      "value": {
+        "title_id": "tit-0006",
+        "device_id": "ger-bedroom",
+        "capabilities": {
+          "container": [
+            "mkv",
+            "m2ts",
+            "mpeg_ps",
+            "mp4",
+            "hls"
+          ],
+          "video": [
+            "hevc",
+            "h264",
+            "mpeg2",
+            "av1"
+          ],
+          "hdr": [
+            "sdr",
+            "hdr10",
+            "hlg",
+            "dv5",
+            "dv8"
+          ],
+          "audio": [
+            "ac3",
+            "eac3",
+            "aac",
+            "pcm",
+            "opus",
+            "mp2",
+            "dts",
+            "dtshd"
+          ],
+          "subtitles": [
+            "webvtt"
+          ],
+          "max_bitrate": 60000000,
+          "max_resolution": {
+            "width": 3840,
+            "height": 2160
+          },
+          "frame_rates": [
+            23.976,
+            24,
+            25,
+            29.97,
+            50,
+            59.94
+          ],
+          "rules": [
+            {
+              "when": {
+                "container": [
+                  "mkv",
+                  "m2ts",
+                  "mp4"
+                ],
+                "from_resolution": {
+                  "width": 3840,
+                  "height": 2160
+                }
+              },
+              "only": {
+                "video": [
+                  "hevc",
+                  "h264"
+                ],
+                "audio": [
+                  "ac3",
+                  "eac3",
+                  "aac"
+                ]
+              },
+              "hint": "webOS - for UHD in MKV, MP4 and TS only H.264/HEVC with DD, DD+ or AAC"
+            },
+            {
+              "when": {
+                "container": [
+                  "mkv",
+                  "m2ts",
+                  "mpeg_ps"
+                ]
+              },
+              "only": {
+                "hdr": [
+                  "sdr",
+                  "hdr10",
+                  "hlg"
+                ]
+              },
+              "hint": "webOS - Dolby Vision only from MP4 and HLS"
+            }
+          ]
+        },
+        "languages": [
+          "ger",
+          "eng"
+        ]
+      }
+    },
+    {
+      "place": "POST /playback/negotiate request tizen",
+      "type": "NegotiateRequest",
+      "value": {
+        "title_id": "tit-0001",
+        "device_id": "ger-kitchen",
+        "capabilities": {
+          "container": [
+            "mkv",
+            "m2ts",
+            "mpeg_ps",
+            "mp4",
+            "hls"
+          ],
+          "video": [
+            "hevc",
+            "h264",
+            "mpeg2",
+            "av1"
+          ],
+          "hdr": [
+            "sdr",
+            "hdr10",
+            "hdr10plus",
+            "hlg"
+          ],
+          "audio": [
+            "ac3",
+            "eac3",
+            "aac",
+            "pcm",
+            "opus"
+          ],
+          "subtitles": [
+            "webvtt"
+          ],
+          "max_bitrate": 80000000,
+          "max_resolution": {
+            "width": 3840,
+            "height": 2160
+          },
+          "frame_rates": [
+            23.976,
+            24,
+            25,
+            29.97,
+            50,
+            59.94
+          ],
+          "rules": [
+            {
+              "when": {
+                "container": [
+                  "mkv",
+                  "m2ts",
+                  "mpeg_ps",
+                  "mp4"
+                ]
+              },
+              "only": {
+                "subtitles": [
+
+                ]
+              },
+              "hint": "AVPlay does not show embedded subtitles, only external ones"
+            }
+          ]
+        },
+        "languages": [
+          "deu"
+        ]
+      }
+    },
+    {
+      "place": "POST /playback/negotiate request android_tv",
+      "type": "NegotiateRequest",
+      "value": {
+        "title_id": "tit-0006",
+        "device_id": "ger-shield",
+        "capabilities": {
+          "container": [
+            "mkv",
+            "m2ts",
+            "mpeg_ps",
+            "mp4",
+            "hls"
+          ],
+          "video": [
+            "hevc",
+            "h264",
+            "mpeg2",
+            "vc1"
+          ],
+          "hdr": [
+            "sdr",
+            "hdr10",
+            "hlg",
+            "dv5",
+            "dv8"
+          ],
+          "audio": [
+            "ac3",
+            "eac3",
+            "pcm",
+            "aac",
+            "flac",
+            "opus"
+          ],
+          "audio_pass_through": [
+            "dts",
+            "dtshd",
+            "truehd"
+          ],
+          "subtitles": [
+            "pgs",
+            "vobsub",
+            "srt",
+            "ass",
+            "webvtt"
+          ],
+          "max_bitrate": 90000000,
+          "max_resolution": {
+            "width": 3840,
+            "height": 2160
+          },
+          "frame_rates": [
+            23.976,
+            24,
+            25,
+            29.97,
+            50,
+            59.94
+          ],
+          "rules": [
+            {
+              "when": {
+                "container": [
+                  "mkv"
+                ]
+              },
+              "only": {
+                "hdr": [
+                  "sdr",
+                  "hdr10",
+                  "hlg"
+                ]
+              },
+              "hint": "Media3 - Dolby Vision from MKV not reliable"
+            }
+          ]
+        },
+        "languages": [
+          "de",
+          "en"
+        ]
+      }
+    },
+    {
+      "place": "POST /playback/negotiate response 200 direct",
+      "type": "NegotiateResponse",
+      "value": {
+        "title_id": "tit-0001",
+        "offers": [
+          {
+            "rank": 1,
+            "kind": "original",
+            "file_id": "dat-0001",
+            "location_id": "so-0001",
+            "url": "/api/v2/files/dat-0001/stream?zugang=z1_8Hk...",
+            "protocol": "range",
+            "container": "mkv",
+            "video_codec": "h264",
+            "hdr_effective": "sdr",
+            "audio": [
+              {
+                "track": 2,
+                "codec": "ac3",
+                "language": "ger",
+                "via_core": false
+              }
+            ],
+            "subtitles": [
+              {
+                "track": 3,
+                "language": "ger",
+                "mode": "embedded"
+              }
+            ],
+            "frame_rate": 23.976,
+            "bitrate": 29300000,
+            "suitability": "limited",
+            "limitations": [
+              {
+                "code": "audio_codec",
+                "text": "Track 1 (DTS-HD MA, eng) not playable; German AC-3 available"
+              }
+            ]
+          }
+        ],
+        "rejected": [
+
+        ]
+      }
+    },
+    {
+      "place": "POST /playback/negotiate response 200 nothing_matches",
+      "type": "NegotiateResponse",
+      "value": {
+        "title_id": "tit-0004",
+        "offers": [
+
+        ],
+        "rejected": [
+          {
+            "file_id": "dat-0004",
+            "reasons": [
+              {
+                "code": "video_codec",
+                "text": "This device cannot decode MPEG-2 video"
+              }
+            ]
+          }
+        ],
+        "suggestion": {
+          "action": "request_conversion",
+          "text": "MPEG-2 not playable. Request conversion to H.264?",
+          "job": {
+            "kind": "conversion",
+            "file_id": "dat-0004",
+            "target": {
+              "container": "mp4",
+              "video": "h264",
+              "audio": "aac"
+            }
+          }
+        }
+      }
+    },
+    {
+      "place": "POST /playback/negotiate response 200 rules_webos",
+      "type": "NegotiateResponse",
+      "value": {
+        "rejected": [
+
+        ],
+        "offers": [
+          {
+            "kind": "original",
+            "audio": [
+              {
+                "codec": "eac3",
+                "language": "ger",
+                "track": 2,
+                "via_core": false
+              }
+            ],
+            "frame_rate": 23.976,
+            "bitrate": 52000000,
+            "container": "mkv",
+            "file_id": "dat-0007",
+            "suitability": "limited",
+            "limitations": [
+              {
+                "code": "hdr_fallback",
+                "rule": 1,
+                "text": "Dolby Vision profile 8 is shown as HDR10 (webOS - Dolby Vision only from MP4 and HLS)"
+              },
+              {
+                "code": "audio_codec",
+                "rule": 0,
+                "text": "Track 1 (DTS-HD MA, eng) not playable (webOS - for UHD in MKV, MP4 and TS only H.264/HEVC with DD, DD+ or AAC)"
+              }
+            ],
+            "hdr_effective": "hdr10",
+            "protocol": "range",
+            "rank": 1,
+            "location_id": "so-0007",
+            "subtitles": [
+              {
+                "language": "ger",
+                "track": 3,
+                "mode": "images"
+              }
+            ],
+            "url": "/api/v2/files/dat-0007/stream?access=z1_example",
+            "video_codec": "hevc"
+          }
+        ],
+        "title_id": "tit-0006"
+      }
+    },
+    {
+      "place": "POST /playback/negotiate response 200 smoothing_upfront",
+      "type": "NegotiateResponse",
+      "value": {
+        "rejected": [
+
+        ],
+        "offers": [
+          {
+            "kind": "conversion",
+            "audio": [
+              {
+                "codec": "ac3",
+                "language": "ger",
+                "track": 1,
+                "via_core": false
+              },
+              {
+                "codec": "eac3",
+                "file_id": "dat-0009",
+                "language": "eng",
+                "track": 1,
+                "via_core": false,
+                "url": "/api/v2/files/dat-0009/stream?access=z1_example"
+              }
+            ],
+            "frame_rate": 59.94,
+            "bitrate": 16600000,
+            "container": "mp4",
+            "file_id": "dat-0008",
+            "suitability": "full",
+            "limitations": [
+
+            ],
+            "hdr_effective": "sdr",
+            "protocol": "range",
+            "rank": 1,
+            "location_id": "so-0008",
+            "subtitles": [
+
+            ],
+            "url": "/api/v2/files/dat-0008/stream?access=z1_example",
+            "video_codec": "hevc"
+          },
+          {
+            "kind": "original",
+            "audio": [
+              {
+                "codec": "ac3",
+                "language": "ger",
+                "track": 2,
+                "via_core": false
+              },
+              {
+                "codec": "eac3",
+                "file_id": "dat-0009",
+                "language": "eng",
+                "track": 1,
+                "via_core": false,
+                "url": "/api/v2/files/dat-0009/stream?access=z1_example"
+              }
+            ],
+            "frame_rate": 23.976,
+            "bitrate": 29300000,
+            "container": "mkv",
+            "file_id": "dat-0001",
+            "suitability": "limited",
+            "limitations": [
+              {
+                "code": "audio_codec",
+                "text": "Track 1 (DTS-HD MA, eng) not playable"
+              }
+            ],
+            "hdr_effective": "sdr",
+            "protocol": "range",
+            "rank": 2,
+            "location_id": "so-0001",
+            "subtitles": [
+              {
+                "language": "ger",
+                "track": 3,
+                "mode": "embedded"
+              }
+            ],
+            "url": "/api/v2/files/dat-0001/stream?access=z1_example",
+            "video_codec": "h264"
+          },
+          {
+            "kind": "original",
+            "audio": [
+              {
+                "codec": "ac3",
+                "language": "ger",
+                "track": 2,
+                "via_core": false
+              }
+            ],
+            "frame_rate": 23.976,
+            "bitrate": 34800000,
+            "container": "img",
+            "file_id": "dat-0002",
+            "suitability": "limited",
+            "limitations": [
+              {
+                "code": "audio_codec",
+                "text": "Track 1 (DTS-HD MA, eng) not playable"
+              }
+            ],
+            "hdr_effective": "sdr",
+            "playlist": 800,
+            "protocol": "range",
+            "rank": 3,
+            "location_id": "so-0002",
+            "subtitles": [
+              {
+                "language": "ger",
+                "track": 3,
+                "mode": "embedded"
+              }
+            ],
+            "url": "/api/v2/files/dat-0002/stream?access=z1_example",
+            "video_codec": "h264"
+          }
+        ],
+        "title_id": "tit-0001"
+      }
+    },
+    {
+      "place": "POST /playback/negotiate response 400 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "invalid_request",
+        "detail": "Field tmdb_id: integer expected",
+        "fields": [
+          {
+            "field": "tmdb_id",
+            "message": "integer expected"
+          }
+        ]
+      }
+    },
+    {
+      "place": "POST /playback/negotiate response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "POST /playback/negotiate response 404 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "not_found",
+        "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "GET /devices response 200 example",
+      "type": "List<Device>",
+      "value": {
+        "items": [
+          {
+            "id": "ger-living-room",
+            "name": "Living room",
+            "kind": "tv",
+            "platform": "tvos",
+            "status": "paired",
+            "connected": true,
+            "last_connected": "2026-11-08T03:00:00Z",
+            "controllable": true,
+            "capabilities": {
+              "container": [
+                "mkv",
+                "m2ts",
+                "iso",
+                "img",
+                "mp4",
+                "hls"
+              ],
+              "video": [
+                "hevc",
+                "h264"
+              ],
+              "hdr": [
+                "sdr",
+                "hdr10",
+                "hlg",
+                "dv5",
+                "dv8"
+              ],
+              "audio": [
+                "ac3",
+                "eac3",
+                "pcm",
+                "aac"
+              ],
+              "audio_pass_through": [
+
+              ],
+              "subtitles": [
+                "pgs",
+                "vobsub",
+                "webvtt"
+              ],
+              "max_bitrate": 90000000,
+              "max_resolution": {
+                "width": 3840,
+                "height": 2160
+              },
+              "frame_rates": [
+                23.976,
+                24,
+                25,
+                50,
+                59.94
+              ]
+            },
+            "state": {
+              "status": "playing",
+              "title_id": "tit-0001",
+              "file_id": "dat-0001",
+              "position": 2712.4,
+              "duration": 6721,
+              "audio_track": 2,
+              "volume": 0.6,
+              "time": "2026-11-08T20:15:04Z"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "place": "GET /devices response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "GET /devices/{device_id} response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "GET /devices/{device_id} response 404 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "not_found",
+        "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "PATCH /devices/{device_id} request example",
+      "type": "DeviceChange",
+      "value": {
+        "name": "Living room"
+      }
+    },
+    {
+      "place": "PATCH /devices/{device_id} response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "DELETE /devices/{device_id} response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "POST /devices/{device_id}/playback request example",
+      "type": "PlaybackStart",
+      "value": {
+        "title_id": "tit-0001",
+        "audio_language": "de"
+      }
+    },
+    {
+      "place": "POST /devices/{device_id}/playback response 202 example",
+      "type": "CommandAck",
+      "value": {
+        "command_id": "bef-0091",
+        "device_id": "ger-living-room",
+        "delivered_at": "2026-11-08T20:15:02Z"
+      }
+    },
+    {
+      "place": "POST /devices/{device_id}/playback response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "POST /devices/{device_id}/playback response 404 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "not_found",
+        "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "POST /devices/{device_id}/playback response 409 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Conflict",
+        "status": 409,
+        "code": "device_unreachable",
+        "detail": "Study has not been connected since 2026-11-08T18:40:00Z. Open the app on the device."
+      }
+    },
+    {
+      "place": "POST /devices/{device_id}/commands request pause",
+      "type": "ControlCommand",
+      "value": {
+        "command": "pause"
+      }
+    },
+    {
+      "place": "POST /devices/{device_id}/commands request jump",
+      "type": "ControlCommand",
+      "value": {
+        "command": "jump",
+        "position": 3600
+      }
+    },
+    {
+      "place": "POST /devices/{device_id}/commands request relative",
+      "type": "ControlCommand",
+      "value": {
+        "command": "relative",
+        "seconds": -30
+      }
+    },
+    {
+      "place": "POST /devices/{device_id}/commands request audio",
+      "type": "ControlCommand",
+      "value": {
+        "command": "audio_track",
+        "track": 2
+      }
+    },
+    {
+      "place": "POST /devices/{device_id}/commands request subtitle_from",
+      "type": "ControlCommand",
+      "value": {
+        "command": "subtitles"
+      }
+    },
+    {
+      "place": "POST /devices/{device_id}/commands response 202 example",
+      "type": "CommandAck",
+      "value": {
+        "command_id": "bef-17",
+        "device_id": "ger-living-room",
+        "delivered_at": "2026-11-11T02:10:00Z"
+      }
+    },
+    {
+      "place": "POST /devices/{device_id}/commands response 400 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "invalid_request",
+        "detail": "Field tmdb_id: integer expected",
+        "fields": [
+          {
+            "field": "tmdb_id",
+            "message": "integer expected"
+          }
+        ]
+      }
+    },
+    {
+      "place": "POST /devices/{device_id}/commands response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "POST /devices/{device_id}/commands response 409 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Conflict",
+        "status": 409,
+        "code": "device_unreachable",
+        "detail": "Study has not been connected since 2026-11-08T18:40:00Z. Open the app on the device."
+      }
+    },
+    {
+      "place": "PUT /devices/{device_id}/state response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "GET /progress response 200 example",
+      "type": "List<PlaybackProgress>",
+      "value": {
+        "items": [
+          {
+            "title_id": "tit-0001",
+            "file_id": "dat-0001",
+            "position": 2712.4,
+            "duration": 6721,
+            "watched": false,
+            "changed_at": "2026-11-07T21:02:11Z",
+            "device_id": "ger-living-room"
+          }
+        ]
+      }
+    },
+    {
+      "place": "GET /progress response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "GET /progress/{title_id} response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "PUT /progress/{title_id} request example",
+      "type": "ProgressMessage",
+      "value": {
+        "position": 2712.4,
+        "duration": 6721,
+        "file_id": "dat-0001",
+        "changed_at": "2026-11-08T21:02:11Z"
+      }
+    },
+    {
+      "place": "PUT /progress/{title_id} response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "DELETE /progress/{title_id} response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "GET /lists/{list} response 200 example",
+      "type": "List<ListItem>",
+      "value": {
+        "items": [
+          {
+            "title_id": "tit-0001",
+            "list": "watchlist",
+            "added_at": "2026-11-09T19:30:00Z"
+          }
+        ]
+      }
+    },
+    {
+      "place": "GET /lists/{list} response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "GET /lists/{list}/{title_id} response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "PUT /lists/{list}/{title_id} response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "DELETE /lists/{list}/{title_id} response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "GET /events response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "GET /jobs response 200 example",
+      "type": "List<Job>",
+      "value": {
+        "items": [
+          {
+            "id": "job-0002",
+            "kind": "conversion",
+            "status": "waiting",
+            "title_id": "tit-0004",
+            "file_id": "dat-0005",
+            "target": {
+              "container": "mp4",
+              "video": "hevc",
+              "audio": "eac3"
+            },
+            "progress": 0,
+            "message": "Waiting for a converter (none connected)",
+            "created_at": "2026-11-08T17:59:45Z"
+          }
+        ]
+      }
+    },
+    {
+      "place": "GET /jobs response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "POST /jobs request conversion",
+      "type": "JobCreation",
+      "value": {
+        "kind": "conversion",
+        "title_id": "tit-0004",
+        "target": {
+          "video": "hevc",
+          "audio": "eac3",
+          "container": "mp4",
+          "max_bitrate": 8000000
+        }
+      }
+    },
+    {
+      "place": "POST /jobs request smooth",
+      "type": "JobCreation",
+      "value": {
+        "kind": "smooth",
+        "title_id": "tit-0001",
+        "file_id": "dat-0001",
+        "target": {
+          "container": "mp4",
+          "video": "hevc",
+          "frame_rate": 59.94
+        },
+        "parameter": {
+          "mode": "highQuality"
+        }
+      }
+    },
+    {
+      "place": "POST /jobs request convert_audio",
+      "type": "JobCreation",
+      "value": {
+        "kind": "convert_audio",
+        "file_id": "dat-0001",
+        "target": {
+          "audio": "eac3",
+          "tracks": [
+            1
+          ]
+        }
+      }
+    },
+    {
+      "place": "POST /jobs request import",
+      "type": "JobCreation",
+      "value": {
+        "kind": "import",
+        "parameter": {
+          "format": "inventory_csv",
+          "path": "/srv/sicherung/bestand.csv"
+        }
+      }
+    },
+    {
+      "place": "POST /jobs request convert_video",
+      "type": "JobCreation",
+      "value": {
+        "kind": "convert_video",
+        "file_id": "dat-0002",
+        "parameter": {
+          "crf": 18
+        }
+      }
+    },
+    {
+      "place": "POST /jobs request recognize_subtitles",
+      "type": "JobCreation",
+      "value": {
+        "kind": "recognize_subtitles",
+        "file_id": "dat-1025",
+        "parameter": {
+          "track": 5,
+          "language": "ger"
+        }
+      }
+    },
+    {
+      "place": "POST /jobs response 200 example",
+      "type": "Job",
+      "value": {
+        "id": "job-88",
+        "kind": "recognize_subtitles",
+        "status": "waiting",
+        "title_id": "tit-0412",
+        "file_id": "dat-1025",
+        "parameter": {
+          "track": 5,
+          "language": "ger",
+          "format": "vobsub",
+          "tesseract_language": "deu"
+        },
+        "progress": 0,
+        "message": "Waiting for a converter (none connected)",
+        "message_code": "waiting_on_converter",
+        "created_at": "2026-11-11T21:00:00Z",
+        "space": 1
+      }
+    },
+    {
+      "place": "POST /jobs response 400 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "invalid_request",
+        "detail": "Field tmdb_id: integer expected",
+        "fields": [
+          {
+            "field": "tmdb_id",
+            "message": "integer expected"
+          }
+        ]
+      }
+    },
+    {
+      "place": "POST /jobs response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "POST /jobs response 404 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "not_found",
+        "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "POST /jobs response 409 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Conflict",
+        "status": 409,
+        "code": "variant_present",
+        "detail": "dat-0008 is already smoothed to 59.94 frames/s. Recompute with parameter.renew.",
+        "current": {
+          "file_id": "dat-0008"
+        }
+      }
+    },
+    {
+      "place": "GET /jobs/{job_id} response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "GET /jobs/{job_id} response 404 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "not_found",
+        "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "DELETE /jobs/{job_id} response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "DELETE /jobs/{job_id} response 404 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "not_found",
+        "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "DELETE /jobs/{job_id} response 409 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Conflict",
+        "status": 409,
+        "code": "job_finished",
+        "detail": "Job job-0012 is already done."
+      }
+    },
+    {
+      "place": "POST /jobs/{job_id}/retry response 400 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "invalid_request",
+        "detail": "Field tmdb_id: integer expected",
+        "fields": [
+          {
+            "field": "tmdb_id",
+            "message": "integer expected"
+          }
+        ]
+      }
+    },
+    {
+      "place": "POST /jobs/{job_id}/retry response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "POST /jobs/{job_id}/retry response 404 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "not_found",
+        "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "POST /jobs/{job_id}/retry response 409 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Conflict",
+        "status": 409,
+        "code": "job_not_retryable",
+        "detail": "job-0012 is done; retry only works after error or canceled."
+      }
+    },
+    {
+      "place": "POST /jobs/claim request mac",
+      "type": "JobClaim",
+      "value": {
+        "supports": {
+          "kinds": [
+            "smooth",
+            "conversion"
+          ],
+          "video": [
+            "hevc"
+          ],
+          "audio": [
+            "ac3",
+            "eac3",
+            "aac"
+          ],
+          "frame_rate_max": 120,
+          "resolution_max": {
+            "width": 8192,
+            "height": 4320
+          }
+        },
+        "converter": {
+          "name": "cinevia-converter",
+          "version": "0.1.0"
+        },
+        "deadline": 600
+      }
+    },
+    {
+      "place": "POST /jobs/claim request pi",
+      "type": "JobClaim",
+      "value": {
+        "supports": {
+          "kinds": [
+            "convert_audio"
+          ],
+          "audio": [
+            "eac3",
+            "aac"
+          ]
+        },
+        "deadline": 300
+      }
+    },
+    {
+      "place": "POST /jobs/claim request without_ffmpeg",
+      "type": "JobClaim",
+      "value": {
+        "supports": {
+          "kinds": [
+
+          ],
+          "video": [
+
+          ],
+          "audio": [
+
+          ]
+        },
+        "missing": [
+          "ffmpeg"
+        ],
+        "deadline": 300,
+        "converter": {
+          "name": "converter",
+          "version": "0.3.0"
+        }
+      }
+    },
+    {
+      "place": "POST /jobs/claim request without_tesseract",
+      "type": "JobClaim",
+      "value": {
+        "supports": {
+          "kinds": [
+            "convert_audio",
+            "convert_video",
+            "thumbnail"
+          ],
+          "audio": [
+            "eac3",
+            "aac"
+          ]
+        },
+        "missing": [
+          "tesseract"
+        ],
+        "deadline": 300,
+        "converter": {
+          "name": "converter",
+          "version": "0.3.0"
+        }
+      }
+    },
+    {
+      "place": "POST /jobs/claim request with_confirmation",
+      "type": "JobClaim",
+      "value": {
+        "supports": {
+          "kinds": [
+            "convert_audio",
+            "convert_video",
+            "thumbnail"
+          ],
+          "video": [
+            "h264",
+            "hevc"
+          ],
+          "audio": [
+            "eac3",
+            "aac"
+          ]
+        },
+        "deadline": 600,
+        "confirm_receipt": true,
+        "converter": {
+          "name": "converter",
+          "version": "0.3.0"
+        }
+      }
+    },
+    {
+      "place": "POST /jobs/claim response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "POST /jobs/batch request season",
+      "type": "JobBatch",
+      "value": {
+        "kind": "convert_video",
+        "series_id": "ser-1408",
+        "season": 4
+      }
+    },
+    {
+      "place": "POST /jobs/batch request list",
+      "type": "JobBatch",
+      "value": {
+        "kind": "convert_video",
+        "title_ids": [
+          "tit-270",
+          "tit-655"
+        ]
+      }
+    },
+    {
+      "place": "POST /jobs/batch response 400 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "invalid_request",
+        "detail": "Field tmdb_id: integer expected",
+        "fields": [
+          {
+            "field": "tmdb_id",
+            "message": "integer expected"
+          }
+        ]
+      }
+    },
+    {
+      "place": "POST /jobs/batch response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "POST /jobs/batch response 404 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "not_found",
+        "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "POST /jobs/enqueue request preview",
+      "type": "Enqueue",
+      "value": {
+        "cap": 250,
+        "probe": true
+      }
+    },
+    {
+      "place": "POST /jobs/enqueue request enqueue",
+      "type": "Enqueue",
+      "value": {
+        "cap": 250
+      }
+    },
+    {
+      "place": "POST /jobs/enqueue response 400 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "invalid_request",
+        "detail": "Field tmdb_id: integer expected",
+        "fields": [
+          {
+            "field": "tmdb_id",
+            "message": "integer expected"
+          }
+        ]
+      }
+    },
+    {
+      "place": "POST /jobs/enqueue response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "GET /jobs/overview response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "PUT /jobs/{job_id}/progress request progress",
+      "type": "JobMessage",
+      "value": {
+        "status": "running",
+        "progress": 0.42,
+        "message": "frame 41200 -> 103000, 46 source frames/s, 1.9 x real time"
+      }
+    },
+    {
+      "place": "PUT /jobs/{job_id}/progress request done",
+      "type": "JobMessage",
+      "value": {
+        "status": "done",
+        "progress": 1,
+        "result_file_id": "dat-0012",
+        "message": "Audio dtshd not copied (convert_audio)"
+      }
+    },
+    {
+      "place": "PUT /jobs/{job_id}/progress request done_with_path",
+      "type": "JobMessage",
+      "value": {
+        "status": "done",
+        "progress": 1,
+        "result_path": "Movies/The Divide (2011)/The Divide (2011).60p.mp4"
+      }
+    },
+    {
+      "place": "PUT /jobs/{job_id}/progress response 400 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "invalid_request",
+        "detail": "Field tmdb_id: integer expected",
+        "fields": [
+          {
+            "field": "tmdb_id",
+            "message": "integer expected"
+          }
+        ]
+      }
+    },
+    {
+      "place": "PUT /jobs/{job_id}/progress response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "PUT /jobs/{job_id}/progress response 409 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Conflict",
+        "status": 409,
+        "code": "job_not_assigned",
+        "detail": "Job job-0012 is waiting again (deadline passed)."
+      }
+    },
+    {
+      "place": "PUT /jobs/{job_id}/result request example",
+      "type": "ResultReference",
+      "value": {
+        "path": "Movies/Dune (2021)/.conversions/Dune (2021) [Audio E-AC-3].mkv"
+      }
+    },
+    {
+      "place": "PUT /jobs/{job_id}/result response 400 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "invalid_request",
+        "detail": "Frame rate 23.976 instead of 59.94."
+      }
+    },
+    {
+      "place": "PUT /jobs/{job_id}/result response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "PUT /jobs/{job_id}/result response 404 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "not_found",
+        "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "components/schemas/Me",
+      "type": "Me",
+      "value": {
+        "token_id": "tok-12",
+        "name": "Living room",
+        "permissions": [
+          "read",
+          "play",
+          "control"
+        ],
+        "device_id": "ger-3",
+        "profile_id": "pro-1"
+      }
+    },
+    {
+      "place": "components/schemas/Profile",
+      "type": "Profile",
+      "value": {
+        "id": "pro-2",
+        "name": "Kids",
+        "color": "#33AA55",
+        "symbol": "star",
+        "fsk": 6,
+        "pin_set": true,
+        "standard": false,
+        "created_at": "2026-11-09T10:00:00Z"
+      }
+    },
+    {
+      "place": "components/schemas/AuditItem",
+      "type": "AuditItem",
+      "value": {
+        "time": "2026-11-09T10:00:00Z",
+        "kind": "pairing_locked",
+        "from": "address:192.168.178.20",
+        "text": "too many wrong codes, locked for 900 s"
+      }
+    },
+    {
+      "place": "components/schemas/DiscImageFolder",
+      "type": "DiscImageFolder",
+      "value": {
+        "path": "BDMV/",
+        "items": [
+          {
+            "name": "STREAM",
+            "directory": true
+          },
+          {
+            "name": "index.bdmv",
+            "directory": false,
+            "size": 280
+          }
+        ]
+      }
+    },
+    {
+      "place": "components/schemas/BackupChecked",
+      "type": "BackupChecked",
+      "value": {
+        "snapshot": "2026-11-11T02:30:04Z",
+        "at": "2026-11-11T02:30:09Z",
+        "result": "ok",
+        "finding": "Restored and checked: 9 files, checksums match, databases readable, content complete"
+      }
+    },
+    {
+      "place": "components/schemas/RestartAnnouncement",
+      "type": "RestartAnnouncement",
+      "value": {
+        "seconds": 30,
+        "scheduled_at": "2026-11-11T20:15:30Z",
+        "reason": "update",
+        "version": "0.3.1"
+      }
+    },
+    {
+      "place": "components/schemas/PairingProcess",
+      "type": "PairingProcess",
+      "value": {
+        "id": "pair-5d1",
+        "status": "waiting",
+        "code_length": 6,
+        "valid_until": "2026-11-08T16:45:00Z",
+        "fingerprint": "5c:1e:...:9a",
+        "key_fingerprint": "7ERbAYFCrst4BrZBx/zn0vTQBdaKg2WYep/dCaAL/Do=",
+        "device_name": "Living room"
+      }
+    },
+    {
+      "place": "components/schemas/PairingWaiting",
+      "type": "PairingWaiting",
+      "value": {
+        "id": "pair-41c2",
+        "status": "waiting",
+        "code_length": 6,
+        "valid_until": "2026-11-08T14:05:00Z",
+        "device_name": "Living room",
+        "device_kind": "tv",
+        "platform": "tvos",
+        "code": "381204",
+        "identifier": "41C2"
+      }
+    },
+    {
+      "place": "components/schemas/ListItem",
+      "type": "ListItem",
+      "value": {
+        "title_id": "tit-0001",
+        "list": "watchlist",
+        "added_at": "2026-11-09T19:30:00Z"
+      }
+    },
+    {
+      "place": "components/schemas/Evidence",
+      "type": "Evidence",
+      "value": {
+        "field": "runtime",
+        "source": "disc",
+        "value": 6721,
+        "comparison_source": "tmdb",
+        "comparison_value": 6720,
+        "tolerance": 180,
+        "matches": true
+      }
+    },
+    {
+      "place": "components/schemas/File",
+      "type": "File",
+      "value": {
+        "id": "dat-0006",
+        "title_id": "tit-0005",
+        "kind": "img",
+        "role": "original",
+        "origin": "original",
+        "label": "UHD disc image",
+        "size": 88046829568,
+        "locations": [
+          {
+            "id": "so-0006",
+            "source_id": "qu-lakeside",
+            "path": "Sicherung/UHD_0007.img",
+            "size": 88046829568,
+            "last_seen": "2026-11-08T03:00:00Z",
+            "reachable": true
+          }
+        ],
+        "tech": {
+          "duration": 7845,
+          "bitrate": 68000000,
+          "container": "img",
+          "playlist": {
+            "number": 800,
+            "name": "00800.mpls",
+            "further": 3
+          },
+          "video": {
+            "codec": "hevc",
+            "profile": "main10",
+            "width": 3840,
+            "height": 2160,
+            "frame_rate": 23.976,
+            "interlaced": false,
+            "hdr": [
+              "hdr10",
+              "dv7"
+            ]
+          },
+          "audio": [
+            {
+              "track": 1,
+              "codec": "truehd",
+              "core": "ac3",
+              "channels": 8,
+              "atmos": true,
+              "language": "eng",
+              "standard": true
+            },
+            {
+              "track": 2,
+              "codec": "eac3",
+              "channels": 6,
+              "language": "ger",
+              "standard": false
+            }
+          ],
+          "subtitles": [
+            {
+              "track": 3,
+              "format": "pgs",
+              "language": "ger",
+              "forced": false,
+              "offered": [
+                "images",
+                "raw"
+              ]
+            },
+            {
+              "track": 4,
+              "format": "pgs",
+              "language": "ger",
+              "forced": true,
+              "offered": [
+                "images",
+                "raw"
+              ]
+            }
+          ],
+          "chapter_count": 24
+        }
+      }
+    },
+    {
+      "place": "components/schemas/SubtitleImages",
+      "type": "SubtitleImages",
+      "value": {
+        "track": 4,
+        "resolution": {
+          "width": 1920,
+          "height": 1080
+        },
+        "items": [
+          {
+            "number": 0,
+            "start": 12.0,
+            "end": 14.5,
+            "image": "/api/v2/files/dat-0001/subtitles/4/images/0",
+            "x": 612,
+            "y": 940,
+            "width": 696,
+            "height": 64,
+            "forced": false
+          }
+        ]
+      }
+    },
+    {
+      "place": "components/schemas/Source",
+      "type": "Source",
+      "value": {
+        "id": "qu-lakeside",
+        "name": "RAID Lakeside",
+        "kind": "server_federation",
+        "root": "https://lake.example:8443",
+        "reachable": true,
+        "last_scanned": "2026-11-08T03:00:00Z",
+        "files": 2,
+        "bandwidth": [
+          {
+            "site": "home",
+            "bits_per_second": 40000000,
+            "measured_at": "2026-11-08T03:00:00Z"
+          }
+        ]
+      }
+    },
+    {
+      "place": "components/schemas/SourceLink",
+      "type": "SourceLink",
+      "value": {
+        "path": "breaking-bad-s01e01-e04",
+        "target": "/mnt/raid2/film-sicherung/archiv/breaking-bad-s01e01-e04",
+        "kind": "folder",
+        "tracked": true
+      }
+    },
+    {
+      "place": "components/schemas/OrphanedSidecar",
+      "type": "OrphanedSidecar",
+      "value": {
+        "path": "Pulp Fiction (1994).iso",
+        "kind": "iso",
+        "size": 7834583040,
+        "missing_since": "2026-11-10T02:00:00Z",
+        "title": [
+          {
+            "id": "tit-412",
+            "title": "Pulp Fiction",
+            "year": 1994,
+            "in_catalog": true,
+            "attached": [
+              "progress"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "place": "components/schemas/StillDiscarded",
+      "type": "StillDiscarded",
+      "value": {
+        "title_id": "tit-12",
+        "discarded_seconds": [
+          2457.4
+        ],
+        "job": {
+          "id": "job-62",
+          "kind": "backdrop_image",
+          "status": "waiting",
+          "file_id": "dat-30",
+          "title_id": "tit-12",
+          "created_at": "2026-12-11T12:40:00Z"
+        }
+      }
+    },
+    {
+      "place": "components/schemas/CapabilityRule",
+      "type": "CapabilityRule",
+      "value": {
+        "when": {
+          "container": [
+            "mkv",
+            "m2ts",
+            "mp4"
+          ],
+          "from_resolution": {
+            "width": 3840,
+            "height": 2160
+          }
+        },
+        "only": {
+          "video": [
+            "hevc",
+            "h264"
+          ],
+          "audio": [
+            "ac3",
+            "eac3",
+            "aac"
+          ]
+        },
+        "hint": "webOS - for UHD in MKV, MP4, and TS only H.264/HEVC with DD, DD+, or AAC"
+      }
+    },
+    {
+      "place": "components/schemas/Device",
+      "type": "Device",
+      "value": {
+        "id": "ger-living-room",
+        "name": "Living room",
+        "kind": "tv",
+        "platform": "tvos",
+        "status": "paired",
+        "connected": true,
+        "last_connected": "2026-11-08T03:00:00Z",
+        "controllable": true,
+        "capabilities": {
+          "container": [
+            "mkv",
+            "m2ts",
+            "iso",
+            "img",
+            "mp4",
+            "hls"
+          ],
+          "video": [
+            "hevc",
+            "h264"
+          ],
+          "hdr": [
+            "sdr",
+            "hdr10",
+            "hlg",
+            "dv5",
+            "dv8"
+          ],
+          "audio": [
+            "ac3",
+            "eac3",
+            "pcm",
+            "aac"
+          ],
+          "audio_pass_through": [
+
+          ],
+          "subtitles": [
+            "pgs",
+            "vobsub",
+            "webvtt"
+          ],
+          "max_bitrate": 90000000,
+          "max_resolution": {
+            "width": 3840,
+            "height": 2160
+          },
+          "frame_rates": [
+            23.976,
+            24,
+            25,
+            50,
+            59.94
+          ]
+        },
+        "state": {
+          "status": "playing",
+          "title_id": "tit-0001",
+          "file_id": "dat-0001",
+          "position": 2712.4,
+          "duration": 6721,
+          "audio_track": 2,
+          "volume": 0.6,
+          "time": "2026-11-08T20:15:04Z"
+        }
+      }
+    },
+    {
+      "place": "components/schemas/PlaybackProgress",
+      "type": "PlaybackProgress",
+      "value": {
+        "title_id": "tit-0001",
+        "file_id": "dat-0001",
+        "position": 2712.4,
+        "duration": 6721,
+        "watched": false,
+        "changed_at": "2026-11-07T21:02:11Z",
+        "device_id": "ger-living-room"
+      }
+    },
+    {
+      "place": "components/schemas/Offset",
+      "type": "Offset",
+      "value": {
+        "file_id": "dat-0001",
+        "audio_ms": -120,
+        "subtitle_ms": 500,
+        "changed_at": "2026-11-09T19:40:00Z",
+        "device_id": "ger-living-room"
+      }
+    },
+    {
+      "place": "components/schemas/JobBatch",
+      "type": "JobBatch",
+      "value": {
+        "kind": "convert_video",
+        "series_id": "ser-1408",
+        "season": 4
+      }
+    },
+    {
+      "place": "components/schemas/BatchResult",
+      "type": "BatchResult",
+      "value": {
+        "items": [
+
+        ],
+        "new": 0,
+        "rejected": [
+          {
+            "title_id": "tit-12",
+            "reason": "Title tit-12 already has a converted variant.",
+            "reason_code": "already_converted",
+            "reason_values": {
+              "title_id": "tit-12"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "place": "components/schemas/Settings",
+      "type": "Settings",
+      "value": {
+        "conversion_night_window": "23:00-06:30",
+        "conversion_order": "continue_watching",
+        "conversion_concurrent": 1,
+        "backup_daily": "03:30",
+        "next_backup": "2026-11-11T02:30:00Z",
+        "backup_restored": {
+          "snapshot": "2026-11-10T02:30:04Z",
+          "at": "2026-11-10T19:12:40Z",
+          "version": "0.3.0"
+        },
+        "backup_checked": {
+          "snapshot": "2026-11-11T02:30:04Z",
+          "at": "2026-11-11T02:30:09Z",
+          "result": "ok",
+          "finding": "Restored and checked: 9 files, checksums match, databases readable, content complete"
+        },
+        "ingest": {
+          "running_since": "2026-11-11T18:40:02Z",
+          "step": "tech",
+          "tech_done": 12,
+          "tech_total": 40,
+          "throttle": "stream",
+          "last": "2026-11-11T18:12:43Z",
+          "last_seconds": 0.4,
+          "last_tech": 0
+        },
+        "origin": {
+          "conversion_night_window": "api",
+          "conversion_order": "standard",
+          "conversion_concurrent": "api",
+          "conversion_per_day": "standard",
+          "conversions_per_day": "standard",
+          "backup_daily": "api"
+        },
+        "night_window_open": false,
+        "subtitle_automatic": true,
+        "subtitle_per_day": 30,
+        "backup_folder": "/mnt/raid/movie-backup/cinevia-backup",
+        "backup_keep": 14,
+        "tmdb_key_set": false
+      }
+    },
+    {
+      "place": "components/schemas/IngestStatus",
+      "type": "IngestStatus",
+      "value": {
+        "last": "2026-11-11T18:12:43Z",
+        "last_seconds": 0.4,
+        "last_tech": 0
+      }
+    },
+    {
+      "place": "components/schemas/SettingsChange",
+      "type": "SettingsChange",
+      "value": {
+        "conversion_night_window": "23:00-06:30",
+        "conversion_concurrent": 1
+      }
+    },
+    {
+      "place": "components/schemas/JobOverview",
+      "type": "JobOverview",
+      "value": {
+        "count": {
+          "waiting": 174,
+          "done": 3,
+          "canceled": 1
+        },
+        "video": {
+          "waiting": 174,
+          "done": 2,
+          "canceled": 1
+        },
+        "night_window": "23:00-06:30",
+        "night_window_open": false,
+        "next_start": "2026-11-10T22:00:00Z",
+        "waiting_on": "night_window",
+        "started_today": 0,
+        "movie_seconds": 110160,
+        "speed": 2.8,
+        "measured": 2,
+        "remaining_time": 39343,
+        "eta": "2026-11-12T03:12:00Z",
+        "used": 26785162342,
+        "used_video": 3123468628,
+        "space_estimated": 59960000000,
+        "free": [
+          {
+            "source_id": "qu-mediathek",
+            "free": 1200000000000
+          }
+        ],
+        "message": "174 waiting (30.6 h of film), 0 running, 2 done; at 2.8x real time 10.9 h of compute time",
+        "message_code": "jobs_overview_time"
+      }
+    },
+    {
+      "place": "components/schemas/Enqueue",
+      "type": "Enqueue",
+      "value": {
+        "cap": 250
+      }
+    },
+    {
+      "place": "components/schemas/EnqueueResult",
+      "type": "EnqueueResult",
+      "value": {
+        "probe": true,
+        "possible": 199,
+        "new": 100,
+        "remaining": 99,
+        "movies": 100,
+        "episodes": 0,
+        "duration": 612000,
+        "title": [
+          {
+            "title_id": "tit-270",
+            "title": "Running Man",
+            "year": 1987,
+            "duration": 5738
+          }
+        ],
+        "rejected": [
+
+        ],
+        "skipped": [
+          {
+            "title_id": "tit-270",
+            "reason": "Title tit-270 already has a converted variant.",
+            "reason_code": "already_converted",
+            "reason_values": {
+              "title_id": "tit-270"
+            }
+          },
+          {
+            "source_id": "qu-mediathek",
+            "path": "Dr. House S03E01-E04.iso",
+            "episodes": 4,
+            "reason": "Disc image missing, only the sidecar is there (moved or deleted)",
+            "reason_code": "skipped_disc_image_missing"
+          }
+        ],
+        "night_window": "01:00-06:00",
+        "night_window_open": false,
+        "message": "100 convert_video jobs would be created (100 films, 0 episodes, 170 h of film), 99 DVD titles would remain",
+        "message_code": "enqueue_dry_run",
+        "message_values": {
+          "new": 100,
+          "movies": 100,
+          "episodes": 0,
+          "hours": 170,
+          "remaining": 99
+        }
+      }
+    },
+    {
+      "place": "components/schemas/Job",
+      "type": "Job",
+      "value": {
+        "id": "job-0002",
+        "kind": "conversion",
+        "status": "waiting",
+        "title_id": "tit-0004",
+        "file_id": "dat-0005",
+        "target": {
+          "container": "mp4",
+          "video": "hevc",
+          "audio": "eac3"
+        },
+        "progress": 0,
+        "message": "Waiting for a converter (none connected)",
+        "created_at": "2026-11-08T17:59:45Z"
+      }
+    },
+    {
+      "place": "components/schemas/Event",
+      "type": "Event",
+      "value": {
+        "id": "18342",
+        "type": "device.command",
+        "time": "2026-11-08T20:15:02Z",
+        "data": {
+          "command_id": "bef-0091",
+          "device_id": "ger-living-room",
+          "command": {
+            "command": "start",
+            "title_id": "tit-0001"
+          }
+        }
+      }
+    },
+    {
+      "place": "components/schemas/Sidecar",
+      "type": "Sidecar",
+      "value": {
+        "format": "cinevia-sidecar",
+        "version": 1,
+        "file": {
+          "kind": "img",
+          "size": 46871150592,
+          "paths": [
+            "Series/Game of Thrones/S01_D1.img"
+          ]
+        },
+        "title": [
+          {
+            "title_id": "tit-0002",
+            "kind": "episode",
+            "playlist": "00001.mpls",
+            "duration": 3711,
+            "identity": {
+              "tmdb_id": 1399,
+              "title": "Winter Is Coming",
+              "year": 2011,
+              "runtime_expected": 3720,
+              "series": {
+                "id": "ser-1399",
+                "tmdb_id": 1399,
+                "title": "Game of Thrones",
+                "season": 1,
+                "episode": 1,
+                "episode_title": "Winter Is Coming"
+              },
+              "status": "confirmed",
+              "origin": "existing",
+              "locked": true,
+              "locked_at": "2026-11-08T17:59:36Z",
+              "locked_by": "MCP (claude-code)",
+              "evidence": [
+                {
+                  "field": "episode",
+                  "source": "disc",
+                  "value": "Disc 1, 00001.mpls",
+                  "comparison_source": "tmdb",
+                  "comparison_value": "S01E01",
+                  "matches": true
+                },
+                {
+                  "field": "runtime",
+                  "source": "disc",
+                  "value": 3711,
+                  "comparison_source": "tmdb",
+                  "comparison_value": 3720,
+                  "tolerance": 180,
+                  "matches": true
+                }
+              ]
+            }
+          },
+          {
+            "title_id": "tit-0003",
+            "kind": "episode",
+            "playlist": "00002.mpls",
+            "duration": 3358,
+            "identity": {
+              "title": "The Kingsroad",
+              "series": {
+                "id": "ser-n-game-of-thrones",
+                "title": "Game of Thrones",
+                "season": 1,
+                "episode": 2,
+                "episode_title": "The Kingsroad"
+              },
+              "status": "suggestion",
+              "origin": "disc",
+              "locked": false,
+              "evidence": [
+                {
+                  "field": "episode",
+                  "source": "disc",
+                  "value": "Disc 1, 00002.mpls",
+                  "matches": true
+                }
+              ]
+            }
+          }
+        ],
+        "written_at": "2026-11-08T17:59:36Z"
+      }
+    }
+  ]
+}

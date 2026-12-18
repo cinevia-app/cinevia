@@ -1,0 +1,20 @@
+# Fixed identifiers that are data, not language: removed from a line before it is checked (JavaScript regular
+# expressions, one per line). Each keeps its German spelling on purpose; changing it would break running servers,
+# signed archives or the internal infrastructure.
+#
+# Release asset of the approval list of servers 1.x (LegacyV1.approvalFile); they poll this name on the update channel.
+\bfreigaben(\.new)?\.json
+# The owner's key folder and key files (signing keys are not touched); the old signed text lives in LegacyV1 only.
+\.?filmhort-freigabe\b
+\bschluessel-[0-9]
+# Bonjour service name of servers before the rename; clients still browse for it.
+\b_filmhort\._tcp
+# The internal GitLab project (path and package registry).
+root(/|%2F)filmhort\b
+packages/generic/filmhort\b
+# openssl option value
+-(in|out)form der\b
+# Names of people (license texts)
+Timo Teräs
+# ISO 639-2 code "undetermined", written as code
+`und`

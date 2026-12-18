@@ -6,9 +6,12 @@ xcuserdata/
 DerivedData/
 .DS_Store
 Testdaten/
-umwandler.token
-/berichte/
-/testergebnis-*.xml
-/beispiel.log
-/beispiel.pid
+test-data/
+converter.token
+/example.log
+/example.pid
+/reports/
+/test-results-*.xml
 .build-release/
+node_modules/
+__pycache__/

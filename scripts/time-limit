@@ -1,0 +1,75 @@
+#!/usr/bin/perl
+# time-limit SECONDS COMMAND [ARG...]: runs COMMAND and ends it after SECONDS together with everything it
+# started (TERM, KILL after at most 5 s), exit 124 like GNU timeout. macOS has no timeout; CI and the
+# docs use this one.
+#
+# "Everything it started": the process tree under COMMAND and every process group in it. Its own
+# process group alone is not enough: SwiftPM starts `swiftpm-testing-helper` in a new group; when only
+# `swift test` ended, the helper kept running as an orphan at 100 % CPU (server session 36). The tree is
+# collected before the first signal so that children whose parents have already ended are not lost.
+# Test: scripts/check-time-limit.sh.
+use strict; use warnings;
+use POSIX ();
+use Time::HiRes ();
+
+my $s = shift // die "Usage: time-limit SECONDS COMMAND [ARG...]\n";
+die "time-limit: SECONDS must be a number\n" unless $s =~ /^\d+$/ && @ARGV;
+my $pid = fork() // die "fork: $!\n";
+if ($pid == 0) { setpgrp(0, 0); exec { $ARGV[0] } @ARGV or die "exec $ARGV[0]: $!\n"; }
+my $ownGroup = getpgrp(0);
+my $status;    # wait status of COMMAND, once collected
+
+# Processes under COMMAND: descendants via the parent chain and all members of their process groups, plus
+# the ones already known (even if their parent is gone by now). Returns (pids, groups).
+sub collect {
+    my (%pids, %groups);
+    $pids{$_} = 1 for @_;
+    my @table;
+    if (open(my $ps, '-|', 'ps', '-A', '-o', 'pid=', '-o', 'ppid=', '-o', 'pgid=')) {
+        while (<$ps>) { push @table, [$1, $2, $3] if /^\s*(\d+)\s+(\d+)\s+(\d+)/; }
+        close $ps;
+    }
+    my %alive = map { $_->[0] => 1 } @table;
+    %pids = map { $_ => 1 } grep { $alive{$_} } keys %pids;
+    my $new = 1;
+    while ($new) {
+        $new = 0;
+        for my $z (@table) {
+            my ($p, $pp, $g) = @$z;
+            next if $p == $$ || $p <= 1;
+            if (!$pids{$p} && ($pids{$pp} || $groups{$g})) { $pids{$p} = 1; $new = 1; }
+            if ($pids{$p} && !$groups{$g} && $g != $ownGroup && $g > 1) { $groups{$g} = 1; $new = 1; }
+        }
+    }
+    return ([keys %pids], [keys %groups]);
+}
+
+sub reap { $status //= $? if waitpid($pid, POSIX::WNOHANG()) == $pid; }
+
+# Ends COMMAND with its tree: TERM to all groups and processes, wait up to 5 s, then KILL the rest.
+sub terminate {
+    my ($pids, $groups) = collect($pid);
+    kill 'TERM', -$_ for @$groups;
+    kill 'TERM', @$pids;
+    my $until = Time::HiRes::time() + 5;
+    while (1) {
+        reap();
+        ($pids, $groups) = collect(@$pids);
+        last unless @$pids;
+        last if Time::HiRes::time() >= $until;
+        Time::HiRes::sleep(0.1);
+    }
+    if (@$pids) { kill 'KILL', -$_ for @$groups; kill 'KILL', @$pids; }
+    reap();
+}
+
+$SIG{TERM} = sub { terminate(); exit 143 };
+$SIG{INT} = sub { terminate(); exit 130 };
+$SIG{ALRM} = sub {
+    print STDERR "time-limit: $s s exceeded, ending @ARGV\n";
+    terminate(); exit 124;
+};
+alarm $s;
+waitpid($pid, 0);
+alarm 0;
+exit($? & 127 ? 128 + ($? & 127) : $? >> 8);

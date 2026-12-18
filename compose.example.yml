@@ -1,0 +1,48 @@
+# Cinevia with Docker Compose, without your own build: ready-made image (linux/arm64 and linux/amd64).
+# Guide: docs/installation.md, section Docker.
+#
+#   mkdir cinevia && cd cinevia && curl -fsSLO <raw address of this file>
+#   FILMS=/srv/films docker compose -f compose.example.yml up -d
+#   docker compose -f compose.example.yml logs -f       # setup address, later the pairing code
+#
+# Then open https://<host>:8443/web/ in the browser (confirm the certificate warning once): create your access,
+# choose folders, pair TVs and phones. Bonjour (the app finds the server by itself) needs
+# network_mode: host (Linux only); without it, enter the address in the app.
+#
+# Coming from an older version of this file (compose.beispiel.yml): the variable FILME is now FILMS, and the
+# data path inside the container is /data instead of /daten (only the path in this file changed). The volume
+# was named cinevia_daten; to keep using its data: DATA_VOLUME=cinevia_daten.
+#
+# Help via AI (MCP): docs/installation.md, section "Help via MCP" (tools diagnosis and create_report).
+
+name: cinevia
+
+services:
+  server:
+    image: ${CINEVIA_IMAGE:-ghcr.io/cinevia-app/cinevia-server:latest}
+    restart: unless-stopped
+    command: ["start", "--data", "/data", "--source", "/films", "--without-bonjour"]
+    ports:
+      - "8443:8443"
+    # network_mode: host        # instead of ports: with Bonjour; then remove --without-bonjour above
+    volumes:
+      - data:/data
+      # Read-only is enough if configuration.json sets "sidecars": false; otherwise without :ro
+      - ${FILMS:?FILMS=folder with the films}:/films:ro
+    stop_grace_period: 20s
+    healthcheck:
+      test: ["CMD", "/opt/cinevia/cinevia-server", "health"]
+      interval: 30s
+      timeout: 10s
+      start_period: 30s
+      retries: 3
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  data:
+    name: ${DATA_VOLUME:-cinevia_data}

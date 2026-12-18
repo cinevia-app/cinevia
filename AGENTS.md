@@ -12,29 +12,30 @@ There are two kinds of work. Pick the section that fits what your user asked for
 
 ## 1. What Cinevia is
 
-A media server for the Raspberry Pi and Linux (arm64, amd64). It catalogues films, Blu-ray and DVD backups
+A media server for the Raspberry Pi and Linux (arm64, amd64). It catalogs films, Blu-ray and DVD backups
 (files, folders and `.iso`/`.img` disc images) and delivers them byte for byte to clients such as the
 Cinevia apps for Apple TV, iPhone, iPad and Mac. It never transcodes and never decrypts.
 
-- Services (systemd): `cinevia-server`, optional converter `cinevia-umwandler`; system user `cinevia`.
-- Data: `/var/lib/cinevia` (catalogue, TLS key, tokens, backups), configuration: `/etc/cinevia`.
+- Services (systemd): `cinevia-server`, optional converter `cinevia-converter`; system user `cinevia`.
+- Data: `/var/lib/cinevia` (catalog, TLS key, tokens, backups), configuration: `/etc/cinevia/configuration.json`.
 - Port 8443 (HTTPS with a self-signed certificate, key pinned by clients), web interface at `/web/`.
-- REST at `/api/v1`, events at `/ereignisse`, **MCP at `/mcp`** (Streamable HTTP, JSON-RPC 2.0).
-- Discovery: Bonjour `_cinevia._tcp` (and `_filmhort._tcp` for older apps).
+- REST at `/api/v2`, events at `/api/v2/events`, **MCP at `/mcp`** (Streamable HTTP, JSON-RPC 2.0).
+  `/api/v1` is a compatibility layer for older apps.
+- Discovery: Bonjour `_cinevia._tcp` (and the legacy `_filmhort._tcp` for older apps). <!-- language-check: german-data -->
 
 ## 2. Installing for a user
 
 **If you can start local MCP servers** (Claude Code, Claude Desktop, Codex …), use
-[cinevia-setup](https://github.com/cinevia-app/cinevia-setup): it exists before the server does and offers the tools `erklaeren`,
-`rechner_pruefen`, `installieren` (with a dry run), `server_finden`, `koppeln_helfen`, `status` and
-`naechste_schritte`. Each result says what to confirm with the user next.
+[cinevia-setup](https://github.com/cinevia-app/cinevia-setup): it works before the server exists and offers the
+tools `explain`, `check_machine`, `install` (dry run by default), `find_servers`, `pair_device`, `status` and
+`next_steps`. Each result says what to confirm with the user next.
 
 ```bash
 claude mcp add cinevia-setup -- npx -y github:cinevia-app/cinevia-setup
 ```
 
 Otherwise follow the install skill step by step:
-[`.claude/skills/cinevia-installieren/SKILL.md`](.claude/skills/cinevia-installieren/SKILL.md)
+[`.claude/skills/cinevia-install/SKILL.md`](.claude/skills/cinevia-install/SKILL.md)
 (it is plain Markdown; agents other than Claude Code can read it as instructions).
 Reference for humans: [docs/installation.md](docs/installation.md).
 
@@ -49,55 +50,57 @@ Ground rules while installing:
 
 ## 3. Connecting an assistant (MCP)
 
-Step by step for Claude Code, Claude Desktop and other clients: [docs/mcp-einstieg.en.md](docs/mcp-einstieg.en.md) (German: [docs/mcp-einstieg.md](docs/mcp-einstieg.md)).
-Short version for Claude Code:
+Getting started: [docs/mcp-getting-started.md](docs/mcp-getting-started.md). Certificates, Claude Desktop,
+Codex and other clients: [docs/mcp-clients.md](docs/mcp-clients.md). Short version for Claude Code:
 
 ```bash
-# on the server: a token with only the rights you need (shown once)
-sudo -u cinevia cinevia-server token anlegen --daten /var/lib/cinevia --name claude --rechte lesen,pflegen,verwalten
+# on the server: a token with only the permissions you need (shown once)
+sudo -u cinevia cinevia-server token create --data /var/lib/cinevia --name claude --permissions read,maintain,manage
 # on your computer: trust the server's certificate, then add the server
-export NODE_EXTRA_CA_CERTS=~/.cinevia/zertifikat.pem
+export NODE_EXTRA_CA_CERTS=~/.cinevia/certificate.pem
 claude mcp add --transport http cinevia https://<server>:8443/mcp --header "Authorization: Bearer mh1_..."
 ```
 
-**First call after connecting:** the prompt `cinevia_einfuehrung` (what Cinevia is, the next steps for this
-server: setup pending, no source, devices to pair, audio) or the tool `zustand` (version, setup, sources,
-number of titles, waiting pairings, open notices). Both need only `lesen`. Help texts for the user are
-resources `cinevia://hilfe/{thema}` (`koppeln`, `quellen`, `begleitton`, `sicherung`, `aktualisierung`,
-`datenschutz`), German or English.
+**First call after connecting:** the prompt `cinevia_introduction` (what Cinevia is, the next steps for this
+server: setup pending, no source, devices to pair, audio) or the tool `status` (version, setup, sources,
+number of titles, waiting pairings, open hints, next steps). Both need only `read`. Help texts for the user are
+resources `cinevia://help/{topic}` (`pairing`, `sources`, `companion_audio`, `backup`, `update`, `privacy`),
+English or German (`?language=en|de`).
 
-Rights: `lesen` (read), `abspielen` (play), `steuern` (remote control), `pflegen` (edit catalogue, jobs),
-`umwandeln` (converter), `verwalten` (tokens, devices, updates). Give an assistant the least it needs.
-`diagnose` and `bericht_erstellen` need `verwalten`; without it, use `sudo cinevia-server diagnose [--bericht]`
+Permissions: `read`, `play`, `control` (remote control), `maintain` (edit catalog, jobs), `convert` (converter),
+`manage` (tokens, devices, settings, updates), `measure` (metrics). Give an assistant the least it needs.
+`diagnose` and `create_report` need `manage`; without it, use `sudo cinevia-server diagnose [--json|--report]`
 on the server.
 
 ## 4. Running and troubleshooting
 
-Start with the prompt **`cinevia_fehlersuche`** or directly the MCP tool **`diagnose`**: system, service, folders and permissions, network, Bonjour, disk
-space and recent errors in one answer, without secrets. Then, as needed:
+Start with the prompt **`cinevia_troubleshooting`** or directly the MCP tool **`diagnose`**: system, service,
+folders and permissions, network, Bonjour, disk space and recent errors in one answer, without secrets. Then,
+as needed:
 
 | Question | Tool or command |
 |---|---|
-| Where do I start? | prompt `cinevia_einfuehrung`, tool `zustand` |
+| Where do I start? | prompt `cinevia_introduction`, tool `status` |
 | Is it running? | `diagnose`; `systemctl status cinevia-server`; `journalctl -u cinevia-server -n 100` |
-| Which titles need checking? | `offene_zuordnungen`, then `zuordnung_setzen` / `zuordnung_bestaetigen` with the user |
-| A source shows nothing | `quelle_befunde`, `quelle_inhalt`, `quelle_scannen` |
-| A disc is read wrongly | `titel_pruefen`; on the server `cinevia-server abbild <image> --strikt` |
-| Converter queue | `auftraege_uebersicht`, `auftrag_wiederholen`, `auftrag_abbrechen` |
-| Pairing a device: where is the code? | web `https://<server>:8443/web/#/kopplung`, `sudo cinevia-server kopplung` (`bestaetigen <code>` to approve); MCP `kopplungen_wartend` only if the user enabled it (`"mcpKopplung": true`) |
-| Update available? | `aktualisierung_pruefen` (installing it: `aktualisierung_einspielen`, **only after the user agrees**) |
+| Which titles need checking? | `open_matches`, then `set_match` / `confirm_match` with the user |
+| A source shows nothing | `get_source_findings`, `list_source_content`, `scan_source` |
+| A disc is read wrongly | `check_title`, `get_check_reports`; on the server `cinevia-server disc-image <image> --strict` |
+| Converter queue | `jobs_overview`, `retry_job`, `cancel_job` |
+| Pairing a device: where is the code? | web `https://<server>:8443/web/#/pairing`, `sudo cinevia-server pairing show` (`pairing confirm <code>` to approve, `web-link` for a one-time browser link); MCP `pending_pairings` only if the user enabled it (`"mcpPairing": true`) |
+| Update available? | `check_update` (installing it: `install_update`, **only after the user agrees**) |
 
-The full list with parameters: [protokoll/mcp.md](protokoll/mcp.md). For people, point to the support page:
-[setting up the server](https://juergenkoller.software/en/cinevia/support/#server), [pairing a device](https://juergenkoller.software/en/cinevia/support/#koppeln). The server's `instructions` (sent on
-`initialize`) describe the recommended order of calls.
+The full list with parameters: [protocol/mcp.md](protocol/mcp.md). For people, point to the support page:
+[setting up the server](https://juergenkoller.software/en/cinevia/support/#server),
+[pairing a device](https://juergenkoller.software/en/cinevia/support/#koppeln). <!-- language-check: german-data (anchor of the external support page) -->
+The server's `instructions` (sent on `initialize`) describe the recommended order of calls.
 
-**Bug reports:** call **`bericht_erstellen`**. It returns a ready report (version, platform, anonymised logs,
-no tokens, no paths with names, no film titles). **Show the full text to the user and ask for consent
+**Bug reports:** call **`create_report`**. It returns a ready report (version, platform, redacted logs,
+no tokens, no user names, no host name). **Show the full text to the user and ask for consent
 before** you file it, e.g. with `gh issue create --repo cinevia-app/cinevia --title "…" --body-file report.md`,
 or let the user paste it into the bug report form. Never file issues on your own initiative.
 
-**Do not, without explicit consent:** confirm or lock matchings in bulk, delete sources or sidecars
-(`quelle_aufraeumen`), revoke tokens, install updates, change settings of the converter.
+**Do not, without explicit consent:** confirm or lock matches in bulk, delete sources or sidecars
+(`clean_up_source`), revoke tokens, install updates, change the converter settings (`set_settings`).
 
 ---
 
@@ -108,26 +111,30 @@ Swift 6 on macOS or Linux (Linux needs `libsqlite3-dev`). No other system depend
 ```bash
 swift build                                      # server and converter
 swift test                                       # server tests
-for p in */Package.swift; do (cd "$(dirname "$p")" && swift test); done   # core, protocol, MCP, conformance
-python3 -I scripts/doku-abgleich.py              # endpoints in openapi.yaml vs. docs/server.md
-ruby scripts/protokoll-abgleich.rb               # protocol consistency and MCP parity
-(cd clients/referenz-web && node --test test/*.test.mjs)   # reference web client
+for p in */Package.swift; do (cd "$(dirname "$p")" && swift test); done   # CineviaCore, CineviaProtocol, CineviaMCP, check
+python3 -I scripts/docs-reconciliation.py        # endpoints in openapi.yaml vs. docs/server.md
+ruby scripts/protocol-reconciliation.rb          # protocol consistency and MCP parity
+python3 scripts/legacy-v1-map.py --check         # the /api/v1 name map is up to date
+node scripts/language-check.mjs                  # everything in English (section 6)
+(cd clients/reference-web && node --test test/*.test.mjs)   # reference web client
 ```
 
 Run the tests that cover your change **before** you propose it, and paste the result into the pull
 request. Tests needing real disc images look in `~/Testdaten` and are skipped without them; never add
-real film material. Synthetic media: `pruefen/testmedien.sh` (ffmpeg).
+real film material. Synthetic media: `check/test-media.sh` (ffmpeg).
 
 Conformance test against a running server:
-`swift run --package-path pruefen protokoll-pruefen --url https://127.0.0.1:8443 --unsicher --token mh1_... --stufe B`.
+`swift run --package-path check proto-check --url https://127.0.0.1:8443 --insecure --token mh1_... --level B`.
 
 ## 6. Conventions
 
-- **German domain language** in identifiers, docs and commit messages (`Titel`, `Quelle`, `Zuordnung`,
-  `Fassung`, `Abbild`, `Umwandler`, `Auftrag`). Match the surrounding code; do not translate identifiers.
-- **Every error text has a message code** in `protokoll/meldungen.md`; `MeldungTests` enforces it.
-- **Protocol changes** start in `protokoll/openapi.yaml`; server, reference server (`*MCP/`), MCP tool
-  description (`protokoll/mcp.md`) and conformance test (`pruefen/`) change in the same pull request.
+- **All code, identifiers, comments, docs and commit messages are English.** End-user guides may
+  additionally exist in German as `*.de.md`. The only place for German wire names is `/api/v1` with the
+  module `LegacyV1` (`Sources/cinevia-server/LegacyV1`, map in `protocol/legacy-v1-map.tsv`): wire-compat
+  for app build 18. CI enforces this with `language-check` (`node scripts/language-check.mjs`).
+- **Every error text has a message code** in `protocol/messages.md`; `MessageTests` enforces it.
+- **Protocol changes** start in `protocol/openapi.yaml`; server, reference server (`CineviaMCP/`), MCP tool
+  description (`protocol/mcp.md`) and conformance test (`check/`) change in the same pull request.
   Additive only until a new major version: old names stay as aliases.
 - **No new dependencies** without an issue first. Today: swift-nio, swift-nio-ssl, swift-log,
   swift-argument-parser, system SQLite.

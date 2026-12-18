@@ -1,4 +1,4 @@
-# Gilt fuer docker build -f Dockerfile.dist: nur dist/ (ohne Debug-Binaries) in den Kontext.
+# Applies to docker build -f Dockerfile.dist: only dist/ (without debug binaries) in the context.
 *
 !dist/cinevia-server-linux-*
 dist/*.debug

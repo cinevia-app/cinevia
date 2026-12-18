@@ -1,0 +1,13 @@
+# Applies to docker build -f check/Dockerfile (BuildKit reads <Dockerfile>.dockerignore).
+**/.build
+**/.swiftpm
+**/*.log
+# internal run logs and night tools (berichte/ and nacht/ in the old harness folder)
+*/berichte
+*/nacht
+dist
+.git
+**/__pycache__
+# Keep generated test media out of the context (the media stage generates them), but not the expected values.
+check/test-media/*
+!check/test-media/*.expected.json

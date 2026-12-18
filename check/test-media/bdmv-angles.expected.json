@@ -1,0 +1,167 @@
+{
+ "name": "bdmv-angles",
+ "file": "bdmv-angles",
+ "container": "bdmv",
+ "duration": 10.01,
+ "playlists": [
+  {
+   "name": "00000.mpls",
+   "main_feature": true,
+   "clips": [
+    {
+     "clip": "00000",
+     "frames": 144,
+     "first_frame": 0,
+     "in_45khz": 66754,
+     "out_45khz": 337024,
+     "entry_points": 6,
+     "packets": 24576,
+     "connection_condition": 1
+    },
+    {
+     "clip": "00001",
+     "frames": 96,
+     "first_frame": 144,
+     "in_45khz": 66754,
+     "out_45khz": 246934,
+     "entry_points": 4,
+     "packets": 16384,
+     "connection_condition": 1,
+     "angles": [
+      {
+       "clip": "00002",
+       "first_frame": 1144
+      }
+     ]
+    }
+   ],
+   "duration": 10.01
+  }
+ ],
+ "video": {
+  "codec": "h264",
+  "pid": 4113,
+  "width": 1920,
+  "height": 1080,
+  "frame_rate": "24000/1001",
+  "frame_rate_value": 23.976,
+  "frames": 240,
+  "scan": "progressive",
+  "hdr": "sdr",
+  "color_space": "bt709",
+  "transfer": "bt709",
+  "bit_depth": 8,
+  "counter": {
+   "height": 80,
+   "cell": 24,
+   "bit_x": 8,
+   "bit_y": 8,
+   "marker": [
+    "white",
+    "black"
+   ],
+   "bits": 24,
+   "order": "msb_first",
+   "flash": [
+    656,
+    8,
+    24,
+    24
+   ],
+   "white": 235,
+   "black": 16,
+   "counts": "frames of the playlist",
+   "timecode_rate": 24
+  }
+ },
+ "audio": [
+  {
+   "track": 1,
+   "pid": 4352,
+   "codec": "ac3",
+   "file_language": "deu",
+   "language": "ger",
+   "channels": 6,
+   "sample_rate": 48000,
+   "frequencies": [
+    440,
+    450,
+    460,
+    470,
+    480,
+    490
+   ]
+  },
+  {
+   "track": 2,
+   "pid": 4353,
+   "codec": "ac3",
+   "file_language": "eng",
+   "language": "eng",
+   "channels": 2,
+   "sample_rate": 48000,
+   "frequencies": [
+    660,
+    670
+   ]
+  }
+ ],
+ "subtitles": [
+  {
+   "pid": 4608,
+   "format": "pgs",
+   "file_language": "deu",
+   "language": "ger",
+   "forced": false,
+   "resolution": [
+    1920,
+    1080
+   ],
+   "displays": [
+    {
+     "start": 1.0,
+     "end": 2.0,
+     "x": 100,
+     "y": 900,
+     "width": 400,
+     "height": 60
+    },
+    {
+     "start": 7.0,
+     "end": 8.5,
+     "x": 700,
+     "y": 960,
+     "width": 300,
+     "height": 50
+    }
+   ]
+  }
+ ],
+ "chapters": [
+  {
+   "number": 1,
+   "start": 0.0,
+   "title": "Chapter 1"
+  },
+  {
+   "number": 2,
+   "start": 3.0,
+   "title": "Chapter 2"
+  },
+  {
+   "number": 3,
+   "start": 6.006,
+   "title": "Chapter 3"
+  },
+  {
+   "number": 4,
+   "start": 8.006,
+   "title": "Chapter 4"
+  }
+ ],
+ "click": {
+  "frequency": 3000,
+  "duration": 0.01,
+  "times": "every full second of the playlist"
+ }
+}

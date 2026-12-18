@@ -1,0 +1,15 @@
+# Self-update helper (docs/operations.md "Update without manual work"). Installed by
+# install-server.sh and update.sh. When the server (user cinevia) puts a job there after POST /api/v2/update/install,
+# systemd starts cinevia-update.service as root. The server itself has no write access to its programs
+# (ProtectSystem=strict); the helper checks the archive with the installed binary (signature, checksum) and
+# installs it with the update.sh from the archive.
+
+[Unit]
+Description=Self-update job of the media library server
+
+[Path]
+PathExists=/var/lib/cinevia/update/job.json
+Unit=cinevia-update.service
+
+[Install]
+WantedBy=multi-user.target

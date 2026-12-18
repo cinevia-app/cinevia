@@ -1,0 +1,40 @@
+# Files where German is allowed (glob patterns, relative to the repository root).
+#
+# wire-compat for app build 18 (LegacyV1), remove after 2.0.0
+Sources/*/LegacyV1/**
+Tests/**/LegacyV1*
+Tests/CineviaServerTests/Golden/v1-legacy.json
+protocol/legacy-v1/**
+protocol/legacy-v1-map.tsv
+scripts/legacy-v1/**
+# German translation for end users
+# German UI locale of the reference web client (UI texts and message templates)
+clients/reference-web/core/locale-de.js
+README.de.md
+**/*.de.md
+# Internal working files, never exported to the public repository (see the export exclusion list)
+SITZUNGEN.md
+# names the internal session list SITZUNGEN.md (merge driver)
+.gitattributes
+docs/auftrag-*.md
+docs/offen.md
+docs/intern-dateien.md
+docs/analyse*.md
+docs/hosting-analyse.md
+docs/plattformen-analyse.md
+docs/zweiter-standort.md
+docs/release-*.md
+docs/protokoll-1.0.0.md
+docs/test-bench.md
+docs/spike-6-pi.md
+protocol/reconciliation.md
+pruefen/berichte/**
+pruefen/nacht/**
+CHANGELOG.md
+# The word lists of this check
+scripts/language-check/**
+# Generated from protocol/openapi.yaml (CineviaProtocol/scripts/examples.rb); JSON cannot carry the marker. Its only
+# German would be wire data marked german-data in openapi.yaml; there is none at the moment.
+CineviaProtocol/Tests/CineviaProtocolTests/Examples.json
+# Generated table of genre names in de and en (CineviaProtocol/scripts/genre-families.py); the German names are data.
+protocol/genre-families.md

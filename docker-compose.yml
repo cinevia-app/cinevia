@@ -1,16 +1,19 @@
-# Server und Umwandler mit Docker Compose. Beschreibung: docs/betrieb.md, Abschnitt Docker.
+# Server and converter with Docker Compose. Description: docs/operations.md, section Docker.
 #
-#   FILME=/srv/filme docker compose up -d server          # erst der Server
-#   docker compose logs -f server                         # Fingerabdruck, Pairing-Code
-#   docker compose exec server cinevia-server token anlegen --daten /daten \
-#       --name Umwandler --rechte lesen,abspielen,umwandeln | sed -n 2p > umwandler.token
-#   UMWANDLER_SCHLUESSEL=<schluessel_fingerabdruck> docker compose --profile umwandler up -d
+#   FILMS=/srv/films docker compose up -d server          # the server first
+#   docker compose logs -f server                         # fingerprint, pairing code
+#   docker compose exec server cinevia-server token create --data /data \
+#       --name Converter --permissions read,play,convert | sed -n 2p > converter.token
+#   CONVERTER_KEY=<key_fingerprint> docker compose --profile converter up -d
 #
-# Bonjour (Erkennung im lokalen Netz) braucht Multicast und damit network_mode: host (nur Linux);
-# mit Port-Weiterleitung finden die Clients den Server ueber die Adresse.
+# Bonjour (discovery on the local network) needs multicast and therefore network_mode: host (Linux only);
+# with port forwarding the clients find the server by its address.
 #
-# Ohne eigenen Bau, mit dem fertigen Image: compose.beispiel.yml. Vor der Umbenennung (Server-Sitzung 77) hiess das
-# Projekt filmhort und das Volume filmhort_daten; den Stand weiter nutzen: DATEN_VOLUME=filmhort_daten.
+# Without your own build, with the ready-made image: compose.example.yml.
+# Older versions of this file used FILME, the path /daten, the volumes cinevia_daten and cinevia_arbeit and the
+# profile umwandler with umwandler.token. To keep the data: DATA_VOLUME=cinevia_daten (and WORK_VOLUME=cinevia_arbeit);   # language-check: german-data (old names)
+# the path in the container is now /data (only the path in this file changed). Before the rename (server session 77)
+# the project was called filmhort and the volume filmhort_daten: DATA_VOLUME=filmhort_daten.   # language-check: german-data
 
 name: cinevia
 
@@ -19,21 +22,21 @@ services:
     build:
       context: .
       target: server
-    image: cinevia-server:lokal
+    image: cinevia-server:local
     restart: unless-stopped
-    command: ["starten", "--daten", "/daten", "--quelle", "/filme", "--ohne-bonjour"]
+    command: ["start", "--data", "/data", "--source", "/films", "--without-bonjour"]
     ports:
       - "8443:8443"
-    # network_mode: host        # statt ports: mit Bonjour; dann --ohne-bonjour oben streichen
+    # network_mode: host        # instead of ports: with Bonjour; then remove --without-bonjour above
     volumes:
-      - daten:/daten
-      # Lesend genuegt, wenn konfiguration.json "sidecars": false setzt; sonst ohne :ro
-      - ${FILME:?FILME=Ordner mit den Filmen}:/filme:ro
+      - data:/data
+      # Read-only is enough if configuration.json sets "sidecars": false; otherwise without :ro
+      - ${FILMS:?FILMS=folder with the films}:/films:ro
     stop_grace_period: 20s
-    # GET /api/v1/gesundheit ueber das Programm selbst (kein curl im Image); bei --ohne-tls oder anderem
-    # Port hier anpassen (docs/betrieb.md, Abschnitt Docker)
+    # GET /api/v2/health through the program itself (no curl in the image); with --without-tls or another
+    # port adjust here (docs/operations.md, section Docker)
     healthcheck:
-      test: ["CMD", "/opt/cinevia/cinevia-server", "gesundheit"]
+      test: ["CMD", "/opt/cinevia/cinevia-server", "health"]
       interval: 30s
       timeout: 10s
       start_period: 30s
@@ -45,27 +48,27 @@ services:
     security_opt:
       - no-new-privileges:true
 
-  umwandler:
-    profiles: [umwandler]
+  converter:
+    profiles: [converter]
     build:
       context: .
-      target: umwandler
-    image: cinevia-umwandler:lokal
+      target: converter
+    image: cinevia-converter:local
     restart: unless-stopped
     depends_on: [server]
     command:
-      - dienen
+      - serve
       - --server
       - https://server:8443
-      - --schluessel
-      - ${UMWANDLER_SCHLUESSEL:?UMWANDLER_SCHLUESSEL=schluessel_fingerabdruck aus GET /api/v1/server}
-      - --token-datei
-      - /run/secrets/umwandler_token
-      - --arbeitsordner
-      - /arbeit
-    secrets: [umwandler_token]
+      - --key
+      - ${CONVERTER_KEY:?CONVERTER_KEY=key_fingerprint from GET /api/v2/server}
+      - --token-file
+      - /run/secrets/converter_token
+      - --work-folder
+      - /work
+    secrets: [converter_token]
     volumes:
-      - arbeit:/arbeit
+      - work:/work
     read_only: true
     tmpfs:
       - /tmp
@@ -75,11 +78,11 @@ services:
     cpu_shares: 256
 
 secrets:
-  umwandler_token:
-    file: ./umwandler.token
+  converter_token:
+    file: ./converter.token
 
 volumes:
-  daten:
-    name: ${DATEN_VOLUME:-cinevia_daten}
-  arbeit:
-    name: ${ARBEIT_VOLUME:-cinevia_arbeit}
+  data:
+    name: ${DATA_VOLUME:-cinevia_data}
+  work:
+    name: ${WORK_VOLUME:-cinevia_work}

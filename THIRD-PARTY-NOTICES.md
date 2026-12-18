@@ -1,10 +1,10 @@
 # Third-party notices
 
 The source code in this repository is licensed under the Apache License 2.0 ([LICENSE](LICENSE)).
-The binaries built from it (`cinevia-server`, `cinevia-umwandler`, the container images) also
+The binaries built from it (`cinevia-server`, `cinevia-converter`, the container images) also
 contain the components below. This file reproduces their notices and licence terms as required;
-ship it, `LICENSE` and `NOTICE` with every binary distribution (`scripts/baue-linux.sh` copies all
-three into `dist/`, the images carry them in `/opt/filmhort/`).
+ship it, `LICENSE` and `NOTICE` with every binary distribution (`scripts/build-linux.sh` copies all
+three into `dist/`, the images carry them in `/opt/cinevia/`).
 
 | Component | Version | Licence | In |
 |---|---|---|---|

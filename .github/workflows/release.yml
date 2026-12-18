@@ -1,34 +1,35 @@
-# Release des Servers: statische Linux-Binaries (arm64, amd64), .deb, install.sh, SHA256SUMS
-# und das Docker-Image auf GHCR (ghcr.io/cinevia-app/cinevia-server, multi-arch).
+# Server release: static Linux binaries (arm64, amd64), .deb, install.sh, SHA256SUMS
+# and the Docker image on GHCR (ghcr.io/cinevia-app/cinevia-server, multi-arch).
 #
-# Ausloeser: ein Tag v* (z. B. v1.0.0) oder von Hand. Das Release entsteht als Entwurf; veroeffentlicht
-# wird es von Hand nach Pruefung der Artefakte.
+# Trigger: a tag v* (e.g. v1.0.0) or by hand. The release is created as a draft; it is published
+# by hand after checking the artifacts.
 #
-# STATIC_SDK_SHA256: Pruefsumme des Static Linux SDK passend zum Container swift:6.4.2-noble (bei neuem Swift neu).
-# scripts/baue-linux.sh findet swift, clang und das SDK unter Linux selbst (SWIFT_BIN, SDK_ORDNER).
-# freigaben.json (Aktualisierungskanal der Server) signiert der Owner mit seinem Schluessel und haengt sie
-# an das Release-Entwurf an, bevor er es veroeffentlicht (docs/betrieb.md, "Freigabe veroeffentlichen").
+# STATIC_SDK_SHA256: checksum of the Static Linux SDK matching the container swift:6.4.2-noble (renew with a new Swift).
+# scripts/build-linux.sh finds swift, clang and the SDK on Linux by itself (SWIFT_BIN, SDK_DIR).
+# approvals.json (the servers' update channel) and, for servers 1.x, the same list in the old format
+# (`update list --legacy-v1`) are signed by the owner with their key and attached to the draft release before it
+# is published (docs/operations.md, "Publishing a release").
 name: Release
 
 on:
   push:
     tags: ["v*"]
-  # Von Hand fuer einen schon gesetzten Tag (Version ohne v), etwa wenn der Lauf am Tag scheiterte und nur der
-  # Workflow/Bau-Kontext korrigiert wurde: baut vom gewaehlten Zweig und haengt alles an das Release v<version>.
+  # By hand for a tag that already exists (version without v), e.g. when the run on the tag failed and only the
+  # workflow or build context was fixed: builds from the chosen branch and attaches everything to release v<version>.
   workflow_dispatch:
     inputs:
       version:
-        description: "Version ohne v, z. B. 1.0.0 (Release v1.0.0)"
+        description: "Version without v, e.g. 1.0.0 (release v1.0.0)"
         required: true
 
 permissions:
-  contents: write     # Release-Entwurf und Assets
+  contents: write     # draft release and assets
   packages: write     # GHCR
 
 env:
   STATIC_SDK_BUNDLE: swift-6.4.2-RELEASE_static-linux-0.1.0
   STATIC_SDK_URL: https://download.swift.org/swift-6.4.2-release/static-sdk/swift-6.4.2-RELEASE/swift-6.4.2-RELEASE_static-linux-0.1.0.artifactbundle.tar.gz
-  STATIC_SDK_SHA256: 3786b179936d9cc9e266dd506bd1654176358d7b25288e243359f4d17cc4dc5a   # 17.12.2026, Signatur von swift.org geprueft
+  STATIC_SDK_SHA256: 3786b179936d9cc9e266dd506bd1654176358d7b25288e243359f4d17cc4dc5a   # 17.12.2026, signature from swift.org checked
   IMAGE: ghcr.io/${{ github.repository_owner }}/cinevia-server
 
 jobs:
@@ -43,17 +44,17 @@ jobs:
         run: apt-get update -q && apt-get install -yq --no-install-recommends curl unzip xz-utils binutils dpkg-dev file python3 rsync git
       - name: Static Linux SDK
         run: |
-          test -n "$STATIC_SDK_SHA256" || { echo "STATIC_SDK_SHA256 fehlt in release.yml"; exit 1; }
+          test -n "$STATIC_SDK_SHA256" || { echo "STATIC_SDK_SHA256 missing in release.yml"; exit 1; }
           swift sdk install "$STATIC_SDK_URL" --checksum "$STATIC_SDK_SHA256"
-          # Ablageort je nach SwiftPM/HOME im Container verschieden: fuer baue-linux.sh suchen
+          # location differs with SwiftPM/HOME in the container: look it up for build-linux.sh
           b=$(find "$HOME" /root -type d -name "$STATIC_SDK_BUNDLE.artifactbundle" 2>/dev/null | head -1)
-          test -n "$b" || { echo "installiertes SDK nicht gefunden"; swift sdk list; exit 1; }
-          echo "SDK_ORDNER=$(dirname "$b")" >> "$GITHUB_ENV"; echo "SDK in $(dirname "$b")"
+          test -n "$b" || { echo "installed SDK not found"; swift sdk list; exit 1; }
+          echo "SDK_DIR=$(dirname "$b")" >> "$GITHUB_ENV"; echo "SDK in $(dirname "$b")"
       - name: Build (aarch64, x86_64)
         env:
           SDK_BUNDLE: ${{ env.STATIC_SDK_BUNDLE }}
-        # legt Archive, .deb, install.sh und SHA256SUMS nach dist/
-        run: scripts/baue-linux.sh aarch64 x86_64
+        # puts archives, .deb, install.sh and SHA256SUMS into dist/
+        run: scripts/build-linux.sh aarch64 x86_64
       - name: Checksums
         run: cd dist && ls -l && sha256sum -c SHA256SUMS
       - uses: actions/upload-artifact@v7
@@ -66,7 +67,7 @@ jobs:
             dist/SHA256SUMS
             dist/*.sha256
             dist/cinevia-server-linux-*
-            dist/cinevia-umwandler-linux-*
+            dist/cinevia-converter-linux-*
             dist/web/
           if-no-files-found: error
 
@@ -135,5 +136,5 @@ jobs:
             dist/SHA256SUMS
             dist/cinevia-server-linux-aarch64
             dist/cinevia-server-linux-x86_64
-            dist/cinevia-umwandler-linux-aarch64
-            dist/cinevia-umwandler-linux-x86_64
+            dist/cinevia-converter-linux-aarch64
+            dist/cinevia-converter-linux-x86_64

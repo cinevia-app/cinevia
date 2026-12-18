@@ -17,7 +17,8 @@
 - [ ] The change has tests; existing tests still pass.
 - [ ] One topic; no unrelated renames or reformatting.
 - [ ] Commits are signed off (`git commit -s`, DCO).
-- [ ] Protocol-visible change: `protokoll/openapi.yaml`, reference server and conformance test updated (or not applicable).
+- [ ] Protocol-visible change: `protocol/openapi.yaml`, reference server (`CineviaMCP`) and conformance test (`check/`) updated (or not applicable).
+- [ ] Everything is in English (`node scripts/language-check.mjs` passes).
 
 ## Tested on real hardware?
 

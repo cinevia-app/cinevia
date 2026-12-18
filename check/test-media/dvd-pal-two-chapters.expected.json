@@ -1,0 +1,114 @@
+{
+ "name": "dvd-pal-two-chapters",
+ "file": "dvd-pal-two-chapters",
+ "container": "video_ts",
+ "duration": 10.0,
+ "title": [
+  {
+   "number": 1,
+   "title_set": 1,
+   "chapters": 2,
+   "angles": 1,
+   "duration": 10.0,
+   "cells": [
+    {
+     "cell_number": 1,
+     "frames": 150,
+     "first_sector": 0,
+     "last_sector": 2399
+    },
+    {
+     "cell_number": 2,
+     "frames": 100,
+     "first_sector": 2400,
+     "last_sector": 3988
+    }
+   ],
+   "vobus": 17,
+   "bytes": 8169472
+  }
+ ],
+ "video": {
+  "codec": "mpeg2video",
+  "width": 720,
+  "height": 576,
+  "frame_rate": "25/1",
+  "frame_rate_value": 25.0,
+  "frames": 250,
+  "scan": "progressive",
+  "norm": "pal",
+  "aspect_ratio": "16:9",
+  "hdr": "sdr",
+  "color_space": "bt601",
+  "transfer": "bt601",
+  "bit_depth": 8,
+  "counter": {
+   "height": 40,
+   "cell": 12,
+   "bit_x": 4,
+   "bit_y": 4,
+   "marker": [
+    "white",
+    "black"
+   ],
+   "bits": 24,
+   "order": "msb_first",
+   "flash": [
+    328,
+    4,
+    12,
+    12
+   ],
+   "white": 235,
+   "black": 16,
+   "counts": "frames",
+   "timecode_rate": 25
+  }
+ },
+ "audio": [
+  {
+   "track": 1,
+   "stream_id": 128,
+   "codec": "ac3",
+   "file_language": "de",
+   "language": "ger",
+   "channels": 2,
+   "sample_rate": 48000,
+   "frequencies": [
+    440,
+    450
+   ]
+  },
+  {
+   "track": 2,
+   "stream_id": 129,
+   "codec": "ac3",
+   "file_language": "en",
+   "language": "eng",
+   "channels": 2,
+   "sample_rate": 48000,
+   "frequencies": [
+    660,
+    670
+   ]
+  }
+ ],
+ "subtitles": [],
+ "chapters": [
+  {
+   "number": 1,
+   "start": 0.0,
+   "title": "Chapter 1"
+  },
+  {
+   "number": 2,
+   "start": 6.0,
+   "title": "Chapter 2"
+  }
+ ],
+ "click": {
+  "frequency": 3000,
+  "duration": 0.01,
+  "times": "every full second"
+ }
+}

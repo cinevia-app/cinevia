@@ -1,0 +1,90 @@
+{
+ "name": "h264-1080p23976-sdr-m2ts",
+ "file": "h264-1080p23976-sdr-m2ts.m2ts",
+ "container": "m2ts",
+ "duration": 10.01,
+ "video": {
+  "codec": "h264",
+  "width": 1920,
+  "height": 1080,
+  "frame_rate": "24000/1001",
+  "frame_rate_value": 23.976,
+  "frames": 240,
+  "scan": "progressive",
+  "hdr": "sdr",
+  "color_space": "bt709",
+  "transfer": "bt709",
+  "bit_depth": 8,
+  "counter": {
+   "height": 80,
+   "cell": 24,
+   "bit_x": 8,
+   "bit_y": 8,
+   "marker": [
+    "white",
+    "black"
+   ],
+   "bits": 24,
+   "order": "msb_first",
+   "flash": [
+    656,
+    8,
+    24,
+    24
+   ],
+   "white": 235,
+   "black": 16,
+   "counts": "frames",
+   "timecode_rate": 24
+  }
+ },
+ "audio": [
+  {
+   "track": 1,
+   "codec": "ac3",
+   "file_language": "deu",
+   "language": "ger",
+   "channels": 6,
+   "sample_rate": 48000,
+   "frequencies": [
+    440,
+    450,
+    460,
+    470,
+    480,
+    490
+   ]
+  },
+  {
+   "track": 2,
+   "codec": "ac3",
+   "file_language": "eng",
+   "language": "eng",
+   "channels": 2,
+   "sample_rate": 48000,
+   "frequencies": [
+    660,
+    670
+   ]
+  },
+  {
+   "track": 3,
+   "codec": "eac3",
+   "file_language": "fra",
+   "language": "fre",
+   "channels": 2,
+   "sample_rate": 48000,
+   "frequencies": [
+    880,
+    890
+   ]
+  }
+ ],
+ "subtitles": [],
+ "chapters": [],
+ "click": {
+  "frequency": 3000,
+  "duration": 0.01,
+  "times": "every full second"
+ }
+}

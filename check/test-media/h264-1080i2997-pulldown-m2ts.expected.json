@@ -1,0 +1,79 @@
+{
+ "name": "h264-1080i2997-pulldown-m2ts",
+ "file": "h264-1080i2997-pulldown-m2ts.m2ts",
+ "container": "m2ts",
+ "duration": 10.01,
+ "video": {
+  "codec": "h264",
+  "width": 1920,
+  "height": 1080,
+  "frame_rate": "30000/1001",
+  "frame_rate_value": 29.97,
+  "frames": 300,
+  "scan": "interlaced",
+  "hdr": "sdr",
+  "color_space": "bt709",
+  "transfer": "bt709",
+  "bit_depth": 8,
+  "counter": {
+   "height": 80,
+   "cell": 24,
+   "bit_x": 8,
+   "bit_y": 8,
+   "marker": [
+    "white",
+    "black"
+   ],
+   "bits": 24,
+   "order": "msb_first",
+   "flash": [
+    656,
+    8,
+    24,
+    24
+   ],
+   "white": 235,
+   "black": 16,
+   "counts": "film frames",
+   "timecode_rate": 24
+  },
+  "field_first": "top",
+  "pulldown": "3:2",
+  "film_frame_rate": "24000/1001",
+  "film_frames": 240,
+  "pulldown_pattern": "23"
+ },
+ "audio": [
+  {
+   "track": 1,
+   "codec": "ac3",
+   "file_language": "ger",
+   "language": "ger",
+   "channels": 2,
+   "sample_rate": 48000,
+   "frequencies": [
+    440,
+    450
+   ]
+  },
+  {
+   "track": 2,
+   "codec": "ac3",
+   "file_language": "eng",
+   "language": "eng",
+   "channels": 2,
+   "sample_rate": 48000,
+   "frequencies": [
+    660,
+    670
+   ]
+  }
+ ],
+ "subtitles": [],
+ "chapters": [],
+ "click": {
+  "frequency": 3000,
+  "duration": 0.01,
+  "times": "every full second"
+ }
+}

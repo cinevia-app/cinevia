@@ -1,5 +1,5 @@
-# CI des Servers: Linux (Swift-Container) und macOS, Protokoll-Abgleich, Referenz-Webclient.
-# Laeuft fuer Pull Requests und main. Keine Geheimnisse noetig.
+# Server CI: Linux (Swift container) and macOS, protocol consistency, reference web client, language check.
+# Runs for pull requests and main. No secrets needed.
 name: CI
 
 on:
@@ -27,11 +27,11 @@ jobs:
         run: apt-get update -q && apt-get install -yq --no-install-recommends libsqlite3-dev ffmpeg curl
       - name: Build
         run: swift build --build-tests
-      # Viele Server-Tests haben Zeitfenster (Abholfrist, Ereignisse); die ganze Suite auf einmal ueberlastet
-      # den kleinen Runner (4 bzw. 3 Kerne), deshalb so viele Tests gleichzeitig wie Kerne
+      # Many server tests have time windows (pickup deadline, events); the whole suite at once overloads
+      # the small runner (4 or 3 cores), so run as many tests at the same time as there are cores
       - name: Test server and converter
         run: swift test --experimental-maximum-parallelization-width 4
-      - name: Test packages (core, protocol, MCP, conformance)
+      - name: Test packages (CineviaCore, CineviaProtocol, CineviaMCP, check)
         run: |
           set -e
           for p in */Package.swift; do
@@ -40,7 +40,7 @@ jobs:
 
   macos:
     name: macOS (build + tests + web client)
-    runs-on: xcode-27   # macOS 27 mit Xcode 27 (Swift 6.4 wie im Linux-Container); macos-26 hat nur Xcode 26
+    runs-on: xcode-27   # macOS 27 with Xcode 27 (Swift 6.4 as in the Linux container); macos-26 only has Xcode 26
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -63,11 +63,10 @@ jobs:
           node-version: 22
       - name: Reference web client
         run: |
-          server=$(ls .build/debug/*-server | head -1)
-          export CINEVIA_SERVER="$PWD/$server" FILMHORT_SERVER="$PWD/$server"
-          cd clients/referenz-web && node --test test/*.test.mjs
+          export CINEVIA_SERVER="$PWD/.build/debug/cinevia-server"
+          cd clients/reference-web && node --test test/*.test.mjs
 
-  protokoll:
+  protocol:
     name: Protocol and docs consistency
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -76,7 +75,22 @@ jobs:
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: "3.3"
-      - run: ruby scripts/protokoll-abgleich.rb
-      - run: python3 -I scripts/doku-abgleich.py
+      - run: ruby scripts/protocol-reconciliation.rb
+      - run: python3 -I scripts/docs-reconciliation.py
+      - name: /api/v1 name map is up to date
+        run: python3 -I scripts/legacy-v1-map.py --check
       - name: Time limits of the scripts
-        run: scripts/pruefe-zeitgrenze.sh
+        run: scripts/check-time-limit.sh
+
+  # All code, identifiers, comments, docs and commit messages are English (scripts/language-check.mjs;
+  # exceptions in scripts/language-check/allow.txt and lines marked `language-check: german-data`).
+  language-check:
+    name: Language check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/language-check.mjs
