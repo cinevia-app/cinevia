@@ -58,7 +58,7 @@ jobs:
           for p in */Package.swift; do
             d=$(dirname "$p"); echo "::group::$d"; (cd "$d" && swift test --parallel); echo "::endgroup::"
           done
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Reference web client
@@ -90,7 +90,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - run: node scripts/language-check.mjs
