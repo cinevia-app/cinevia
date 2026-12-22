@@ -16,6 +16,7 @@ served by an open media server on a Raspberry&nbsp;Pi or any Linux machine. No a
 [![Apps: tvOS 18, iOS 18, iPadOS 18, macOS 15](https://img.shields.io/badge/apps-tvOS%2018%20%C2%B7%20iOS%2018%20%C2%B7%20iPadOS%2018%20%C2%B7%20macOS%2015-555?logo=apple)](https://github.com/cinevia-app/cinevia-apple#requirements)
 [![Server: Raspberry Pi, Linux arm64/amd64, Docker](https://img.shields.io/badge/server-Raspberry%20Pi%20%C2%B7%20Linux%20%C2%B7%20Docker-555)](docs/installation.md)
 [![MCP server](https://img.shields.io/badge/MCP-server-7d3cc8)](docs/mcp-getting-started.md)
+[![Glama MCP server](https://glama.ai/mcp/servers/cinevia-app/cinevia/badges/score.svg)](https://glama.ai/mcp/servers/cinevia-app/cinevia)
 
 [Website](https://cinevia-app.github.io) ·
 [Quick start](#quick-start) ·
