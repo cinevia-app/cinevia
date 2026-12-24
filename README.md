@@ -26,9 +26,7 @@ served by an open media server on a Raspberry&nbsp;Pi or any Linux machine. No a
 [Support](https://juergenkoller.software/en/cinevia/support/) ·
 [German](README.de.md)
 
-<!-- APP-STORE-BADGE: uncomment from 24.12.2026 (official Apple badge, link to the app)
 <a href="https://apps.apple.com/app/id6846833034"><img src="docs/images/app-store-badge-en.svg" height="54" alt="Download on the App Store"></a>
-APP-STORE-BADGE -->
 
 <img src="docs/images/devices.jpg" width="880" alt="Cinevia on Apple TV, Mac, iPad and iPhone (demo mode, invented titles)">
 
@@ -128,7 +126,7 @@ interface, the docs and the apps work without.
 
 | Client | Platforms | Price | Licence |
 |---|---|---|---|
-| [Cinevia](https://github.com/cinevia-app/cinevia-apple) | Apple TV (tvOS 18), iPhone (iOS 18), iPad (iPadOS 18), Mac (macOS 15) | free to build yourself, 4.99 € in the App Store <!-- APP-STORE-LINK --> | Apache-2.0 |
+| [Cinevia](https://github.com/cinevia-app/cinevia-apple) | Apple TV (tvOS 18), iPhone (iOS 18), iPad (iPadOS 18), Mac (macOS 15) | free to build yourself, [4.99 € in the App Store](https://apps.apple.com/app/id6846833034) | Apache-2.0 |
 | Reference web client (`/web/`) | any browser | free | Apache-2.0 |
 | *your client* | Android, Fire TV, Linux … | | |
 
