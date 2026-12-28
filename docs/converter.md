@@ -330,8 +330,8 @@ rest as a side file; alternatively `smooth` can mux an existing E-AC-3 side file
   `check/test-media`): kill -9 of converter and server in the middle of a job, then a dummy converter
   via curl that crashes after uploading.
 - **Original on the move** (server session 41): if someone moves or deletes the original while
-  the converter is downloading it, the server answers `503 file_moving` with `Retry-After`; curl waits
-  that out (`--retry`) and continues downloading, after ingest under the same ID. If it is gone for good
+  the converter is downloading it, the server answers `503 file_moving` with `Retry-After`; the converter
+  tries again with a growing pause and continues downloading, after ingest under the same ID. If it is gone for good
   (`404`), the job ends as `error` with `message_code: file_missing`, and the work folder is
   emptied. As long as the original is missing or moving, the server does not assign the job
   (`message_code: waiting_on_file`).

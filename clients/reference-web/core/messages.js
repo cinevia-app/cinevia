@@ -222,6 +222,7 @@ const ENGLISH = {
   result_not_written: "result not written: {reason}",
   // Negotiation (`Reason.text_code`, `Suggestion.text_code`)
   container_unreadable: "the device cannot read the container {container}",
+  disc_encrypted: "this disc image is encrypted",
   video_not_decodable: "the device cannot decode {codec}",
   resolution_too_high: "{width}x{height} above {max_width}x{max_height}",
   frame_rate_too_high: "{frame_rate} fps above {max}",

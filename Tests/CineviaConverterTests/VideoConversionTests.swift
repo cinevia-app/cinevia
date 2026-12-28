@@ -469,7 +469,7 @@ struct VideoConversionTests {
         }
     }
 
-    /// Original moving (server session 41): curl waits out `503 file_moving` with `Retry-After` and keeps downloading
+    /// Original moving (server session 41): the converter repeats after `503 file_moving` and keeps downloading
     /// (done, one more request); `404` (deleted) ends the job as `error` with `file_missing`, the
     /// work folder becomes empty.
     @Test(.enabled(if: x264 && ffprobe != nil))

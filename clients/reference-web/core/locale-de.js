@@ -915,6 +915,7 @@ export const MESSAGES_DE = {
   result_not_written: "Ergebnis nicht geschrieben: {reason}",
   // Negotiation (`Reason.text_code`, `Suggestion.text_code`)
   container_unreadable: "Container {container} kann das Geraet nicht lesen",
+  disc_encrypted: "Dieses Disc-Abbild ist verschluesselt",
   video_not_decodable: "{codec} kann das Geraet nicht dekodieren",
   resolution_too_high: "{width}x{height} ueber {max_width}x{max_height}",
   frame_rate_too_high: "{frame_rate} Bilder/s ueber {max}",
