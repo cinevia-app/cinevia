@@ -26,8 +26,11 @@ public struct TitleStream: Sendable, Equatable {
         /// The ranges in the clip or title set (bytes), in stream order; for interleaved DVD cells
         /// one per ILVU, otherwise `inClip..<inClip+length`.
         public var ranges: [Range<UInt64>]
+        /// Seconds: OUT minus IN, or the cell's playback time.
+        public var duration: Double
 
-        public init(from: UInt64, length: UInt64, clip: String, inTime: Int, outTime: Int, inClip: UInt64, ranges: [Range<UInt64>]? = nil) {
+        public init(from: UInt64, length: UInt64, clip: String, inTime: Int, outTime: Int, inClip: UInt64, ranges: [Range<UInt64>]? = nil, duration: Double? = nil) {
+            self.duration = duration ?? Double(max(0, outTime - inTime)) / 45_000
             self.from = from; self.length = length; self.clip = clip; self.inTime = inTime; self.outTime = outTime
             self.inClip = inClip
             self.ranges = ranges ?? [inClip..<inClip + length]
@@ -133,7 +136,7 @@ public struct TitleStream: Sendable, Equatable {
             let ranges = z.nested ? try await ilvus(titleRecord, from: from, to: to) : [from..<to]
             let length = ranges.reduce(UInt64(0)) { $0 + UInt64($1.count) }
             for b in ranges { sections += Self.part(vobs, b) }
-            parts.append(Part(from: pos, length: length, clip: "", inTime: 0, outTime: 0, inClip: from, ranges: ranges))
+            parts.append(Part(from: pos, length: length, clip: "", inTime: 0, outTime: 0, inClip: from, ranges: ranges, duration: z.duration))
             pos += length
         }
         guard !parts.isEmpty else { throw Problem.notPossible(.withoutCells) }

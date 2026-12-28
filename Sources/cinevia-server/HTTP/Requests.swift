@@ -99,6 +99,11 @@ struct Services: Sendable {
         last.streamRunning() || RequestLimit.clock() - bufferLevel.last < LoadStatus.streamTail
     }
 
+    /// Is someone watching right now? Like `streamRunning`, but without what converters fetch.
+    func playbackRunning() -> Bool {
+        last.playbackRunning() || RequestLimit.clock() - bufferLevel.playback < LoadStatus.streamTail
+    }
+
     /// What `streamRunning` currently points to, for the log: the last media request, otherwise a running delivery.
     func streamWho() -> String? {
         last.streamWho() ?? (RequestLimit.clock() - bufferLevel.last < LoadStatus.streamTail ? "running delivery, \(bufferLevel.current) bytes in the buffer" : nil)
@@ -565,6 +570,8 @@ final class RequestHandler: ChannelInboundHandler, RemovableChannelHandler {
 
     /// Weight of the running request for the request limit; nil = does not count (media, events).
     private var weight: Double?
+    /// The current request comes from a converter: its media requests are not playback.
+    private var fromConverter = false
     /// Path template of the running request for `GET /metrics` (`Target.template`, otherwise mcp, web, unknown).
     var route = "unknown"
     /// The running request came in as `/api/v1` (LegacyV1): JSON answers are written back in v1 names.
@@ -657,6 +664,7 @@ final class RequestHandler: ChannelInboundHandler, RemovableChannelHandler {
 
     private func process(_ context: ChannelHandlerContext, _ k: HTTPRequestHead, _ content: [UInt8]) {
         weight = nil
+        fromConverter = false
         route = "unknown"
         legacyV1 = LegacyV1.isV1(k.uri)
         var k = k, content = content
@@ -768,6 +776,8 @@ final class RequestHandler: ChannelInboundHandler, RemovableChannelHandler {
     }
 
     private func runFrom(_ context: ChannelHandlerContext, _ k: HTTPRequestHead, _ target: Target, _ content: [UInt8], token: AccessGrant.Token?) {
+        fromConverter = token?.isConverter == true
+        if target.mediaFile != nil, !fromConverter { services.last.playback() }
         switch (target, k.method) {
         case (.server, _): server(context, k)
         case (.health, _): health(context, k)
@@ -1321,7 +1331,7 @@ final class RequestHandler: ChannelInboundHandler, RemovableChannelHandler {
         }
         let a = Delivery(context: context, fd: g.fd, range: byteRange, map: g.map, pool: services.pool,
                              blockSize: services.blockSize, readAhead: services.readAhead,
-                             snapshot: services.bufferLevel, measuredValues: services.measuredValues) { result in
+                             snapshot: services.bufferLevel, playback: !fromConverter, measuredValues: services.measuredValues) { result in
             self.delivery = nil
             switch result {
             case let .success(n):

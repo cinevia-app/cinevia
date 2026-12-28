@@ -27,7 +27,8 @@ fields are an error). For matching: `inventoryList` (path to `existing.csv`), `l
 address of the operator; default the project address), `sidecars` (default `true`; `false` for read-only sources
 or a second instance on the same sources). `doubleRepair` (default `false`) turns on the one-time repair
 of false duplicates during ingest (section "Missing files", repair); `doubleRepairProbe` (default
-`false`) only logs, on the first full ingest after the start, what it would do; `linksAfterOutside` (default
+`false`) only logs, on the first full ingest after the start, what it would do; `integrityCheck` (default `true`)
+reads every file once in the background (section "Damaged files"); `linksAfterOutside` (default
 `true`; `false`: follow links in the sources only if their target lies in a source, section "Links in sources"). For jobs: `conversionNightWindow` and
 `conversionOrder` (section Jobs). For browsers: `webFolder` and `corsOrigins`
 (section Browser client). For self-update: `updateChannel` (address of the approval list,
@@ -1726,6 +1727,36 @@ cores): background reading throttled (16 MiB/s without a stream, 2 MiB/s with on
 (...) after n s of high load since startup". Tests in `BackgroundWorkTests`: own I/O and own CPU time
 do not count, the loadavg does not switch, smoothing and hold time, `GET /metrics` measures again, reading `/proc`.
 
+### Damaged files
+
+A ripper that cannot read a sector keeps its place in the image and leaves zeros or garbage there; a remux drops it. The
+movie then stutters, freezes or loses its sound at that point, and nothing else tells you. The server therefore reads every
+original variant once from start to end (`Catalog+Integrity.swift`, `StreamIntegrity` in the core) and reports the places with
+their playback time, so that you can read the disc again. It decodes nothing:
+
+| File | What counts as damaged | Time from |
+|---|---|---|
+| Blu-ray image (playlist), M2TS | source packet without the sync byte 0x47 | program clock reference and IN of the PlayItem |
+| DVD image (title) | sector without a pack header | position in the cell |
+| Matroska | broken element structure, H.264/HEVC frame that is not made of whole NAL units, no video frame for more than 1 s, file shorter than its segment | block timestamps |
+
+Not found: bit errors inside a packet whose frame is intact, and damage in MP4 and other formats (not checked, `integrity`
+stays missing). Only the playlist or title of the variant is read: damage in the extras does not count, and of two episodes
+on one disc only the affected one is reported. Unreadable sectors in DVD cells shorter than 3 s do not count either: that is copy
+protection (decoy cells the cell commands skip), reading the disc again changes nothing.
+
+- **Order**: newest files first, so a disc is checked right after it was ingested. One file at a time.
+- **Load**: reads through the read throttle (kind `integrity`, "Gentle ingest"); while someone is watching it stops completely.
+  A converter (token with `convert`, without `control` and `manage`) that fetches a movie is not playback: the check
+  continues next to it at 16 MiB/s, the rate for external load. A file interrupted by a restart starts over.
+- **Result**: table `integrity`, valid for size and modification time of the file. A replaced file no longer matches: the finding
+  is gone at once and the new file is checked. `File.integrity` (`state` `intact` or `damaged`, `damage[]` with `from`, `to`,
+  `bytes`), `TitleSummary.damaged`, filter `GET /titles?damaged=true`, progress in `GET /jobs/overview` (`integrity`).
+- A file that cannot be opened or read is skipped until the next start and named in the log, not reported as damaged.
+- `integrityCheck: false` in `configuration.json` switches it off.
+
+Tests: `StreamIntegrityTests` (core), `IntegrityTests`.
+
 ## Jobs and converter
 
 The converter is a separate program (`cinevia-converter serve`, docs/converter.md section 7).
@@ -2247,7 +2278,7 @@ have valid companion audio, `invalid`, jobs per status, `automatic` and `paused`
 **Orphaned:** an audio file whose original has changed, whose variant is gone or which was replaced by a newer one
 stays in place. `GET /sources/{id}/findings` lists it with `reason: companion_audio_orphaned`, `path` = the
 audio file, `suggestion: keep` (`finding_companion_audio_orphaned`, values `file_id` and `reason`: `original_changed`,
-`variant_gone`, `replaced`); deletion only by hand.
+`variant_gone`, `replaced`, `unreadable`); deletion only by hand.
 
 ## Devices and control
 

@@ -504,6 +504,30 @@ public struct JobOverview: Codable, Sendable, Equatable {
     public var converter: [ConverterStatus]?
     /// Companion audio (server task 70): "n of m variants have companion audio"; missing on servers without it.
     public var companionAudio: CompanionAudioStatus?
+    /// Check for places the disc could not be read; missing on servers without it.
+    public var integrity: IntegrityStatus?
+
+    public struct IntegrityStatus: Codable, Sendable, Equatable {
+        /// Variants checked, all that can be checked, and damaged ones among the checked.
+        public var checked: Int
+        public var total: Int
+        public var damaged: Int
+        /// Is the check on (`integrityCheck` in the configuration)?
+        public var automatic: Bool
+        /// File being checked right now and how far (0...1).
+        public var fileId: String?
+        public var progress: Double?
+        /// `off` or `playback` (someone is watching).
+        public var paused: String?
+        public init(checked: Int = 0, total: Int = 0, damaged: Int = 0, automatic: Bool = true, fileId: String? = nil,
+                    progress: Double? = nil, paused: String? = nil) {
+            self.checked = checked; self.total = total; self.damaged = damaged; self.automatic = automatic
+            self.fileId = fileId; self.progress = progress; self.paused = paused
+        }
+        public enum CodingKeys: String, CodingKey, CaseIterable { case checked, total, damaged, automatic, fileId = "file_id", progress, paused }
+        /// Values of `paused`.
+        public static let pausedValues = ["off", "playback"]
+    }
 
     public struct CompanionAudioStatus: Codable, Sendable, Equatable {
         /// Variants with a valid audio file.
@@ -584,7 +608,7 @@ public struct JobOverview: Codable, Sendable, Equatable {
         case runningSince = "running_since", nextDone = "next_done"
         case startedToday = "started_today", perDay = "per_day", concurrent, movieSeconds = "movie_seconds", speed, measured
         case remainingTime = "remaining_time", eta = "eta", used, usedVideo = "used_video", spaceEstimated = "space_estimated", freeSpace = "free"
-        case message, messageCode = "message_code", messageValues = "message_values", converter, companionAudio = "companion_audio"
+        case message, messageCode = "message_code", messageValues = "message_values", converter, companionAudio = "companion_audio", integrity
     }
 
     /// Short text: "174 waiting (30.6 h of film), 0 running, 2 done; at 2.7x real time 11.3 h of compute time".

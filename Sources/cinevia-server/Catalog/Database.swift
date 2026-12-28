@@ -39,6 +39,7 @@ final class Database: @unchecked Sendable {
         try run("PRAGMA synchronous=NORMAL")
         try LegacyV1.migrateDatabase(self)
         try LegacyV1.migrateDVDTitleNames(self)
+        try LegacyV1.migrateCompanionAudioSnapshots(self)
         try run("CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
         if let s = try? instruction("PRAGMA page_size"), (try? s.line()) == true { page = max(512, Int(s.number(0))) }
     }

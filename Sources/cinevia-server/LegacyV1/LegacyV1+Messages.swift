@@ -218,6 +218,7 @@ extension LegacyV1 {
         "result_not_written": "Ergebnis nicht geschrieben: {reason}",   // wire-compat for app build 18, remove after 2.0.0
         // Aushandeln (`Grund.text_code`, `Vorschlag.text_code`)
         "container_unreadable": "Container {container} kann das Geraet nicht lesen",   // wire-compat for app build 18, remove after 2.0.0
+        "disc_encrypted": "Dieses Disc-Abbild ist verschluesselt",   // wire-compat for app build 18, remove after 2.0.0
         "video_not_decodable": "{codec} kann das Geraet nicht dekodieren",   // wire-compat for app build 18, remove after 2.0.0
         "resolution_too_high": "{width}x{height} ueber {max_width}x{max_height}",   // wire-compat for app build 18, remove after 2.0.0
         "frame_rate_too_high": "{frame_rate} Bilder/s ueber {max}",   // wire-compat for app build 18, remove after 2.0.0

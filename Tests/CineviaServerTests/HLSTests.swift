@@ -121,7 +121,9 @@ struct HLSTests {
         // data_rate (13 bits) and the substream fields; ffmpeg reads bsmod deeper from the frame. ffmpeg 6.1.1
         // (Ubuntu 24.04) wrote dec3 differently (not reproducible with 6.1.7): there only fscod, bsid, acmod and lfeon.
         if try await Self.ffmpegMain() >= 7 {
-            #expect(our.count == its.count && our[0] == its[0] && our[1] & 0xF8 == its[1] & 0xF8 && our[2] == its[2] && our[3] & 0x1F == its[3] & 0x1F)
+            // ffmpeg 7.1 appends a zero byte (reserved)
+            #expect(our.count == 5 && its.count >= 5 && its.dropFirst(5).allSatisfy { $0 == 0 })
+            #expect(our[0] == its[0] && our[1] & 0xF8 == its[1] & 0xF8 && our[2] == its[2] && our[3] & 0x1F == its[3] & 0x1F)
         } else {
             #expect(our.count >= 5 && its.count >= 5 && our[2] & 0xFE == its[2] & 0xFE && our[3] & 0x0F == its[3] & 0x0F, "\(our) \(its)")
         }
@@ -149,6 +151,25 @@ struct HLSTests {
         #expect(HLS.standardAudio(l, languages: ["it", "fr-CA"]) == 2)
         #expect(HLS.standardAudio(l, languages: []) == 0)
         #expect(HLS.standardAudio([audio("ger"), audio("eng", standard: true)], languages: ["ja"]) == 1)   // language-check: german-data
+    }
+
+    /// Companion audio for one language only: its E-AC-3 group must not come first for everyone.
+    @Test func groupOrderAfterLanguage() {
+        func audio(_ language: String, _ codecs: String, _ channels: Int) -> HLS.AudioTrack {
+            var m = MatroskaTrack()
+            m.language = language
+            m.audio = .init()
+            m.audio?.channels = channels
+            return HLS.AudioTrack(track: m, codec: codecs == "ec-3" ? .eac3 : .ac3, samplesPerFrame: 1536, item: [], codecs: codecs)
+        }
+        // Tenet: German companion audio, English AC-3 5.1, German AC-3 stereo (audio description)
+        let g = ["ec-3": [audio("ger", "ec-3", 6)], "ac-3": [audio("eng", "ac-3", 6), audio("ger", "ac-3", 2)]]
+        #expect(HLS.groupOrder(g, languages: ["de", "en"]) == ["ec-3", "ac-3"])
+        #expect(HLS.groupOrder(g, languages: ["en", "de"]) == ["ac-3", "ec-3"])
+        #expect(HLS.groupOrder(g, languages: []) == ["ec-3", "ac-3"] && HLS.groupOrder(g, languages: ["ja"]) == ["ec-3", "ac-3"])   // language-check: german-data
+        // E-AC-3 stereo next to AC-3 5.1 of the same language: the surround track first
+        let h = ["ec-3": [audio("ger", "ec-3", 2)], "ac-3": [audio("ger", "ac-3", 6)]]
+        #expect(HLS.groupOrder(h, languages: ["de"]) == ["ac-3", "ec-3"])
     }
 
     @Test func namesAndCodecs() {

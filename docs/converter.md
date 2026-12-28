@@ -1008,16 +1008,21 @@ with byte range, IN/OUT and entry points, duration); the converter (`CompanionAu
 1. Source: for disc images, the playlist's `/title-stream` via range (curl), for files the file (mount or
    downloaded). Probe the header once (channel layout per PID or index).
 2. One encoder per track (`ffmpeg -f f32le … -c:a eac3 -b:a 640k -f eac3`), fed through a FIFO; preceded by 1280 silent
-   samples. One decoder per part with `-copyts`: `atrim` from IN to OUT, `aresample=async` (gaps filled with silence),
-   7.1/6.1 via `pan` to 5.1 (side and rear channels at -3 dB each), length rounded from the accumulated 90 kHz boundaries
-   (no drift). At the end, pad to full frames.
+   samples. Per part two ffmpeg processes in a row: the first decodes and brings each track to one fixed format (48 kHz,
+   float, 7.1/6.1 via `pan` to 5.1 with side and rear channels at -3 dB each), the second does the timing with `-copyts`:
+   `atrim` from IN to OUT, `aresample=async` (gaps filled with silence), length rounded from the accumulated 90 kHz
+   boundaries (no drift). Two, because ffmpeg rebuilds its filters when the format changes inside a track (24-bit logo
+   before a 16-bit movie) and would pad and trim from the start again. Parts under 3 s may lack tracks (silence instead).
+   At the end, pad to full frames.
 3. Muxing: omit the first E-AC-3 frame (`-skip_initial_bytes`) so that time 0 is the first sample and no
    `CodecDelay` is needed; language, title and order from the source.
 4. Self-check (`CompanionAudioCheck.swift`): beginning, 25/50/75 %, end (20 s each) and every clip change (10 s before
-   and after); silent spots are moved on by 30 s up to six times. For each spot and track, decode source and result,
+   and after); silent spots are moved on by 30 s up to six times, and a track with fewer than 5 spots with signal gets
+   up to 12 further ones. For each spot and track, decode source and result,
    offset via cross-correlation of the channel sum (coarse, then fine), error distance per channel below 2 kHz (LFE
    below 120 Hz), level, peak, frame count. Report `<audio-file>.check.json`; a finding: `error` with
-   `companion_audio_check`, nothing delivered.
+   `companion_audio_check`, nothing delivered. If clipping is the only finding, the affected tracks are encoded once more,
+   quieter by the peak above 0 dBFS plus 0.5 dB (at least 1, at most 6 dB; `gain` in the report), at most twice.
 
 ffmpeg (Debian package on the Pi) is only invoked; the E-AC-3 encoder and DTS decoder are those of libavcodec. Whether
 delivering E-AC-3 files to customers raises a separate licensing question is for the owner to decide (offen.md list 77).

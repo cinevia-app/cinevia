@@ -16,6 +16,11 @@ import CineviaProtocol
 extension HLS {
     static let wholeTo: UInt64 = 256 << 20
     static let piece = 16 << 20, overlap = 4 << 20
+    /// How far behind the next keyframe a segment looks for its last audio at most. The mux delivers video early (decoder
+    /// buffer) and audio only just in time, so audio lies up to about a second after the video of the same time: on UHD
+    /// discs (up to 128 Mbit/s) that is far more than `overlap`. This is two seconds at that rate; reading normally ends
+    /// long before, at the first audio of the next segment.
+    static let audioLag = 32 << 20
 
     struct Marker: Sendable, Equatable {
         var position: UInt64
@@ -99,15 +104,16 @@ extension HLS {
         if size <= wholeTo {
             // All keyframes, boundaries from targetDuration on
             var all: [Marker] = []
+            let step = UInt64(piece / packet * packet)     // whole packets, otherwise the next piece starts mid-packet
             var fromPoint = UInt64(start)
             while fromPoint < size {
                 let to = min(size, fromPoint + UInt64(piece + overlap))
                 let b = try await l.readInto(fromPoint..<to)
                 for e in TSDemux.units(b, base: fromPoint, packet: packet, pids: [v.identifier], toEnd: to == size)
-                where e.position < fromPoint + UInt64(piece) && e.position >= first.position {
+                where e.position < fromPoint + step && e.position >= first.position {
                     if let p = e.pts, TSDemux.keyframe(e.data, format: v.format) { all.append(Marker(position: e.position, dts: e.dts ?? p, pts: p)) }
                 }
-                fromPoint += UInt64(piece)
+                fromPoint += step
             }
             var limits: [Marker] = []
             for m in all where limits.last.map({ ns(rel(m.pts) - rel($0.pts)) >= targetDuration }) ?? true { limits.append(m) }
@@ -306,15 +312,19 @@ extension HLS {
         // Audio lies slightly before or after the video frame of the same time in the stream
         let border = UInt64(overlap)
         let from = k.position > border + UInt64(q.start) ? TSDemux.align(k.position - border, packet: q.packet, start: q.start) : UInt64(q.start)
-        let to = next.map { min(q.size, $0.position + border) } ?? min(l.size, q.size + (q.end == nil ? 0 : border))
+        let to = min(l.size, (next?.position ?? q.size) + UInt64(audioLag))
         let lower: Int64 = n == 0 ? q.offset : q.rel(k.pts), upper = next.map { q.rel($0.pts) } ?? q.end.map(q.rel) ?? .max
         var samples: [FMP4.Probe] = []
         var beginning: Int64?
-        var taken = false
+        var taken = false, complete = false
         let fraction = Fraction(snapshot)
-        try await tsUnits(l, q, from: from, to: to, pid: Int(t.track.number), toEnd: to == l.size, fraction: fraction) { e in
-            guard let p0 = e.pts else { return }
+        try await tsUnits(l, q, from: from, to: to, pid: Int(t.track.number), toEnd: to == l.size, fraction: fraction,
+                          until: { complete }) { e in
+            guard !complete, let p0 = e.pts else { return }
+            // TrueHD and AC-3 core share the PID; the TrueHD units stay out
+            if kind == .core, !TSDemux.ac3Core(e) { return }
             var time = q.rel(p0)
+            if time >= upper { complete = true; return }
             switch kind {
             case .aac:
                 for r in TSDemux.adts(e.data) {
@@ -325,8 +335,6 @@ extension HLS {
                     time += 1024 * 90000 / rate
                 }
             case .dolby, .core:
-                // TrueHD and AC-3 core share the PID; the TrueHD units stay out
-                if kind == .core, !TSDemux.ac3Core(e) { return }
                 for r in TSDemux.dolbyFrame(e.data) {
                     // a dependent E-AC-3 substream belongs to the sample before
                     guard r.independent else { if taken { samples[samples.count - 1].data += r.data }; continue }

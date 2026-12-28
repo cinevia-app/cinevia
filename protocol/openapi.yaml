@@ -1513,6 +1513,7 @@ paths:
             enum:
             - uhd
             - bluray
+            - hddvd
             - dvd
         style: form
         explode: true
@@ -1522,6 +1523,13 @@ paths:
         in: query
         description: 'Since server session 73: `true` only titles with an HDR variant, `false` only those without. Other values
           `400`.'
+        schema:
+          type: boolean
+      - name: damaged
+        in: query
+        description: |
+          Since server 2.1.0: `true` only titles with a damaged file (`File.integrity`, the disc should be read again),
+          `false` only the others (also those not checked yet). Other values `400`.
         schema:
           type: boolean
       - "$ref": "#/components/parameters/Limit"
@@ -7361,10 +7369,12 @@ components:
             enum:
             - uhd
             - bluray
+            - hddvd
             - dvd
           description: |
             Since server session 73 (job 68): formats of the reachable variants by resolution, best first:
-            `uhd` (4K), `bluray` (HD, 720p and 1080p, files too), `dvd` (SD, converted DVDs too). The width
+            `uhd` (4K), `bluray` (HD, 720p and 1080p, files too), `hddvd` (HD file with "HD DVD" in its
+            name, since 2.1.0), `dvd` (SD, converted DVDs too). The width
             counts as well (1920x800 is `bluray`). Missing without a variant with video; older servers omit it.
           example:
           - uhd
@@ -7382,6 +7392,11 @@ components:
           example:
           - hdr10
           - dv8
+        damaged:
+          type: boolean
+          description: |
+            Since server 2.1.0: `true` when a variant has places that could not be read from the disc (`File.integrity`);
+            the disc should be read again. Missing otherwise. Filter with `GET /titles?damaged=true`
     ListItem:
       type: object
       required:
@@ -8079,6 +8094,53 @@ components:
       - mp4
       - m2ts
       - mka
+    FileIntegrity:
+      type: object
+      description: |
+        Since server 2.1.0: places of the file that could not be read from the disc (the ripper left zeros or garbage there, or
+        a remux dropped them). The server reads every original file once in the background; missing until then. A
+        replaced file is checked again. `damaged` means: read the disc again.
+      required:
+      - state
+      - checked_at
+      properties:
+        state:
+          type: string
+          enum:
+          - intact
+          - damaged
+        checked_at:
+          type: string
+          format: date-time
+        lost_bytes:
+          type: integer
+          description: Only with `damaged`, missing bytes in total
+        damage:
+          type: array
+          description: Only with `damaged`, in playback order; close places are joined, at most 50
+          items:
+            type: object
+            required:
+            - from
+            - to
+            - bytes
+            properties:
+              from:
+                type: number
+                description: Seconds of playback time
+              to:
+                type: number
+              bytes:
+                type: integer
+                description: 0 for a hole in the timestamps
+      example:
+        state: damaged
+        checked_at: '2026-12-25T11:00:00Z'
+        lost_bytes: 3400000000
+        damage:
+        - from: 2741.5
+          to: 3318
+          bytes: 3400000000
     File:
       type: object
       description: |
@@ -8145,6 +8207,8 @@ components:
             "$ref": "#/components/schemas/Location"
         tech:
           "$ref": "#/components/schemas/Tech"
+        integrity:
+          "$ref": "#/components/schemas/FileIntegrity"
       example:
         id: dat-0006
         title_id: tit-0005
@@ -8354,6 +8418,18 @@ components:
             "$ref": "#/components/schemas/SubtitleTrack"
         chapter_count:
           type: integer
+        disc_format:
+          type: string
+          enum:
+          - hddvd
+          description: >-
+            For disc images that are neither Blu-ray nor DVD (those are told by `playlist`), and for HD files with "HD DVD" in
+            their name
+        encrypted:
+          type: boolean
+          description: >-
+            `true`: the content of the disc image is still encrypted, no client can play it; negotiation rejects it with
+            `disc_encrypted`. Missing otherwise.
     Container:
       type: string
       description: "`mka`: pure audio file (companion audio, extension `companion_audio`)."
@@ -10451,6 +10527,40 @@ components:
               enum:
               - 'off'
               - space
+              - playback
+        integrity:
+          type: object
+          description: |
+            Since server 2.1.0: check for places the disc could not be read. `checked` of `total` variants have been read
+            completely, `damaged` of them have such places (`GET /titles?damaged=true`). `file_id` and `progress` name the file
+            being checked; `paused`: `off` (`integrityCheck: false` in the configuration) or `playback`
+          required:
+          - checked
+          - total
+          - damaged
+          - automatic
+          properties:
+            checked:
+              type: integer
+              minimum: 0
+            total:
+              type: integer
+              minimum: 0
+            damaged:
+              type: integer
+              minimum: 0
+            automatic:
+              type: boolean
+            file_id:
+              type: string
+            progress:
+              type: number
+              minimum: 0
+              maximum: 1
+            paused:
+              type: string
+              enum:
+              - 'off'
               - playback
       example:
         count:

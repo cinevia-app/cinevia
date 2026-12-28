@@ -225,6 +225,7 @@ for i in "${!PROGRAMS[@]}"; do
     fi
     setup_watchdog "$p"
     if [ "$p" = "$SERVER_BIN" ]; then allow_backup_folder; fi
+    if [ "$p" = "$CONVERTER_BIN" ]; then allow_converter_mounts; fi
     run_system systemctl daemon-reload
     if ! restart_program "$p" "$v"; then
         warn "$p does not report $v after the restart, back to the previous version"

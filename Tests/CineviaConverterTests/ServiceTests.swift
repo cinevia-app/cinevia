@@ -419,6 +419,43 @@ struct ServiceTests {
         }
     }
 
+    /// Mount without write access (missing drop-in, read-only file system): read locally, upload the result.
+    @Test(.enabled(if: ffmpeg != nil && ffprobe != nil && getuid() != 0))
+    func readOnlyMountUploads() async throws {
+        try await Self.withFolder { v in
+            let folder = v + "/source/Filme", original = folder + "/Film (2020).mkv"
+            try await Self.movie(original)
+            let size = try FileManager.default.attributesOfItem(atPath: original)[.size] as! Int64
+            try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: folder)
+            defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: folder) }
+            let x = Dummy(job: Self.audioJob(), file: Self.file("Filme/Film (2020).mkv", size: size), original: Data())
+            try await Self.withServer(x) { url in
+                try await Self.service(url, v, Tools(ffmpeg: ffmpeg, itself: nil), mounts: [v + "/source"]).run(once: true)
+            }
+            #expect(x.streamFetches == 0 && x.reference == nil && x.uploaded != nil)
+            #expect(x.messages.last?.status == .done, "\(x.messages.suffix(2))")
+            #expect(((try? FileManager.default.contentsOfDirectory(atPath: v + "/arbeit")) ?? []).isEmpty)
+        }
+    }
+
+    /// The server (another user) must be able to read the result: permissions of the original are added, none removed.
+    @Test func resultIsSharedLikeTheOriginal() async throws {
+        try await Self.withFolder { v in
+            let fm = FileManager.default
+            func mode(_ p: String) -> Int? { ((try? fm.attributesOfItem(atPath: p))?[.posixPermissions] as? NSNumber)?.intValue }
+            for (original, own, expected) in [(0o644, 0o640, 0o644), (0o600, 0o640, 0o640), (0o755, 0o600, 0o644), (0o664, 0o600, 0o664)] {
+                for (n, m) in [("o", original), ("r", own)] {
+                    try? fm.removeItem(atPath: v + "/" + n)
+                    fm.createFile(atPath: v + "/" + n, contents: Data(), attributes: [.posixPermissions: m])
+                    try fm.setAttributes([.posixPermissions: m], ofItemAtPath: v + "/" + n)
+                }
+                Service.shareLike(v + "/o", v + "/r")
+                #expect(mode(v + "/r") == expected)
+            }
+            Service.shareLike(v + "/missing", v + "/r")
+        }
+    }
+
     /// Without mount: original as a stream (curl | ffmpeg), upload the result.
     @Test(.enabled(if: ffmpeg != nil && ffprobe != nil))
     func audioOverHTTP() async throws {

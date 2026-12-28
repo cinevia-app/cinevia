@@ -98,11 +98,16 @@ enum TechnicalReader {
             let fs = try await DiscImage.openFile(try openFile(path))
             let files = try await DiscImageFiles.openFile(fs)
             guard let disc = try? await BlurayDisc.open(files) else {
-                // DVD via VIDEO_TS (IFO), otherwise only the container
+                // DVD via VIDEO_TS (IFO), HD DVD via HVDVD_TS, otherwise only the container
                 var hint = DiscHint(label: fs.label)
                 guard let dvd = try? await DVDDisc.open(files),
                       let t = playlist.flatMap({ n in dvd.title.first { $0.name == n } }) ?? dvd.mainTitle else {
-                    return Outcome(tech: Tech(container: container(kind)), kind: kind, disc: hint)
+                    var x = Tech(container: container(kind))
+                    if let hd = try await HDDVDDisc.open(files) {
+                        x.discFormat = .hddvd
+                        x.encrypted = hd.encrypted ? true : nil
+                    }
+                    return Outcome(tech: x, kind: kind, disc: hint)
                 }
                 hint.pieces = dvd.title.map { .init(name: $0.name, duration: $0.duration, content: "\($0.titleRecord):\($0.bytes)") }
                 hint.main = dvd.mainTitle?.name

@@ -98,7 +98,7 @@ import Testing
             p.executableURL = URL(fileURLWithPath: program)
             p.arguments = args
             var environment = ProcessInfo.processInfo.environment
-            environment["PATH"] = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
+            environment["PATH"] = (environment["PATH"] ?? "") + ":/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
             p.environment = environment
             p.standardOutput = FileHandle.nullDevice
             try p.run()
@@ -127,7 +127,7 @@ import Testing
             let p = Process()
             p.executableURL = URL(fileURLWithPath: program)
             p.arguments = args
-            p.environment = ["PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"]
+            p.environment = ["PATH": (ProcessInfo.processInfo.environment["PATH"] ?? "") + ":/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"]
             p.standardOutput = FileHandle.nullDevice
             try p.run()
             await p.finished()

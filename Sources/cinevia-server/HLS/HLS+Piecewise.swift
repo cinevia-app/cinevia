@@ -213,13 +213,13 @@ extension HLS {
     // MARK: Transport stream
 
     /// Reads `from..<to` in windows and passes on the complete PES units of `pid`
-    /// (`toEnd`: the last open unit counts too).
+    /// (`toEnd`: the last open unit counts too). Stops after the window in which `until` becomes true.
     static func tsUnits(_ l: any RangeReader, _ q: TSSource, from: UInt64, to: UInt64, pid: Int, toEnd: Bool,
-                            fraction: Fraction?, perUnit: (PESUnit) async throws -> Void) async throws {
+                            fraction: Fraction?, until: () -> Bool = { false }, perUnit: (PESUnit) async throws -> Void) async throws {
         var f = TSDemux.Sequential(packet: q.packet, pids: [pid])
         let step = UInt64(max(q.packet, window / q.packet * q.packet))
         var pos = from
-        while pos < to {
+        while pos < to, !until() {
             let end = min(to, pos + step)
             let b = try await l.readInto(pos..<end)
             fraction?.set(b.count + f.held)

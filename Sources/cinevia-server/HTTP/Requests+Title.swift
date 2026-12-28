@@ -4,6 +4,9 @@ import NIOHTTP1
 
 /// Catalog: titles, identity, variants, file (tags `title`, `match`, `files`).
 extension RequestHandler {
+    /// Largest cursor: far above any catalog, and `cursor + limit` never overflows.
+    static let atMostCursor = 1_000_000_000
+
     /// `limit` (1...500, default 50) and `after` (cursor `s<n>`); nil if the response (400) has already been sent.
     func page(_ context: ChannelHandlerContext, _ k: HTTPRequestHead, _ q: Query) -> (limit: Int, fromPoint: Int)? {
         var limit = 50
@@ -18,7 +21,7 @@ extension RequestHandler {
             invalid(context, k, "next", Message("cursor_param_is_after")); return nil
         }
         if let c = q.earliest("after"), !c.isEmpty {
-            guard c.first == "s", let n = Int(c.dropFirst()), n >= 0 else { invalid(context, k, "after", Message("cursor")); return nil }
+            guard c.first == "s", let n = Int(c.dropFirst()), (0...Self.atMostCursor).contains(n) else { invalid(context, k, "after", Message("cursor")); return nil }
             fromPoint = n
         }
         return (limit, fromPoint)
@@ -62,7 +65,7 @@ extension RequestHandler {
         return Catalog.textLanguage(parameter: q.earliest("language"), acceptLanguage: k.headers.first(name: "accept-language"))
     }
 
-    /// `genre`, `year_from`, `year_to`, `fsk`, `sort`, `conversion`, `available`, `format`, `hdr`, `language`.
+    /// `genre`, `year_from`, `year_to`, `fsk`, `sort`, `conversion`, `available`, `format`, `hdr`, `damaged`, `language`.
     func titleFilter(_ context: ChannelHandlerContext, _ k: HTTPRequestHead, _ q: Query) -> TitleFilter? {
         var f = TitleFilter()
         f.genre = q.earliest("genre").flatMap { $0.withoutBorder(" ").isEmpty ? nil : String($0.withoutBorder(" ")) }
@@ -107,6 +110,10 @@ extension RequestHandler {
         if let w = q.earliest("hdr") {
             guard w == "true" || w == "false" else { invalid(context, k, "hdr", Message("boolean")); return nil }
             f.hdr = w == "true"
+        }
+        if let w = q.earliest("damaged") {
+            guard w == "true" || w == "false" else { invalid(context, k, "damaged", Message("boolean")); return nil }
+            f.damaged = w == "true"
         }
         guard let s = textLanguage(context, k, q) else { return nil }
         f.language = s

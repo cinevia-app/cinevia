@@ -23,7 +23,8 @@ extension Catalog {
 
     static func metadataStatus(_ a: Lookup.MetadataRequest, tmdb: Bool) -> String {
         func t<T>(_ x: T?) -> String { x.map { "\($0)" } ?? "" }
-        return "2|\(t(a.wikidataId))|\(t(a.tmdbId))|\(t(a.seriesWikidata))|\(t(a.seriesTmdb))|\(t(a.season))|\(t(a.episode))|\(tmdb ? "t" : "")"
+        // Raised when a fetch brings a new field (3: `names`), so existing titles are fetched once more
+        return "3|\(t(a.wikidataId))|\(t(a.tmdbId))|\(t(a.seriesWikidata))|\(t(a.seriesTmdb))|\(t(a.season))|\(t(a.episode))|\(tmdb ? "t" : "")"
     }
 
     /// Without the lock.
@@ -195,6 +196,8 @@ extension Catalog {
         if m.director.isEmpty { m.director = s.director }
         if m.fsk == nil { m.fsk = s.fsk }
         if m.language == nil { m.language = s.language }
+        // The names of the series: those of the episode are in `episodeTitle`
+        m.names = s.names
         if own == nil {
             // Description of the series; episode titles come separately
             m.description = s.description

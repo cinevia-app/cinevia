@@ -373,3 +373,60 @@ struct LegacyV1ExportTests {
         #expect(m.check(MediaAccess.prefix + content + "." + m.signature(content, domain: "other|"), file: 7, now: 1001) == nil)
     }
 }
+
+/// `companion_audio.snapshot` of servers before 2.0: German JSON keys. 2.0.0 and 2.0.1 left them, and the companion audio
+/// was silently no longer offered.
+@Suite("LegacyV1 companion audio")
+struct LegacyV1CompanionAudioTests {
+    static let old = #"{"geaendert":5,"groesse":10,"playlist":"00800.mpls","sha256":"ab"}"#   // language-check: german-data
+
+    static func row(_ k: Catalog, path: String, snapshot: String) throws {
+        let s = try k.db.instruction("INSERT INTO companion_audio (variant, source, path, size, changed, tech, snapshot, created) VALUES (1, '/s', ?, 1, 1, ?, ?, 1)", withoutPrework: true)
+        s.bindTo(1, path)
+        s.bindTo(2, #"{"container":"mka","audio":[],"subtitles":[]}"#)
+        s.bindTo(3, snapshot)
+        try s.done()
+    }
+
+    /// Database already opened by 2.0.0: English tables, old keys in the snapshot.
+    @Test func databaseOf200IsRepaired() async throws {
+        try await withTempDirectory { v in
+            let path = v + "/catalog.sqlite"
+            do { let k = try Catalog(path: path); try Self.row(k, path: "a.mka", snapshot: Self.old) }
+            for _ in 1...2 {   // the second time there is nothing left to do
+                let k = try Catalog(path: path)
+                let t = try #require(try k.db.texts("SELECT snapshot FROM companion_audio WHERE path = ?", "a.mka").first)
+                let q = try Catalog.fromJSON(Catalog.CompanionAudioSource.self, t)
+                #expect(q == .init(size: 10, changed: 5, playlist: "00800.mpls", sha256: "ab"))
+                #expect(try k.db.withLock { try k.companionAudioUnreadable() }.isEmpty)
+            }
+        }
+    }
+
+    /// Database of 1.x: German table and columns.
+    @Test func databaseOf1xIsMigrated() async throws {
+        try await withTempDirectory { v in
+            let path = v + "/catalog.sqlite"
+            do {
+                let k = try Catalog(path: path)
+                try Self.row(k, path: "a.mka", snapshot: Self.old)
+                for (old, new) in try #require(LegacyV1.columns["companion_audio"]) { try k.db.run("ALTER TABLE companion_audio RENAME COLUMN \(new) TO \(old)") }
+                try k.db.run("ALTER TABLE companion_audio RENAME TO begleitton")   // language-check: german-data
+                // The catalog creates the table when opening; a 1.x database does not have it.
+            }
+            let k = try Catalog(path: path)
+            let t = try #require(try k.db.texts("SELECT snapshot FROM companion_audio WHERE path = ?", "a.mka").first)
+            #expect(try Catalog.fromJSON(Catalog.CompanionAudioSource.self, t).size == 10)
+        }
+    }
+
+    /// What cannot be read is reported, not skipped silently.
+    @Test func unreadableIsReported() async throws {
+        try await withTempDirectory { v in
+            let k = try Catalog(path: v + "/catalog.sqlite")
+            try Self.row(k, path: "broken.mka", snapshot: "{}")
+            let o = try k.companionAudioOrphaned()
+            #expect(o.count == 1 && o.first?.reason == "unreadable" && o.first?.path == "broken.mka")
+        }
+    }
+}

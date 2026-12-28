@@ -111,6 +111,11 @@ final class Catalog: @unchecked Sendable {
     var companionAudioPaused: String?
     var companionAudioImpossible = Set<Int64>()
     var playbackRunning: (@Sendable () -> Bool)?
+    /// Like `playbackRunning`, but without what converters fetch.
+    var someoneWatching: (@Sendable () -> Bool)?
+    /// Check files for places the disc could not be read (Catalog+Integrity.swift; configuration `integrityCheck`).
+    var integrityOn = true
+    let integrityRun = NIOLockedValueBox(IntegrityRun())
     /// Per source path: files (relative) of which only the sidecar is present (last ingest). For
     /// `skipped` when enqueuing: DVD images that were moved or deleted.
     var orphanedSidecars: [String: [String]] = [:]
@@ -317,6 +322,7 @@ final class Catalog: @unchecked Sendable {
                 INSERT OR IGNORE INTO meta VALUES ('schema', '\(Self.schemaVersion)');
                 """)
             try checkReportTable()
+            try integrityTable()
             try metadataTable()
             try profileTable()
             try storeTables()
@@ -392,6 +398,9 @@ final class Catalog: @unchecked Sendable {
                 """)
             // Companion audio (server task 70): audio files per variant, own IDs (Catalog+CompanionAudio.swift)
             try companionAudioTable()
+            for z in try companionAudioUnreadable() {
+                logger.error("Companion audio \(z.source)/\(z.path) (\(Self.fileId(z.variant))): catalog entry unreadable, the audio file is not offered")
+            }
             // Remaining time per job (server session 15, convert_video)
             if try !columnPresent("job", "remaining_time") { try db.run("ALTER TABLE job ADD COLUMN remaining_time INTEGER") }
             // Code and values of the converter's message (server session 18, self-check)
@@ -443,6 +452,14 @@ final class Catalog: @unchecked Sendable {
                 try db.run("""
                     UPDATE file SET tech_status = NULL WHERE lower(path) LIKE '%.iso' OR lower(path) LIKE '%.img';
                     INSERT OR REPLACE INTO meta VALUES ('angle_count', '1')
+                    """)
+            }
+            // HD DVD images were unknown: re-read images without tech data once
+            if try db.texts("SELECT value FROM meta WHERE key = ?", "hddvd").first != "1" {
+                try db.run("""
+                    UPDATE file SET tech_status = NULL WHERE (lower(path) LIKE '%.iso' OR lower(path) LIKE '%.img')
+                      AND id IN (SELECT place FROM variant WHERE json_extract(tech, '$.video') IS NULL);
+                    INSERT OR REPLACE INTO meta VALUES ('hddvd', '1')
                     """)
             }
             // Tech data of loose streams (offen.md 40): up to session 4 only the container, re-read once
@@ -1052,7 +1069,7 @@ final class Catalog: @unchecked Sendable {
     static func identity(fromFilename name: String) -> Identity {
         var stem = name
         if let p = stem.lastIndex(of: "."), p != stem.startIndex { stem = String(stem[..<p]) }
-        stem = stem.withoutBorder(" ")
+        stem = HDDVDName.withoutMark(stem.withoutBorder(" "))
         var year: Int?
         let z = Array(stem)
         // "(2021)" or "[2021]" at the end
@@ -1060,7 +1077,7 @@ final class Catalog: @unchecked Sendable {
            z[z.count - 6] == (last == ")" ? "(" : "["), let j = Int(String(z[(z.count - 5)..<(z.count - 1)])),
            (1870...2100).contains(j) {
             year = j
-            stem = String(z[0..<(z.count - 6)]).withoutBorder(" ")
+            stem = HDDVDName.withoutMark(String(z[0..<(z.count - 6)]).withoutBorder(" "))
         }
         if stem.isEmpty { stem = name }
         var evidence = [Evidence(field: .title, source: .filename, value: .text(stem), matches: nil)]

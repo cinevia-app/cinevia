@@ -63,10 +63,11 @@ extension ToolData {
                 "available_reason": ["type": "string", "enum": ["disc_image_missing", "source_unreachable", "being_copied"],
                                      "description": "Only when available is false: disc_image_missing (file moved or deleted, sidecar still present), source_unreachable (mount gone), being_copied (file still growing)"],
                 "tmdb_id": ["type": "integer"], "series": ["type": "object"], "poster": ["type": "string"],
-                "formats": ["type": "array", "items": ["type": "string", "enum": ["uhd", "bluray", "dvd"]],
+                "formats": ["type": "array", "items": ["type": "string", "enum": ["uhd", "bluray", "hddvd", "dvd"]],
                             "description": "Formats of the reachable variants by resolution, best first"],
                 "resolution": ["type": "string", "description": "Highest resolution: 2160p, 1080p, 720p, 576p, 480p"],
                 "hdr": ["type": "array", "items": ["type": "string"], "description": "HDR types of the variants without sdr (hdr10, hdr10plus, hlg, dv5, dv7, dv8)"],
+                "damaged": ["type": "boolean", "description": "true: a file has places the disc could not be read (File.integrity names them); missing otherwise"],
                 "backdrop": ["type": "string", "description": "Landscape image (path), for landscape cards"],
                 "logo": ["type": "string", "description": "Title logo (path, PNG with transparent background)"],
                 "relevance": ["type": "number"],
@@ -102,9 +103,10 @@ extension ToolData {
             "conversion": ["type": "array", "items": conversionStatus,
                            "description": "Only DVD titles in this state; possible finds those for which create_job with convert_video is worthwhile"],
             "available": ["type": "boolean", "description": "true: only playable titles; false: only the others, with available_reason"],
-            "format": ["type": "array", "items": ["type": "string", "enum": ["uhd", "bluray", "dvd"]],
-                       "description": "Only titles with a variant in one of these formats (by resolution: uhd 4K, bluray HD, dvd SD)"],
+            "format": ["type": "array", "items": ["type": "string", "enum": ["uhd", "bluray", "hddvd", "dvd"]],
+                       "description": "Only titles with a variant in one of these formats (by resolution: uhd 4K, bluray HD, hddvd HD DVD, dvd SD)"],
             "hdr": ["type": "boolean", "description": "true: only titles with an HDR variant; false: only those without"],
+            "damaged": ["type": "boolean", "description": "true: only titles with a file that has places the disc could not be read (read the disc again); false: only the others"],
         ])
 
         /// `duplicates` of the review list: possibly the same movie (for decide_duplicates).

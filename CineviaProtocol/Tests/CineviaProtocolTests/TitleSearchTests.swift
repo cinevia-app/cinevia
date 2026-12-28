@@ -137,6 +137,23 @@ struct TitleSearchTests {
         #expect(Self.reason("runner", new) == .titleWords)
     }
 
+    @Test func otherNames() {
+        let war = T.SearchForm(title: "Star Wars – A New Hope", originalTitle: "Star Wars", year: 1977,
+                               otherNames: ["Krieg der Sterne", "Star Wars"])  // language-check: german-data
+        #expect(Self.reason("krieg der sterne", war) == .originalTitle && Self.hit("krieg der sterne", war)?.rank == 1)  // language-check: german-data
+        #expect(Self.reason("kriegdersterne", war) == .originalTitle)  // language-check: german-data
+        #expect(Self.reason("krieg", war) == .originalTitle)  // language-check: german-data
+        #expect(Self.reason("krieg der sterne 1977", war) == .originalTitle)  // language-check: german-data
+        #expect(Self.hit("krieg der sterne 1980", war) == nil)  // language-check: german-data
+        #expect(Self.reason("a new hope", war) == .titleWords)
+        // the title that is shown comes before the same match in another name
+        #expect(T.Hit.before(Self.hit("krieg der sterne", T.SearchForm(title: "Krieg der Sterne"))!, Self.hit("krieg der sterne", war)!) == true)  // language-check: german-data
+        // episodes: the other name belongs to the series
+        let x = T.SearchForm(title: "Pilot", series: "The X-Files", season: 1, episode: 1, otherNames: ["Akte X"])  // language-check: german-data
+        #expect(Self.reason("akte x", x) == .series && Self.reason("akte x s01e01", x) == .series)  // language-check: german-data
+        #expect(Self.hit("akte x s02", x) == nil && Self.reason("x-files", x) == .series)  // language-check: german-data
+    }
+
     @Test func requestWithoutWords() {
         #expect(T.Request("  ?!  ").empty)
         #expect(!T.Request("die").empty)          // only an article: stays  // language-check: german-data

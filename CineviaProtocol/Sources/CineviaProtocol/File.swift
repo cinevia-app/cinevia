@@ -17,10 +17,13 @@ public struct File: Codable, Sendable, Equatable {
     public var sha256: String?
     public var locations: [Location]
     public var tech: Tech
+    /// Result of the check for places the disc could not be read; missing: not checked (yet), or an older server.
+    public var integrity: FileIntegrity?
 
     public init(id: String, titleId: String, kind: FileKind, role: FileRole = .original, derivedFrom: String? = nil,
                 origin: FileOrigin? = nil, label: String? = nil, size: Int64? = nil, sha256: String? = nil,
-                locations: [Location], tech: Tech) {
+                locations: [Location], tech: Tech, integrity: FileIntegrity? = nil) {
+        self.integrity = integrity
         self.id = id
         self.titleId = titleId
         self.kind = kind
@@ -36,8 +39,37 @@ public struct File: Codable, Sendable, Equatable {
 
     enum CodingKeys: String, CodingKey, CaseIterable {
         case id, titleId = "title_id", kind, role, derivedFrom = "derived_from", origin, label, size, sha256
-        case locations, tech
+        case locations, tech, integrity
     }
+}
+
+/// Places of a file that could not be read from the disc: the ripper left zeros or garbage there, or a remux dropped them.
+public struct FileIntegrity: Codable, Sendable, Equatable {
+    public struct State: OpenEnum {
+        public let rawValue: String
+        public init(rawValue: String) { self.rawValue = rawValue }
+        public static let intact: Self = "intact"
+        public static let damaged: Self = "damaged"
+        public static let known: [Self] = [.intact, .damaged]
+    }
+    public struct Damage: Codable, Sendable, Equatable {
+        /// Seconds of playback time.
+        public var from: Double
+        public var to: Double
+        /// Missing bytes; 0 for a hole in the timestamps.
+        public var bytes: Int64
+        public init(from: Double, to: Double, bytes: Int64) { self.from = from; self.to = to; self.bytes = bytes }
+        public enum CodingKeys: String, CodingKey, CaseIterable { case from, to, bytes }
+    }
+    public var state: State
+    public var checkedAt: Timestamp
+    /// Only with `damaged`: missing bytes in total and the places in playback order (close ones joined, at most 50).
+    public var lostBytes: Int64?
+    public var damage: [Damage]?
+    public init(state: State, checkedAt: Timestamp, lostBytes: Int64? = nil, damage: [Damage]? = nil) {
+        self.state = state; self.checkedAt = checkedAt; self.lostBytes = lostBytes; self.damage = damage
+    }
+    public enum CodingKeys: String, CodingKey, CaseIterable { case state, checkedAt = "checked_at", lostBytes = "lost_bytes", damage }
 }
 
 public struct Location: Codable, Sendable, Equatable {
@@ -154,10 +186,14 @@ public struct Tech: Codable, Sendable, Equatable {
     public var audio: [AudioTrack]
     public var subtitles: [SubtitleTrack]
     public var chapterCount: Int?
+    /// Only for disc images that are neither Blu-ray nor DVD (those are told by `playlist`): `hddvd`.
+    public var discFormat: DiscFormat?
+    /// `true`: the content of the disc image is still encrypted, no client can play it. Missing otherwise.
+    public var encrypted: Bool?
 
     public init(duration: Double? = nil, bitrate: Int? = nil, bitratePeak: Int? = nil, container: Container,
                 playlist: Playlist? = nil, video: Video? = nil, audio: [AudioTrack] = [], subtitles: [SubtitleTrack] = [],
-                chapterCount: Int? = nil) {
+                chapterCount: Int? = nil, discFormat: DiscFormat? = nil, encrypted: Bool? = nil) {
         self.duration = duration
         self.bitrate = bitrate
         self.bitratePeak = bitratePeak
@@ -167,11 +203,13 @@ public struct Tech: Codable, Sendable, Equatable {
         self.audio = audio
         self.subtitles = subtitles
         self.chapterCount = chapterCount
+        self.discFormat = discFormat
+        self.encrypted = encrypted
     }
 
     enum CodingKeys: String, CodingKey, CaseIterable {
         case duration, bitrate, bitratePeak = "bitrate_peak", container, playlist, video, audio, subtitles
-        case chapterCount = "chapter_count"
+        case chapterCount = "chapter_count", discFormat = "disc_format", encrypted
     }
 }
 

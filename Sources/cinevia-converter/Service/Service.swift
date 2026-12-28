@@ -486,7 +486,14 @@ struct Service: Sendable {
         let input: Work.Input
         var reference: String?          // relative to the source, if the result is written through the mount
         let output: String
-        if let (root, place) = mounts.find(file) {
+        let mounted = mounts.find(file)
+        if let (root, place) = mounted, !Self.writable(folderOf: root + "/" + place.path) {
+            // Mount only for reading (no write permission, systemd sandbox, read-only file system): read locally, but
+            // hand in the result by upload like without a mount, instead of failing after hours of work
+            proto("\(a.id): no write access next to \(root)/\(place.path); the result is uploaded to the server")
+            input = .file(root + "/" + place.path)
+            output = workFolder + "/\(a.id).\(suffix).part"
+        } else if let (root, place) = mounted {
             input = .file(root + "/" + place.path)
             let name = companionAudio ? Self.companionAudioName(place.path, file, a) { FileManager.default.fileExists(atPath: root + "/" + $0) }
                 : Self.resultName(place.path, a, suffix: suffix) { FileManager.default.fileExists(atPath: root + "/" + $0) }
@@ -547,6 +554,7 @@ struct Service: Sendable {
         do {
             let response: ServerConnection.Response
             if let reference {
+                if case let .file(original) = input { for x in ["", ".check.json"] { Self.shareLike(original, output + x) } }
                 snapshot.set(0.99, "Result is in the source")
                 let body = try WireProtocol.encoder.encode(Reference(path: reference, check: checked.value))
                 response = try await withRetry("\(a.id): Report result") {
@@ -569,6 +577,25 @@ struct Service: Sendable {
             snapshot.forget(output)
             proto("\(a.id): result not delivered (\(error)); the audio file is kept and will be adopted by a new job: \(output)")
             throw error
+        }
+    }
+
+    /// Can this process create files next to `path`?
+    static func writable(folderOf path: String) -> Bool {
+        FileManager.default.isWritableFile(atPath: (path as NSString).deletingLastPathComponent)
+    }
+
+    /// Whoever may read the original may read the result: server and converter usually run as different users, and the
+    /// converter's umask (0027) otherwise hides the result from the server. Permissions are only added; taking over the
+    /// group works if the converter is a member and is otherwise skipped.
+    static func shareLike(_ original: String, _ result: String) {
+        let fm = FileManager.default
+        guard let a = try? fm.attributesOfItem(atPath: original), let b = try? fm.attributesOfItem(atPath: result) else { return }
+        if let g = a[.groupOwnerAccountID] as? NSNumber, g != b[.groupOwnerAccountID] as? NSNumber {
+            try? fm.setAttributes([.groupOwnerAccountID: g], ofItemAtPath: result)
+        }
+        if let m = (a[.posixPermissions] as? NSNumber)?.intValue, let own = (b[.posixPermissions] as? NSNumber)?.intValue, own | (m & 0o666) != own {
+            try? fm.setAttributes([.posixPermissions: NSNumber(value: own | (m & 0o666))], ofItemAtPath: result)
         }
     }
 

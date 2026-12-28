@@ -5,8 +5,10 @@ import CineviaProtocol
 /// belong together if
 /// - their file name stem is equal (name without extension, without a year in brackets, only letters and
 ///   digits: `Blade Runner 2049 (2017).mkv` and `blade-runner-2049/blade-runner-2049.img`), or
-/// - one is confirmed and the other carries the same TMDB or Wikidata ID.
-/// In both cases year, TMDB and Wikidata ID must not contradict each other. Equal IDs alone
+/// - one is confirmed and the other carries the same TMDB or Wikidata ID, or
+/// - they carry the same ID and come from the same disc (`Copy.sameDisc`): the raw image and the MKV made from it.
+/// In all cases year, TMDB and Wikidata ID must not contradict each other, and different editions (DVD, Blu-ray, 4K,
+/// HD DVD: `differentEditions`) stay separate titles, so everyone sees each disc they have read in. Equal IDs alone
 /// are not enough: the suggestions from the inventory list give the theatrical cut and the extended cut (Deadpool 2,
 /// Super Duper Cut) the same ID, and a wrong suggestion would merge two movies.
 ///
@@ -44,6 +46,46 @@ extension Catalog {
         var identity: Identity
         var stems: Set<String>
         var progress: Int64?
+        var copies: [Copy] = []
+    }
+
+    /// What tells the disc a variant comes from (originals only).
+    struct Copy {
+        var image = false
+        var hddvd = false
+        var codec: String?
+        var width = 0
+        var height = 0
+        var duration = 0.0
+        /// Known kind of HD disc: from the image, otherwise from the file name (HDDVDName)
+        var hdDisc: Bool? { image || hddvd ? hddvd : nil }
+        /// `codec language` per track; the core stands for DTS-HD, because the header of an MKV does not tell them apart.
+        var audio: [String] = []
+
+        /// 0 unknown, 1 DVD, 2 HD, 3 UHD
+        var size: Int { width == 0 ? hddvd ? 2 : 0 : width > 2000 ? 3 : width > 1000 || height > 700 ? 2 : 1 }
+
+        /// One is the disc image, the other the file made from it: same picture, length and audio tracks. Without tech data
+        /// (encrypted image) nothing is known.
+        static func sameDisc(_ a: Copy, _ b: Copy) -> Bool {
+            guard a.image != b.image else { return false }
+            let (image, file) = a.image ? (a, b) : (b, a)
+            guard let codec = image.codec, codec == file.codec, image.width == file.width, image.height == file.height else { return false }
+            return image.duration > 0 && abs(image.duration - file.duration) <= 1 && image.audio == file.audio
+        }
+    }
+
+    static func sameDisc(_ a: MovieRow, _ b: MovieRow) -> Bool {
+        a.copies.contains { x in b.copies.contains { Copy.sameDisc(x, $0) } }
+    }
+
+    /// DVD, HD and UHD, or an HD DVD (image, or named so) and the image of another HD disc. Without tech data nothing is known, then `false`.
+    static func differentEditions(_ a: MovieRow, _ b: MovieRow) -> Bool {
+        let x = Set(a.copies.map(\.size)).subtracting([0]), y = Set(b.copies.map(\.size)).subtracting([0])
+        guard !x.isEmpty, !y.isEmpty else { return false }
+        if x.isDisjoint(with: y) { return true }
+        let f = Set(a.copies.compactMap(\.hdDisc)), g = Set(b.copies.compactMap(\.hdDisc))
+        return !f.isEmpty && !g.isEmpty && f.isDisjoint(with: g)
     }
 
     /// Do the details fit together (no contradiction in year, TMDB, Wikidata)?
@@ -72,11 +114,12 @@ extension Catalog {
         func root(_ x: Int64) -> Int64 { var x = x; while let p = parent[x], p != x { x = p }; return x }
 
         mutating func combine(_ a: MovieRow, _ b: MovieRow) {
-            guard a.id != b.id, compatible(a.identity, b.identity) else { return }
+            guard a.id != b.id, compatible(a.identity, b.identity), !differentEditions(a, b) else { return }
             let x = root(a.id), y = root(b.id)
             guard x != y else { return }
             let gx = movies.filter { root($0.id) == x }, gy = movies.filter { root($0.id) == y }
-            guard gx.allSatisfy({ p in gy.allSatisfy { compatible(p.identity, $0.identity) && !separated.contains(Pair(p.id, $0.id)) } })
+            guard gx.allSatisfy({ p in gy.allSatisfy { compatible(p.identity, $0.identity) && !separated.contains(Pair(p.id, $0.id))
+                && !differentEditions(p, $0) } })
             else { return }
             parent[max(x, y)] = min(x, y)
         }
@@ -104,6 +147,7 @@ extension Catalog {
         for a in movies where a.identity.status == .confirmed {
             for b in movies where sameID(a.identity, b.identity) { u.combine(a, b) }
         }
+        for g in perID(movies) { for (i, a) in g.enumerated() { for b in g[(i + 1)...] where sameDisc(a, b) { u.combine(a, b) } } }
         return u.groups()
     }
 
@@ -111,13 +155,39 @@ extension Catalog {
     /// `separated`. After `duplicates` (the scan has already merged the certain ones).
     static func possibleDuplicates(_ movies: [MovieRow], separated: Set<Pair>) -> [[MovieRow]] {
         var u = Grouping(movies, separated: separated)
-        var perID: [String: [MovieRow]] = [:]
-        for f in movies {
-            if let t = f.identity.tmdbId { perID["t\(t)", default: []].append(f) }
-            if let w = f.identity.wikidataId { perID["w\(w)", default: []].append(f) }
-        }
-        for g in perID.values.sorted(by: { $0[0].id < $1[0].id }) { for b in g.dropFirst() { u.combine(g[0], b) } }
+        // every pair, not only with the first: that one may be another edition
+        for g in perID(movies) { for (i, a) in g.enumerated() { for b in g[(i + 1)...] { u.combine(a, b) } } }
         return u.groups()
+    }
+
+    /// Movies with a shared TMDB or Wikidata ID.
+    private static func perID(_ movies: [MovieRow]) -> [[MovieRow]] {
+        var r: [String: [MovieRow]] = [:]
+        for f in movies {
+            if let t = f.identity.tmdbId { r["t\(t)", default: []].append(f) }
+            if let w = f.identity.wikidataId { r["w\(w)", default: []].append(f) }
+        }
+        return r.values.filter { $0.count > 1 }.sorted { $0[0].id < $1[0].id }
+    }
+
+    /// Without lock: per title the copies of its originals.
+    private func copies() throws -> [Int64: [Copy]] {
+        var r: [Int64: [Copy]] = [:]
+        let s = try db.instruction("""
+            SELECT f.title, f.kind, json_extract(f.tech, '$.disc_format'), json_extract(f.tech, '$.video.codec'),
+                   json_extract(f.tech, '$.video.width'), json_extract(f.tech, '$.video.height'),
+                   json_extract(f.tech, '$.duration') * 1000, json_extract(f.tech, '$.audio'), d.path
+            FROM variant f JOIN file d ON d.id = f.place WHERE f.role = 'original'
+            """)
+        while try s.line() {
+            let audio = try s.textOrNil(7).map { try Self.fromJSON([AudioTrack].self, $0) } ?? []
+            r[s.number(0), default: []].append(Copy(
+                image: ["iso", "img"].contains(s.text(1)), hddvd: s.text(2) == DiscFormat.hddvd.rawValue
+                    || HDDVDName.isHDDVD(path: s.text(8), width: Int(s.number(4)), height: Int(s.number(5))), codec: s.textOrNil(3),
+                width: Int(s.number(4)), height: Int(s.number(5)), duration: Double(s.number(6)) / 1000,
+                audio: audio.map { "\($0.codec == .dtshd ? "dts" : $0.codec.rawValue) \($0.language ?? "")" }))
+        }
+        return r
     }
 
     /// Without lock (the caller holds it): all movies without series with file stems and progress.
@@ -130,12 +200,13 @@ extension Catalog {
         var stems: [Int64: Set<String>] = [:]
         let d = try db.instruction("SELECT f.title, d.path FROM variant f JOIN file d ON d.id = f.place")
         while try d.line() { stems[d.number(0), default: []].insert(Self.fileStem(d.text(1))) }
+        let copies = try copies()
         var movies: [MovieRow] = []
         // Identities from the title list if it is currently valid (every change discards it); otherwise
         // from the table. Saves /review the second read of all identities (offen.md 56).
         if fromMemory, let z = titleMemory {
             for x in z where x.kind == .movie && x.identity.series == nil {
-                movies.append(MovieRow(id: x.id, identity: x.identity, stems: stems[x.id] ?? [], progress: snapshot[x.id]))
+                movies.append(MovieRow(id: x.id, identity: x.identity, stems: stems[x.id] ?? [], progress: snapshot[x.id], copies: copies[x.id] ?? []))
             }
             return movies.sorted { $0.id < $1.id }
         }
@@ -143,7 +214,8 @@ extension Catalog {
         while try t.line() {
             let i = try Self.fromJSON(Identity.self, t.text(1))
             guard i.series == nil else { continue }
-            movies.append(MovieRow(id: t.number(0), identity: i, stems: stems[t.number(0)] ?? [], progress: snapshot[t.number(0)]))
+            movies.append(MovieRow(id: t.number(0), identity: i, stems: stems[t.number(0)] ?? [], progress: snapshot[t.number(0)],
+                                   copies: copies[t.number(0)] ?? []))
         }
         return movies
     }

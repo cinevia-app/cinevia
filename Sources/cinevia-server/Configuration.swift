@@ -51,6 +51,8 @@ struct Configuration: Codable, Equatable, Sendable {
     /// Dry run of the repair (server session 58): on the first full ingest after startup, log what it
     /// would do without changing anything. Only takes effect while `doubleRepair` is off or has already run.
     var doubleRepairProbe: Bool = false
+    /// Read every file once in the background and report places the disc could not be read (Catalog+Integrity.swift).
+    var integrityCheck: Bool = true
     /// Follow links in the sources even when their target is outside all sources (LinkRule.swift; never into the
     /// data directory or a system folder, only links owned by root, the server or the source's owner).
     /// `false`: only links whose target is in a source.
@@ -183,7 +185,7 @@ struct Configuration: Codable, Equatable, Sendable {
 
     enum CodingKeys: String, CodingKey, CaseIterable {
         case sources, address, port, tls, certificate, key, blockKiB, readAheadMiB, ingestAllSeconds, logLevel
-        case name, pairingOpen, mcpPairing, bonjour, inventoryList, lookup, tmdbKey, lookupContact, sidecars, doubleRepair, doubleRepairProbe, linksAfterOutside, webFolder, corsOrigins
+        case name, pairingOpen, mcpPairing, bonjour, inventoryList, lookup, tmdbKey, lookupContact, sidecars, doubleRepair, doubleRepairProbe, integrityCheck, linksAfterOutside, webFolder, corsOrigins
         case idleSeconds, connectionsPerClient, connectionsTotal, ingestAfterIdleSeconds
         case tokenRuntimeDays, conversionNightWindow, conversionOrder, requestsPerSecond, requestsPeak
         case conversionConcurrent, conversionsPerDay, backupDaily, backupFolder, backupKeep
@@ -265,6 +267,7 @@ struct PartialConfiguration: Codable {
     var sidecars: Bool?
     var doubleRepair: Bool?
     var doubleRepairProbe: Bool?
+    var integrityCheck: Bool?
     var linksAfterOutside: Bool?
     var webFolder: String?
     var corsOrigins: [String]?
@@ -329,6 +332,7 @@ struct PartialConfiguration: Codable {
         if let sidecars { k.sidecars = sidecars }
         if let doubleRepair { k.doubleRepair = doubleRepair }
         if let doubleRepairProbe { k.doubleRepairProbe = doubleRepairProbe }
+        if let integrityCheck { k.integrityCheck = integrityCheck }
         if let linksAfterOutside { k.linksAfterOutside = linksAfterOutside }
         if let webFolder { k.webFolder = webFolder }
         if let corsOrigins { k.corsOrigins = corsOrigins }

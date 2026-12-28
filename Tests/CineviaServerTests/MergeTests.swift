@@ -38,6 +38,83 @@ struct MergeTests {
         #expect(g.map { $0.map(\.id) } == [[29, 300], [30, 299], [307, 39]])
     }
 
+    typealias Copy = Catalog.Copy
+
+    static func disc(_ id: Int64, _ copies: Copy..., status: MatchStatus = .suggestion, tmdb: Int = 82) -> Catalog.MovieRow {
+        var m = movie(id, "Movie", tmdb: tmdb, status: status, stem: "stem\(id)")
+        m.copies = copies
+        return m
+    }
+
+    static func hd(image: Bool, codec: String = "vc1", duration: Double = 7056.8, audio: [String] = ["dts eng", "ac3 ger"]) -> Copy {
+        Copy(image: image, codec: codec, width: 1920, height: 1080, duration: duration, audio: audio)
+    }
+
+    static let uhd = Copy(image: true, codec: "hevc", width: 3840, height: 2160, duration: 7056.8, audio: ["dts eng", "ac3 ger"])
+    static let dvd = Copy(image: true, codec: "mpeg2", width: 720, height: 576, duration: 6774, audio: ["ac3 ger"])
+
+    func ids(_ m: [Catalog.MovieRow]) -> [[Int64]] { Catalog.duplicates(m).map { $0.map(\.id).sorted() } }
+
+    /// Image and MKV of one disc are one title without any confirmation
+    @Test func sameDisc() {
+        let image = Self.disc(1, Self.hd(image: true)), file = Self.disc(2, Self.hd(image: false, duration: 7056.9))
+        #expect(ids([image, file]) == [[1, 2]])
+        // another length, other audio tracks, two images, another movie: no
+        #expect(ids([image, Self.disc(2, Self.hd(image: false, duration: 7062))]).isEmpty)
+        #expect(ids([image, Self.disc(2, Self.hd(image: false, audio: ["dts eng"]))]).isEmpty)
+        #expect(ids([image, Self.disc(2, Self.hd(image: true))]).isEmpty)
+        #expect(ids([image, Self.disc(2, Self.hd(image: false), tmdb: 83)]).isEmpty)
+        #expect(Catalog.duplicates([image, file], separated: [Catalog.Pair(1, 2)]).isEmpty)
+    }
+
+    /// Whoever reads in the DVD, the Blu-ray and the 4K disc sees three titles, also after confirming and not as a suggestion
+    @Test func editionsStaySeparate() {
+        let all = [Self.disc(1, Self.dvd, status: .confirmed), Self.disc(2, Self.hd(image: true), status: .confirmed),
+                   Self.disc(3, Self.uhd, status: .confirmed), Self.disc(4, Self.hd(image: false))]
+        #expect(ids(all) == [[2, 4]])
+        #expect(Catalog.possibleDuplicates(all, separated: []).map { $0.map(\.id).sorted() } == [[2, 4]])
+    }
+
+    /// An encrypted HD DVD image says nothing about its content: only name or confirmation join it with a file, never with
+    /// the image of another HD disc
+    @Test func hdDVD() {
+        let image = Self.disc(1, Copy(image: true, hddvd: true)), file = Self.disc(2, Self.hd(image: false))
+        #expect(ids([image, file]).isEmpty)
+        #expect(Catalog.possibleDuplicates([image, file], separated: []).count == 1)
+        #expect(ids([image, Self.disc(2, Self.hd(image: false), status: .confirmed)]) == [[1, 2]])
+        #expect(ids([image, Self.disc(3, Self.hd(image: true), status: .confirmed)]).isEmpty)
+        #expect(ids([image, Self.disc(3, Self.uhd, status: .confirmed)]).isEmpty)
+    }
+
+    /// An MKV named as HD DVD is not the Blu-ray, even after confirming; an MKV without the mark may be either
+    @Test func hdDVDFileAndBluray() {
+        var file = Self.hd(image: false); file.hddvd = true
+        let bluray = Self.disc(3, Self.hd(image: true), status: .confirmed)
+        #expect(Catalog.duplicates([Self.disc(1, file), bluray]).isEmpty)
+        #expect(Catalog.duplicates([Self.disc(1, Self.hd(image: false)), bluray]).count == 1)
+    }
+
+    /// From the disc image to the offer: hdiutil writes a UDF image with an encrypted `HVDVD_TS`
+    @Test(.enabled(if: FileManager.default.fileExists(atPath: "/usr/bin/hdiutil"))) func hdDVDFromTheImage() async throws {
+        try await withTempDirectory { v in
+            var pack: [UInt8] = [0, 0, 1, 0xBA, 0x44, 0, 4, 0, 4, 1, 1, 0x89, 0xC3, 0xF8, 0, 0, 1, 0xFD, 0x07, 0xEC, 0x91, 0, 0]
+            pack += [UInt8](repeating: 0xA5, count: 2048 - pack.count)
+            try writeFile(v + "/disc/HVDVD_TS/FEATURE_1.EVO", Array(repeatElement(pack, count: 1500).joined()))
+            try writeFile(v + "/disc/AACS/MKBROM.AACS", [1])
+            try FileManager.default.createDirectory(atPath: v + "/archive/movie-hddvd", withIntermediateDirectories: true)
+            let p = Process()
+            p.executableURL = URL(fileURLWithPath: "/usr/bin/hdiutil")
+            p.arguments = ["makehybrid", "-quiet", "-udf", "-o", v + "/archive/movie-hddvd/movie.iso", v + "/disc"]
+            try p.run(); p.waitUntilExit()
+            let k = try Catalog(path: v + "/k.sqlite")
+            try await k.ingest(Catalog.sources(off: [v + "/archive"]))
+            let t = try #require(try k.titleSearch(search: nil, status: [], kind: nil, series: nil, limit: 5, fromPoint: 0, reachable: [:]).items.first)
+            let n = try #require(AccessGrant.number(t.id, prefix: "tit-"))
+            let f = try #require(try k.variants(title: n, reachable: [:]))
+            #expect(f.map(\.tech.discFormat) == [.hddvd] && f[0].tech.encrypted == true)
+        }
+    }
+
     @Test func inCatalog() async throws {
         try await withTempDirectory { v in
             let m = v + "/library", a = v + "/archive"

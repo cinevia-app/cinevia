@@ -743,7 +743,7 @@ public actor Catalog {
         if let running = jobs.first(where: { $0.sourceId == e.sourceId && $0.kind == .scan && ($0.status == .running || $0.status == .waiting) }) {
             throw ToolError("A scan is already running for \(q.name) (\(running.id)).")
         }
-        let a = Job(id: newID("on"), kind: .scan, status: .running, sourceId: e.sourceId,
+        let a = Job(id: newID("job"), kind: .scan, status: .running, sourceId: e.sourceId,
                         parameter: e.path.map { ["path": .text($0)] }, progress: 0, message: "Scan started",
                         createdAt: now(), startedAt: now())
         jobs.insert(a, at: 0)
@@ -840,7 +840,7 @@ public actor Catalog {
         let converter: Set<JobKind> = [.conversion, .smooth, .convertAudio, .convertVideo, .recognizeSubtitles]
         // Waiting message with code as on the server (waiting_on_converter)
         let waitFor = Message("waiting_on_converter")
-        var a = Job(id: newID("on"), kind: e.kind, status: .waiting, titleId: e.titleId ?? file.flatMap { files[$0]?.titleId },
+        var a = Job(id: newID("job"), kind: e.kind, status: .waiting, titleId: e.titleId ?? file.flatMap { files[$0]?.titleId },
                         fileId: file, target: target, parameter: parameter, progress: 0,
                         message: converter.contains(e.kind) ? waitFor.text : "Waiting",
                         createdAt: now())

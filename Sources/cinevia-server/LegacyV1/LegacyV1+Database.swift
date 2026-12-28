@@ -18,7 +18,7 @@ extension LegacyV1 {
         ("title", "kind"), ("job", "kind"), ("job", "status"), ("job", "result_target"), ("variant", "role"),
         ("variant", "kind"), ("variant", "label"), ("token", "permissions"), ("device", "kind"), ("logo", "kind"),
         ("list_item", "list"), ("list_store", "list"), ("file", "tech_status"), ("lookup", "snapshot"),
-        ("series_lookup", "snapshot"), ("metadata", "snapshot"), ("companion_audio", "snapshot"),
+        ("series_lookup", "snapshot"), ("metadata", "snapshot"),
         ("backdrop_image", "approval"), ("fetch", "status"), ("fetch", "type"),
     ]
 
@@ -26,7 +26,7 @@ extension LegacyV1 {
     static let jsonColumns: [(table: String, column: String)] = [
         ("title", "identity"), ("variant", "tech"), ("job", "creation"), ("job", "message_values"), ("job", "result_info"),
         ("metadata", "data"), ("lookup", "candidates"), ("series_lookup", "candidate"), ("companion_audio", "tech"),
-        ("companion_audio", "check_result"), ("check_report", "report"),
+        ("companion_audio", "snapshot"), ("companion_audio", "check_result"), ("check_report", "report"),
     ]
 
     /// JSON keys whose string values are free text (never translated as enum values).
@@ -77,6 +77,14 @@ extension LegacyV1 {
             }
         }
         return true
+    }
+
+    /// `companion_audio.snapshot` is JSON, but 2.0.0 and 2.0.1 migrated it like a plain value: the old keys stayed, the
+    /// rows were unreadable and finished companion audio was silently not offered. Repairs databases that went
+    /// through such a migration; runs on every open and only touches rows that still have the old keys.
+    static func migrateCompanionAudioSnapshots(_ db: Database) throws {
+        guard try !db.texts("SELECT name FROM pragma_table_info(?) WHERE name = 'snapshot'", "companion_audio").isEmpty else { return }
+        try translateJSONColumn(db, "companion_audio", "snapshot")
     }
 
     /// Old DVD title name (`titel-3`) -> current one (`title-3`); nil for every other name.

@@ -101,10 +101,12 @@ public enum ToolData {
         public var conversion: [ConversionStatus]?
         /// `true`: only playable titles, `false`: only the others (with `available_reason`), like `GET /titles?available=`.
         public var available: Bool?
-        /// Only titles with a variant in one of these formats (`uhd`, `bluray`, `dvd`), like `GET /titles?format=`.
+        /// Only titles with a variant in one of these formats (`uhd`, `bluray`, `hddvd`, `dvd`), like `GET /titles?format=`.
         public var format: [String]?
         /// `true`: only titles with an HDR variant, `false`: only those without, like `GET /titles?hdr=`.
         public var hdr: Bool?
+        /// `true`: only titles with a damaged file (read the disc again), like `GET /titles?damaged=`.
+        public var damaged: Bool?
 
         public init(search: String? = nil, status: [MatchStatus]? = nil, kind: TitleKind? = nil, genre: String? = nil,
                     yearFrom: Int? = nil, yearTo: Int? = nil, fsk: Int? = nil, sort: String? = nil, descending: Bool? = nil,
@@ -128,7 +130,7 @@ public enum ToolData {
         }
 
         enum CodingKeys: String, CodingKey, CaseIterable {
-            case search, status, kind, genre, yearFrom = "year_from", yearTo = "year_to", fsk, sort, descending, language, limit, fromPoint = "from", after, conversion, available, format, hdr
+            case search, status, kind, genre, yearFrom = "year_from", yearTo = "year_to", fsk, sort, descending, language, limit, fromPoint = "from", after, conversion, available, format, hdr, damaged
         }
     }
 

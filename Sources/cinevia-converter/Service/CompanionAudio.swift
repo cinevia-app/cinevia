@@ -18,13 +18,17 @@ import Musl
 ///    E-AC-3 frame (only lead-in and the encoder delay of 256 samples) is dropped when muxing
 ///    (`-skip_initial_bytes`). So the first frame of the audio file starts at time 0 with the first sample, without
 ///    `CodecDelay`, and a decoder needs no prior knowledge.
-/// 3. One decoder per part (PlayItem: bytes of the title stream; for files the whole file): `-copyts`, per track
-///    `atrim` from IN to OUT (clip time), time reset to 0, `aresample` to 48 kHz with hard correction of gaps
-///    from 1 ms, mixing, `apad`/`atrim` to exactly as many samples as the part lasts in the playlist (boundaries
-///    from the summed 90 kHz times, rounded, so without drift). It writes into the encoders' pipes.
+/// 3. Per part (PlayItem: bytes of the title stream; for files the whole file) two ffmpeg processes in a row
+///    (`Source.decode`): the first decodes and brings every track to one fixed format (48 kHz, float, target layout,
+///    mix), the second does the timing: `-copyts`, per track `atrim` from IN to OUT (clip time), time reset to 0,
+///    `aresample` with hard correction of gaps from 1 ms, `apad`/`atrim` to exactly as many samples as the part lasts
+///    in the playlist (boundaries from the summed 90 kHz times, rounded, so without drift). It writes into the
+///    encoders' pipes. In one process a format change inside the track (24-bit logo, 16-bit movie) made ffmpeg rebuild
+///    the filters, and padding and trimming started over: the audio file got too long.
 /// 4. Muxing without re-encoding (`-c copy -f matroska`), language and title per track, order as in the
 ///    source.
-/// 5. Self-check (`CompanionAudioCheck`) before the result is delivered.
+/// 5. Self-check (`CompanionAudioCheck`) before the result is delivered. If it finds nothing but clipping (a source mastered
+///    up to full scale, raised by the coding), the affected tracks are encoded once more, quieter by as much as needed.
 enum CompanionAudio {
     static let sampleRate = 48_000
     /// Samples per E-AC-3 frame (6 blocks of 256).
@@ -174,20 +178,29 @@ enum CompanionAudio {
 
     // MARK: Filter
 
-    /// Chain per track: from `start` to `end` (seconds in the stream), time reset to 0, 48 kHz with hard correction, mix,
-    /// exactly `count` samples.
-    static func chain(start: Double, end: Double, count: Int, allocation: Allocation) -> String {
+    /// First process, per track: one fixed format, whatever the decoder delivers in between (sample format, rate or layout
+    /// may change inside a track). The layout goes to the source's first, then the mix.
+    static func uniform(_ b: Allocation) -> String {
+        var k = "aformat=sample_fmts=flt:sample_rates=\(sampleRate):channel_layouts=\(b.source)"
+        if let m = b.mix { k += "," + m + ",aformat=sample_fmts=flt" }
+        return k
+    }
+
+    /// Second process, per track: from `start` to `end` (seconds in the stream), time reset to 0, hard correction of gaps, volume,
+    /// exactly `count` samples. `channelmap` only names the channels again (NUT carries their number, not the layout).
+    static func chain(start: Double, end: Double, count: Int, allocation: Allocation, gain: Double = 0) -> String {
         let s = number(start), e = number(end)
-        var k = "atrim=start=\(s):end=\(e),asetpts=PTS-\(s)/TB,aresample=\(sampleRate):async=1:min_hard_comp=0.001:first_pts=0"
-        if let m = allocation.mix { k += "," + m }
+        var k = "channelmap=channel_layout=\(allocation.target)"
+        k += ",atrim=start=\(s):end=\(e),asetpts=PTS-\(s)/TB,aresample=\(sampleRate):async=1:min_hard_comp=0.001:first_pts=0"
+        if gain != 0 { k += String(format: ",volume=%.2fdB", gain) }
         k += ",aformat=sample_fmts=flt:channel_layouts=\(allocation.target),apad=whole_len=\(count),atrim=end_sample=\(count)"
         return k
     }
 
-    /// Input of a track in the filter graph.
+    /// Map specifier of a track in the source.
     static func intake(_ s: MediaTrack) -> String {
-        if let pid = s.pid { return "[0:i:\(pid)]" }
-        return "[0:a:\(s.index ?? 0)]"
+        if let pid = s.pid { return "0:i:\(pid)" }
+        return "0:a:\(s.index ?? 0)"
     }
 
     static func number(_ d: Double) -> String { String(format: "%.6f", d) }
@@ -231,9 +244,11 @@ enum CompanionAudio {
 
         // If a fully computed audio file for exactly this plan exists (the check failed back then or had a wrong
         // finding): adopt it and only check again (server session 84; on the Pi 16 min of computing for job 542)
+        var gains = plan.tracks.map { _ in 0.0 }
         let searchPlaces = [Self.folderFrom(folder), Self.folderFrom(a.output)]
         if let old = try Self.existingAudioFile(plan: plan, files: a.audioFiles, places: searchPlaces, except: a.output, ffmpeg: ffmpeg) {
             hint("Audio file \(old) matches the plan (\(plan.frameNumber) frames, \(plan.tracks.count) tracks): adopted, only the self-check runs")
+            gains = Self.gains(of: old, plan)
             try? fm.removeItem(atPath: a.output)
             // move; if that fails (different owner, read-only), copy
             do {
@@ -243,10 +258,31 @@ enum CompanionAudio {
             } catch {
                 try fm.copyItem(atPath: old, toPath: a.output)
             }
-            return try await selfCheck(plan: plan, allocations: allocations, a: a, source: source, ffmpeg: ffmpeg, folder: folder,
-                                            progress: progress)
+        } else {
+            try await compute(plan: plan, allocations: allocations, gains: gains, a: a, source: source, ffmpeg: ffmpeg, folder: folder, nice: nice,
+                              progress: progress)
         }
 
+        // 5. Self-check; with nothing but clipping the affected tracks once more, quieter
+        var round = 0
+        while true {
+            let e = try await selfCheck(plan: plan, allocations: allocations, gains: gains, a: a, source: source, ffmpeg: ffmpeg, folder: folder,
+                                        progress: progress)
+            guard !e.check.passed, round < 2, let quieter = CompanionAudioCheck.quieter(e.check, gains) else { return e }
+            round += 1
+            for (k, g) in quieter.enumerated() where g != gains[k] {
+                hint("Track \(plan.tracks[k].track): clipping, encoded once more with \(String(format: "%.1f", g)) dB")
+            }
+            gains = quieter
+            try await compute(plan: plan, allocations: allocations, gains: gains, a: a, source: source, ffmpeg: ffmpeg, folder: folder, nice: nice,
+                              progress: progress)
+        }
+    }
+
+    /// Steps 2 to 4: encode all tracks (`gains` in dB, 0 = unchanged) and mux them to `a.output`.
+    private static func compute(plan: Plan, allocations: [Allocation], gains: [Double], a: Work, source: Source, ffmpeg: String, folder: String,
+                                nice: Bool, progress: @escaping @Sendable (Double, String) -> Void) async throws {
+        let fm = FileManager.default
         // 2. One encoder per track on a named pipe
         var pipes: [Conduit] = []
         defer { for p in pipes { p.closeNow() } }
@@ -288,9 +324,14 @@ enum CompanionAudio {
                 let count = plan.limits[i + 1] - plan.limits[i]
                 let start = plan.discImage ? Double(t.one) / 90_000 : 0
                 let end = plan.discImage ? Double(t.off) / 90_000 : plan.duration
+                // A very short part may lack tracks (black second at the end of a disc): silence there
+                let missing = try await source.missing(plan, part: i, ffmpeg: ffmpeg)
+                for k in missing.sorted() { try await pipes[k].silence(count, channels: allocations[k].channels) }
+                let present = plan.tracks.indices.filter { !missing.contains($0) }
+                if present.isEmpty { continue }
                 var graph: [String] = [], outputs: [String] = []
-                for (k, s) in plan.tracks.enumerated() {
-                    graph.append(intake(s) + chain(start: start, end: end, count: count, allocation: allocations[k]) + "[o\(k + 1)]")
+                for (n, k) in present.enumerated() {
+                    graph.append("[0:a:\(n)]" + chain(start: start, end: end, count: count, allocation: allocations[k], gain: gains[k]) + "[o\(k + 1)]")
                     outputs += ["-map", "[o\(k + 1)]", "-f", "f32le", pipes[k].path]
                 }
                 let to = plan.limits[i]
@@ -305,9 +346,9 @@ enum CompanionAudio {
                     progress(min(0.9, 0.9 * pos / Double(max(1, total))),
                                 "Companion audio: \(Tools.time(s)) of \(Tools.time(Double(total) / Double(sampleRate)))" + (n > 1 ? " (part \(i + 1) of \(n))" : "") + tempo)
                 }
-                let args = ["-nostdin", "-hide_banner", "-v", "error", "-y", "-progress", "pipe:1", "-nostats", "-copyts"]
-                    + source.inputArguments + ["-filter_complex", graph.joined(separator: ";")] + outputs
-                let e = try await source.run(ffmpeg: ffmpeg, part: plan.discImage ? t : nil, arguments: args, preamble: preamble, line: line)
+                let e = try await source.decode(ffmpeg: ffmpeg, part: plan.discImage ? t : nil, tracks: present.map { (plan.tracks[$0], allocations[$0]) },
+                                                global: ["-progress", "pipe:1", "-nostats"],
+                                                arguments: ["-filter_complex", graph.joined(separator: ";")] + outputs, preamble: preamble, line: line)
                 try Task.checkCancellation()
                 guard e.status == 0 else { throw ServiceError.program("ffmpeg (part \(i + 1)) \(e.status): \(e.errorText.suffix(400))") }
             }
@@ -358,21 +399,17 @@ enum CompanionAudio {
         guard m.status == 0 else { throw ServiceError.program("ffmpeg (mux) \(m.status): \(m.errorText.suffix(400))") }
 
         // Plan next to the audio file: if the check fails, a later job can tell from it whether it can adopt the file
-        try? Self.planRemark(plan).write(to: URL(fileURLWithPath: a.output + ".plan.json"))
-
-        // 5. Self-check
-        return try await selfCheck(plan: plan, allocations: allocations, a: a, source: source, ffmpeg: ffmpeg, folder: folder,
-                                        progress: progress)
+        try? Self.planRemark(plan, gains: gains).write(to: URL(fileURLWithPath: a.output + ".plan.json"))
     }
 
-    static func selfCheck(plan: Plan, allocations: [Allocation], a: Work, source: Source, ffmpeg: String, folder: String,
+    static func selfCheck(plan: Plan, allocations: [Allocation], gains: [Double], a: Work, source: Source, ffmpeg: String, folder: String,
                                progress: @escaping @Sendable (Double, String) -> Void) async throws -> Outcome {
         progress(0.92, "Companion audio: self-check")
         // If the check itself fails (not its finding), the fully computed audio file stays as `.part`, as with
         // a finding (server session 82: otherwise 20 min of computing were lost on the Pi); cancellation stays cancellation.
         let report: CompanionAudioCheck.Report
         do {
-            report = try await CompanionAudioCheck.check(plan: plan, allocations: allocations, audioFile: a.output, source: source,
+            report = try await CompanionAudioCheck.check(plan: plan, allocations: allocations, gains: gains, audioFile: a.output, source: source,
                                                        ffmpeg: ffmpeg, folder: folder) { f, t in progress(0.92 + 0.07 * f, "Companion audio: self-check, " + t) }
         } catch where !(error is CancellationError) && !Task.isCancelled {
             throw ServiceError.check(Message("companion_audio_check", ["reason": .text("Self-check did not complete: \(error)"),
@@ -383,10 +420,19 @@ enum CompanionAudio {
 
     /// `<audio file>.plan.json`: how `existingAudioFile` recognizes that an audio file belongs to a plan (fields as in the
     /// check report).
-    static func planRemark(_ plan: Plan) -> Data {
+    static func planRemark(_ plan: Plan, gains: [Double]) -> Data {
         let o: [String: Any] = ["frame": plan.frameNumber, "parts": plan.parts?.count ?? 1, "duration_expected": plan.duration,
-                                "tracks": plan.tracks.map { ["track": $0.track] }]
+                                "tracks": zip(plan.tracks, gains).map { ["track": $0.track, "gain": $1] as [String: Any] }]
         return (try? JSONSerialization.data(withJSONObject: o, options: [.sortedKeys])) ?? Data()
+    }
+
+    /// Volume per track (dB) of a leftover audio file, from its plan remark or check report; without one unchanged.
+    static func gains(of path: String, _ plan: Plan) -> [Double] {
+        let fm = FileManager.default
+        guard let d = fm.contents(atPath: path + ".plan.json") ?? fm.contents(atPath: path + ".check.json"),
+              let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any], let t = j["tracks"] as? [[String: Any]]
+        else { return plan.tracks.map { _ in 0 } }
+        return plan.tracks.map { s in t.first { $0["track"] as? Int == s.track }?["gain"] as? Double ?? 0 }
     }
 
     static func folderFrom(_ path: String) -> String {
@@ -507,25 +553,64 @@ extension CompanionAudio {
             }
         }
 
-        /// ffmpeg with `arguments` over the part (range of the title stream to stdin) or the file.
-        func run(ffmpeg: String, part: Part?, arguments: [String], preamble: [String] = [],
-                  line: (@Sendable (Int, String) -> Void)? = nil) async throws -> Subprocess.Outcome {
-            let ff = Subprocess(preamble.first ?? ffmpeg, preamble.isEmpty ? arguments : Array(preamble.dropFirst()) + [ffmpeg] + arguments)
+        /// Parts below this duration (seconds) may lack tracks; in longer ones a missing track is an error.
+        static let shortPart = 3.0
+
+        /// Positions in `plan.tracks` that a very short part of a disc image does not contain.
+        func missing(_ plan: Plan, part i: Int, ffmpeg: String) async throws -> Set<Int> {
+            guard case let .titleStream(s, path) = kind, let t = plan.parts?[i], Double(t.off - t.one) / 90_000 < Self.shortPart else { return [] }
+            let pipeEnd = try Subprocess.PipePair()
+            let curl = s.range(path, from: t.from, to: t.to)
+            let ff = Subprocess(ffmpeg, ["-nostdin", "-hide_banner"] + inputArguments)
+            async let load = curl.run(input: .data(s.config), output: .pipeEnd(pipeEnd))
+            async let readFile = ff.run(input: .pipeEnd(pipeEnd))
+            let (l, e) = try await (load, readFile)
+            if l.status != 0, !l.readerDone { throw ServiceError.onLoad("Title stream \(t.from)-\(t.to - 1)", file: ServerConnection.fileFrom(path), l) }
+            let present = CompanionAudio.allocations(header: e.errorText).pid
+            return Set(plan.tracks.indices.filter { k in plan.tracks[k].pid.map { present[$0] == nil } ?? false })
+        }
+
+        /// Decodes `tracks` of the part or file and hands them to a second ffmpeg with `arguments` as its audio tracks
+        /// `[0:a:0]`, `[0:a:1]` ... in the fixed format of `uniform`, with the timestamps of the source.
+        /// `seek`: input options before the file (`-ss`), `global`: options of the second process.
+        func decode(ffmpeg: String, part: Part?, seek: [String] = [], tracks: [(MediaTrack, Allocation)], global: [String] = [], arguments: [String],
+                    preamble: [String] = [], line: (@Sendable (Int, String) -> Void)? = nil) async throws -> Subprocess.Outcome {
+            func process(_ args: [String]) -> Subprocess {
+                Subprocess(preamble.first ?? ffmpeg, preamble.isEmpty ? args : Array(preamble.dropFirst()) + [ffmpeg] + args)
+            }
+            var first = ["-nostdin", "-hide_banner", "-v", "error", "-copyts"] + seek + inputArguments
+            for (k, (t, b)) in tracks.enumerated() { first += ["-map", CompanionAudio.intake(t), "-filter:a:\(k)", CompanionAudio.uniform(b)] }
+            first += ["-c:a", "pcm_f32le", "-max_muxing_queue_size", "20000", "-avoid_negative_ts", "disabled", "-f", "nut", "pipe:1"]
+            let decoder = process(first)
+            let timing = process(["-nostdin", "-hide_banner", "-v", "error", "-y"] + global + ["-copyts", "-f", "nut", "-i", "pipe:0"] + arguments)
+            let between = try Subprocess.PipePair()
+            let d: Subprocess.Outcome, w: Subprocess.Outcome
             switch kind {
             case let .titleStream(s, path):
                 guard let part else { throw ServiceError.job("Title stream without part") }
                 let pipeEnd = try Subprocess.PipePair()
                 let curl = s.range(path, from: part.from, to: part.to)
                 async let load = curl.run(input: .data(s.config), output: .pipeEnd(pipeEnd))
-                async let convert = ff.run(input: .pipeEnd(pipeEnd), line: line)
-                let (l, w) = try await (load, convert)
+                async let decoded = decoder.run(input: .pipeEnd(pipeEnd), output: .pipeEnd(between))
+                async let written = timing.run(input: .pipeEnd(between), line: line)
+                let l: Subprocess.Outcome
+                (l, d, w) = try await (load, decoded, written)
                 if l.status != 0, w.status == 0, !l.readerDone {
                     throw ServiceError.onLoad("Title stream \(part.from)-\(part.to - 1)", file: ServerConnection.fileFrom(path), l)
                 }
-                return w
             case .file:
-                return try await ff.run(line: line)
+                async let decoded = decoder.run(output: .pipeEnd(between))
+                async let written = timing.run(input: .pipeEnd(between), line: line)
+                (d, w) = try await (decoded, written)
             }
+            // The second process stops reading once all outputs are complete (`atrim`): not an error of the first. Any other
+            // failure of the first is one, even if the second padded the rest with silence.
+            if d.status != 0, w.status != 0 || !(d.status == SIGPIPE || d.errorText.contains("Broken pipe")) {
+                var e = d
+                if w.status != 0 { e.stderr += Data("\n".utf8) + w.stderr }
+                return e
+            }
+            return w
         }
     }
 

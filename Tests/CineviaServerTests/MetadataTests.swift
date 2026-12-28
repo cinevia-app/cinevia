@@ -36,6 +36,32 @@ struct MetadataTests {
         #expect(m.fsk == 16 && m.runtime == 8160 && m.releaseDate == "1999")   // day not in the earliest year
     }
 
+    /// A movie filed under its English name is found by its German one, an episode by the German name of its series.
+    @Test func searchByNameInOtherLanguage() async throws {
+        try await withTempDirectory { v in
+            let q = v + "/movies"
+            try writeFile(q + "/Space Battle (1977).mkv", [1, 2, 3])
+            let k = try Catalog(path: v + "/k.sqlite")
+            try await k.ingest(Catalog.sources(off: [q]))
+            func ids(_ s: String) throws -> [String] {
+                try k.titleSearch(search: s, status: [], kind: nil, series: nil, limit: 5, fromPoint: 0, reachable: [:]).items.map(\.id)
+            }
+            let id = try #require(try ids("space battle").first)
+            _ = try k.identityChange(try #require(AccessGrant.number(id, prefix: "tit-")), IdentityChange(wikidataId: .set("Q901")), ifEqual: nil, from: "test", now: 1)
+            #expect(try ids("sternenschlacht").isEmpty) // language-check: german-data
+            func name(_ language: String, _ text: String) -> String {
+                #"{"item":{"value":"http://www.wikidata.org/entity/Q901"},"p":{"value":"name"},"value":{"value":"\#(text)"},"language":{"value":"\#(language)"}}"#
+            }
+            let answer = #"{"results":{"bindings":["# + [name("de", "Die Sternenschlacht"), name("en", "Space Battle")].joined(separator: ",") + "]}}" // language-check: german-data
+            let store = try Store(directory: v)
+            store.fetcher = NetworkFallback([("query.wikidata.org", .init(status: 200, body: Array(answer.utf8)))]).fetcher()
+            #expect(await k.metadataFetch(Lookup(store: store, tmdbKey: nil)).withData == 1)
+            #expect(try ids("sternenschlacht") == [id] && ids("die sternenschlacht") == [id] && ids("space battle") == [id]) // language-check: german-data
+        }
+        let e = Catalog.episodeFromSeries(own: nil, series: MetadataRecord(names: "Akte X")) // language-check: german-data
+        #expect(e?.names["de"] == "Akte X") // language-check: german-data
+    }
+
     /// Series: main characters (role P453) before well-known guests, an ordinal above 10 does not count.
     @Test func castOneSeries() throws {
         func z(_ n: String, links: Int, ord: Int? = nil, role: Bool = false) -> String {
@@ -175,5 +201,12 @@ struct MetadataTests {
             let text = try #require(try await a.wikidataText(Lookup.episodeSparql(series: "Q2744", season: 1, episode: 1)))
             #expect(try Lookup.episode(sparql: text).title["de"] == "Gezeichnet")
         }
+    }
+}
+
+private extension MetadataRecord {
+    init(names de: String) {
+        self.init(sources: ["wikidata"])
+        names = ["de": de]
     }
 }

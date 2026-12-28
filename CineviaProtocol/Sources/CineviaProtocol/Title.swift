@@ -113,14 +113,16 @@ public struct TitleSummary: Codable, Sendable, Equatable {
     /// Only for titles with a DVD variant (MPEG-2): status of the conversion to H.264.
     public var conversion: ConversionStatus?
     /// Formats of the reachable variants by resolution (since server session 73, task 68), best first:
-    /// `uhd` (4K), `bluray` (HD, 720p/1080p), `dvd` (SD). Missing without a variant with video.
+    /// `uhd` (4K), `bluray` (HD, 720p/1080p), `hddvd` (HD, named as HD DVD), `dvd` (SD). Missing without a variant with video.
     public var formats: [String]?
     /// Highest resolution of the variants: `2160p`, `1080p`, `720p`, `576p`, `480p` (since server session 73).
     public var resolution: String?
     /// HDR types of all variants without `sdr` (since server session 73); missing for pure SDR.
     public var hdr: [HDR]?
+    /// `true`: a variant has places the disc could not be read (`File.integrity`); the disc should be read again. Missing otherwise.
+    public var damaged: Bool?
     /// Values of `formats`, best first.
-    public static let formatValues = ["uhd", "bluray", "dvd"]
+    public static let formatValues = ["uhd", "bluray", "hddvd", "dvd"]
 
     public init(id: String, kind: TitleKind, title: String, originalTitle: String? = nil, year: Int? = nil,
                 status: MatchStatus, series: SeriesReference? = nil, runtimeExpected: Double? = nil, poster: String? = nil,
@@ -145,7 +147,7 @@ public struct TitleSummary: Codable, Sendable, Equatable {
         case id, kind, title, originalTitle = "original_title", year, status, series, runtimeExpected = "runtime_expected", poster, posterOrigin = "poster_origin"
         case backdrop, backdropOrigin = "backdrop_origin", logo
         case tmdbId = "tmdb_id", relevance, matchReason = "match_reason", available, availableReason = "available_reason", genres, runtime, watchlisted, conversion
-        case formats, resolution, hdr
+        case formats, resolution, hdr, damaged
     }
 }
 

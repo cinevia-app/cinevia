@@ -393,7 +393,7 @@ enum ServiceError: Error, CustomStringConvertible, Equatable {
     case sourceMissing(Message)
 
     /// Error of a download with `curl -f`: 404 means the original is gone; otherwise connection. A `503
-    /// file_moving` (file moved, scan pending) is waited out by curl with `--retry` per `Retry-After`.
+    /// file_moving` (file moved, scan pending) counts as a temporary error, `ServerConnection.retried` repeats it.
     static func onLoad(_ was: String, file: String, _ e: Subprocess.Outcome) -> ServiceError {
         if e.status == 22, e.errorText.contains("error: 404") {
             return .sourceMissing(Message("file_missing", ["file_id": .text(file)]))

@@ -44,7 +44,8 @@ final class RequestLimit: Sendable {
     /// Cost of a list: `limit` up to 50 one token, one more for each further 50 (`limit=200`: 4).
     static func weight(limit: Int?) -> Double {
         guard let limit, limit > 50 else { return 1 }
-        return Double((limit + 49) / 50)
+        // Computed before anybody checked the number: a huge one must not overflow (it ended the whole process)
+        return Double((min(limit, 1000) + 49) / 50)
     }
 
     func check(_ key: String, weight: Double = 1, now: Double? = nil) -> Outcome {
@@ -93,6 +94,7 @@ final class LoadStatus: Sendable {
         var iowait: Double?
         var mediaLast: Double = -1_000_000
         var mediaWho: String?
+        var playbackLast: Double = -1_000_000
     }
     private let snapshot = NIOLockedValueBox(Status())
 
@@ -108,6 +110,13 @@ final class LoadStatus: Sendable {
     /// is running"): in the week of 17 to 24.11. on the Pi, the journal did not show what it was waiting for.
     func media(now: Double = RequestLimit.clock(), who: String? = nil) {
         snapshot.withLockedValue { $0.mediaLast = now; if let who { $0.mediaWho = who } }
+    }
+
+    /// Media request of a player, not of a converter.
+    func playback(now: Double = RequestLimit.clock()) { snapshot.withLockedValue { $0.playbackLast = now } }
+
+    func playbackRunning(now: Double = RequestLimit.clock()) -> Bool {
+        snapshot.withLockedValue { now - $0.playbackLast < Self.streamTail }
     }
 
     /// The last media request, if it still counts as a stream.

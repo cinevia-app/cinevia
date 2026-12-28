@@ -92,6 +92,22 @@ struct NegotiateTests {
         #expect(c.suggestion?.action == .checkSource)
     }
 
+    /// HD DVD: the encrypted image is rejected with a reason that helps, the MKV of the same title plays
+    @Test func encryptedImage() {
+        var image = Self.variant("dat-1", container: .img, audio: [])
+        image.tech = Tech(container: .img, discFormat: .hddvd, encrypted: true)
+        var client = Self.appleTV
+        client.container.append(.img)
+        let movie = Self.variant("dat-2", audio: [AudioTrack(track: 2, codec: .eac3, language: "ger")])
+        let both = Negotiate.response(titleId: "tit-1", variants: [image, movie], client, languages: ["de"])
+        #expect(both.offers.map(\.fileId) == ["dat-2"] && both.rejected.map(\.fileId) == ["dat-1"])
+        let alone = Negotiate.response(titleId: "tit-1", variants: [image], client, languages: ["de"])
+        #expect(alone.offers.isEmpty && alone.rejected[0].reasons.map(\.textCode) == ["disc_encrypted"])
+        // readable image: the client decides
+        image.tech.encrypted = nil
+        #expect(Negotiate.response(titleId: "tit-1", variants: [image], client, languages: []).offers.count == 1)
+    }
+
     @Test func order() {
         let de = Self.variant("dat-1", audio: [AudioTrack(track: 2, codec: .ac3, language: "en")])
         let en = Self.variant("dat-2", audio: [AudioTrack(track: 2, codec: .ac3, language: "de")])

@@ -67,7 +67,25 @@ extension LegacyV1 {
 
     /// German texts first (they are rendered from v2 codes and values), then the names.
     static func response(_ v: JSONValue) -> JSONValue {
-        translate(germanTexts(v1ProtocolVersion(v)), keys: keysBack, values: valuesBack, paths: true)
+        translate(germanTexts(withoutNew(v1ProtocolVersion(v))), keys: keysBack, values: valuesBack, paths: true)
+    }
+
+    /// Fields added after v1 was frozen (damaged files, HD DVD, 2.1.0): app build 18 never sees them. HD DVD stays `bluray` there.
+    static let newKeys: Set<String> = ["integrity", "damaged", "disc_format", "encrypted"]
+
+    static func withoutNew(_ v: JSONValue) -> JSONValue {
+        switch v {
+        case .object(let o): .object(o.filter { !newKeys.contains($0.key) }.reduce(into: [:]) { r, e in
+                r[e.key] = e.key == "formats" ? knownFormats(e.value) : withoutNew(e.value)
+            })
+        case .list(let l): .list(l.map(withoutNew))
+        default: v
+        }
+    }
+
+    private static func knownFormats(_ v: JSONValue) -> JSONValue {
+        guard case .list(let l) = v, l.contains(.text("hddvd")) else { return v }
+        return .list(l.contains(.text("bluray")) ? l.filter { $0 != .text("hddvd") } : l.map { $0 == .text("hddvd") ? .text("bluray") : $0 })
     }
 
     /// Every `<field>` next to `<field>_code` gets the German text of the code.

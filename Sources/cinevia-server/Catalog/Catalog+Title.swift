@@ -40,14 +40,17 @@ struct TitleLine: Sendable {
     var beingCopied = false
     /// Formats, best resolution and HDR of the reachable variants (server session 73, job 68).
     var format = FormatFeature()
+    /// A variant has places the disc could not be read (Catalog+Integrity.swift).
+    var damaged = false
 }
 
 /// Formats of a title's variants for `TitleSummary.formats`, `resolution`, `hdr` (server session 73, job 68).
-/// By resolution, not by origin: a 1080p MKV is `bluray`, a converted DVD is `dvd`. The width
+/// By resolution, not by origin: a 1080p MKV is `bluray`, a converted DVD is `dvd`; only `hddvd` comes from the file name (HDDVDName). The width
 /// counts too, because variants without letterbox bars are flatter (1920x800 is 1080p).
 struct FormatFeature: Sendable, Equatable {
     /// 3 uhd, 2 bluray, 1 dvd
     var levels = Set<Int>()
+    var hddvd = false
     var width = 0, height = 0
     var hdr = Set<String>()
 
@@ -58,9 +61,9 @@ struct FormatFeature: Sendable, Equatable {
         return 1
     }
 
-    mutating func take(width b: Int?, height h: Int?, hdrJSON: String?) {
+    mutating func take(width b: Int?, height h: Int?, hdrJSON: String?, path: String) {
         guard let b, let h, let st = Self.level(width: b, height: h) else { return }
-        levels.insert(st)
+        if HDDVDName.isHDDVD(path: path, width: b, height: h) { hddvd = true } else { levels.insert(st) }
         if (Self.level(width: width, height: height) ?? 0, width) < (st, b) { width = b; height = h }
         if let j = hdrJSON, let a = try? Catalog.fromJSON([String].self, j) {
             hdr.formUnion(a.filter { $0 != HDR.sdr.rawValue })
@@ -68,7 +71,7 @@ struct FormatFeature: Sendable, Equatable {
     }
 
     var formats: [String]? {
-        let r = [3, 2, 1].filter(levels.contains).map { TitleSummary.formatValues[3 - $0] }
+        let r = [(levels.contains(3), "uhd"), (levels.contains(2), "bluray"), (hddvd, "hddvd"), (levels.contains(1), "dvd")].filter(\.0).map(\.1)
         return r.isEmpty ? nil : r
     }
 
@@ -119,6 +122,8 @@ struct TitleFilter: Sendable, Equatable {
     var format: [String] = []
     /// Only titles with (true) or without (false) an HDR variant (`?hdr=`, server session 73).
     var hdr: Bool?
+    /// Only titles with (true) or without (false) a damaged variant (`?damaged=`).
+    var damaged: Bool?
 
     var empty: Bool { genre == nil && yearFrom == nil && yearTo == nil && fsk == nil }
 }
@@ -165,7 +170,7 @@ extension Catalog {
             if behindLinkWithoutTarget(source: q.text(1), path: q.text(8)) { continue }
             sources[q.number(0), default: []].insert(q.text(1))
             features[q.number(0), default: VariantFeature()].take(kind: q.text(2), role: q.text(3), videoCodec: q.textOrNil(4), label: q.textOrNil(5))
-            formats[q.number(0), default: FormatFeature()].take(width: q.numberOrNil(9).map(Int.init), height: q.numberOrNil(10).map(Int.init), hdrJSON: q.textOrNil(11))
+            formats[q.number(0), default: FormatFeature()].take(width: q.numberOrNil(9).map(Int.init), height: q.numberOrNil(10).map(Int.init), hdrJSON: q.textOrNil(11), path: q.text(8))
         }
         // Poster from the lookup, else a thumbnail (server session 22), else the candidate's image (session 60)
         var origin: [Int64: String] = [:]
@@ -180,7 +185,7 @@ extension Catalog {
         var backdrop: [Int64: String] = [:]
         for t in try visibleStills() { backdrop[t] = "still" }
         for t in try db.instruction("SELECT title FROM lookup WHERE backdrop IS NOT NULL").allNumbers() { backdrop[t] = "lookup" }
-        let seriesHg = try seriesBackgrounds(), logos = try logoKnown()
+        let seriesHg = try seriesBackgrounds(), logos = try logoKnown(), damaged = try integrityDamaged()
         let s = try db.instruction("SELECT id, kind, identity, created FROM title")
         var r: [TitleLine] = []
         var familiesPerGenre: [String: [String]] = [:]
@@ -195,6 +200,7 @@ extension Catalog {
             Self.imagesSet(&r[r.count - 1], own: backdrop[id], seriesBackgrounds: seriesHg, logos: logos)
             r[r.count - 1].discImageMissing = missing.contains(id) && (sources[id] ?? []).isEmpty
             r[r.count - 1].beingCopied = copied.contains(id)
+            r[r.count - 1].damaged = damaged.contains(id)
         }
         r.sort(by: Self.before)
         titleMemory = r
@@ -225,7 +231,8 @@ extension Catalog {
                                        season: i.series?.season, episode: i.series?.episode,
                                        year: i.year ?? m?.releaseDate.flatMap { Int($0.prefix(4)) },
                                        cast: m?.cast ?? [], director: m?.director ?? [],
-                                       content: m.map { Array($0.description.values) + Array($0.content.values) } ?? [])
+                                       content: m.map { Array($0.description.values) + Array($0.content.values) } ?? [],
+                                       otherNames: MetadataRecord.textLanguages.compactMap { m?.names[$0] })
         var z = TitleLine(id: id, kind: kind, identity: i, sort: Search.sort(i.title), target: target, sources: sources, poster: poster,
                            seriesPoster: !poster && seriesPoster ? i.series.map(seriesId) : nil,
                            created: created, genres: m?.genres ?? [], runtime: m?.runtime ?? i.runtimeExpected, fsk: m?.fsk,
@@ -272,7 +279,7 @@ extension Catalog {
                 if behindLinkWithoutTarget(source: q.text(0), path: q.text(7)) { continue }
                 sources.insert(q.text(0))
                 feature.take(kind: q.text(1), role: q.text(2), videoCodec: q.textOrNil(3), label: q.textOrNil(4))
-                format.take(width: q.numberOrNil(8).map(Int.init), height: q.numberOrNil(9).map(Int.init), hdrJSON: q.textOrNil(10))
+                format.take(width: q.numberOrNil(8).map(Int.init), height: q.numberOrNil(9).map(Int.init), hdrJSON: q.textOrNil(10), path: q.text(7))
             }
             p.reset(); p.bindTo(1, id)
             v.reset(); v.bindTo(1, id)
@@ -292,6 +299,7 @@ extension Catalog {
                               seriesBackgrounds: seriesHg, logos: logos)
             new.discImageMissing = missing && sources.isEmpty
             new.beingCopied = copied
+            new.damaged = try !integrityDamaged(title: id).isEmpty
             z.insert(new, at: Self.insertionPoint(z, new))
         }
         titleMemory = z
@@ -353,6 +361,7 @@ extension Catalog {
         k.formats = z.format.formats
         k.resolution = z.format.resolution
         k.hdr = z.format.hdrList
+        if z.damaged { k.damaged = true }
         return k
     }
 
@@ -452,6 +461,7 @@ extension Catalog {
             if let v = filter.available, z.sources.contains(where: { reachable[$0] == true }) != v { continue }
             if !filter.format.isEmpty, !(z.format.formats ?? []).contains(where: filter.format.contains) { continue }
             if let h = filter.hdr, z.format.hdr.isEmpty == h { continue }
+            if let b = filter.damaged, z.damaged != b { continue }
             if !filter.conversion.isEmpty {
                 guard let u = Self.conversion(z, job: jobs[z.id]), filter.conversion.contains(u) else { continue }
             }
@@ -493,9 +503,10 @@ extension Catalog {
     private func files(title: Int64? = nil, variant: Int64? = nil, reachable: [String: Bool]) throws -> [File] {
         let s = try db.instruction("""
             SELECT f.id, f.title, f.kind, f.role, f.derived_from, f.label, f.tech,
-                   d.id, d.source, d.path, d.size, d.watched, d.missing, d.sha256
+                   d.id, d.source, d.path, d.size, d.watched, d.missing, d.sha256, d.changed
             FROM variant f JOIN file d ON d.id = f.place
-            WHERE \(title != nil ? "f.title" : "f.id") = ? ORDER BY f.role <> 'original', f.id
+            WHERE \(title != nil ? "f.title" : "f.id") = ? ORDER BY f.role <> 'original',
+                  coalesce(json_extract(f.tech, '$.encrypted'), 0), f.id
             """)
         s.bindTo(1, title ?? variant ?? 0)
         let names = Dictionary(sources.map { ($0.path, $0.id) }, uniquingKeysWith: { a, _ in a })
@@ -521,10 +532,12 @@ extension Catalog {
             r.append(File(id: Self.fileId(s.number(0)), titleId: Self.titleId(s.number(1)), kind: FileKind(rawValue: s.text(2)),
                            role: FileRole(rawValue: s.text(3)), derivedFrom: s.numberOrNil(4).map(Self.fileId),
                            origin: s.text(3) == FileRole.conversion.rawValue ? .converter : .original, label: s.textOrNil(5), size: size, sha256: sha256, locations: places,
-                           tech: try Self.fromJSON(Tech.self, s.text(6))))
+                           tech: try Self.fromJSON(Tech.self, s.text(6)), integrity: try integrityResult(s.number(0), size: size, changed: s.number(14))))
         }
         // Companion audio: tracks of the valid audio file after the own ones (server job 70)
         for k in r.indices {
+            if r[k].tech.discFormat == nil, let v = r[k].tech.video,
+               HDDVDName.isHDDVD(path: r[k].locations[0].path, width: v.width, height: v.height) { r[k].tech.discFormat = .hddvd }
             guard let n = AccessGrant.number(r[k].id, prefix: "dat-") else { continue }
             r[k].tech.audio += try companionAudioTracks(n)
         }

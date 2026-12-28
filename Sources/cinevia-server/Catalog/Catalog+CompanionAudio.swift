@@ -101,6 +101,18 @@ extension Catalog {
         return r
     }
 
+    /// Entries that `companionAudioLines` has to skip because their JSON cannot be read (inside the lock): never
+    /// silently, they are logged when the catalog is opened and reported as a finding of the source.
+    func companionAudioUnreadable() throws -> [(id: Int64, variant: Int64, source: String, path: String)] {
+        let s = try db.instruction("SELECT id, variant, source, path, tech, snapshot FROM companion_audio ORDER BY id")
+        var r: [(id: Int64, variant: Int64, source: String, path: String)] = []
+        while try s.line() {
+            if (try? Self.fromJSON(Tech.self, s.text(4))) != nil, (try? Self.fromJSON(CompanionAudioSource.self, s.text(5))) != nil { continue }
+            r.append((s.number(0), s.number(1), s.text(2), s.text(3)))
+        }
+        return r
+    }
+
     /// The valid audio file of a variant (the newest), inside the lock. Valid: original unchanged and the file
     /// not missing at the last scan.
     func companionAudioValid(_ variant: Int64) throws -> CompanionAudioLine? {
@@ -154,6 +166,13 @@ extension Catalog {
         return a.parameter?["copy"]?.bool != true
     }
 
+    /// Is this track, by its label, not the sound of the movie (commentary, audio description)? Discs do not label
+    /// their tracks; there only the channel count tells (an audio description is usually stereo).
+    static func isSupplementary(_ label: String?) -> Bool {
+        guard let l = label?.lowercased() else { return false }
+        return ["comment", "kommentar", "description", "descriptive", "impaired", "audiodeskription", "h\u{F6}rfilm"].contains { l.contains($0) }   // language-check: german-data
+    }
+
     /// Tracks that need companion audio: DTS, DTS-HD, TrueHD whose language has no equivalent playable track
     /// (another track in the same language in a substitute codec with at least as many channels, at most 6 required).
     static func companionAudioAffected(_ t: Tech) -> [AudioTrack] {
@@ -162,7 +181,7 @@ extension Catalog {
             let needed = min(s.channels ?? 6, 6)
             return !t.audio.contains { o in
                 o.track != s.track && o.track < AudioTrack.firstCompanionTrack && companionAudioFallback.contains(o.codec) && o.language == s.language
-                    && (o.channels ?? 2) >= needed && o.label?.lowercased().contains("comment") != true
+                    && (o.channels ?? 2) >= needed && !isSupplementary(o.label)
             }
         }
     }
@@ -343,6 +362,10 @@ extension Catalog {
     func companionAudioOrphaned() throws -> [CompanionAudioOrphaned] {
         try db.withLock {
             var r: [CompanionAudioOrphaned] = []
+            for z in try companionAudioUnreadable() {
+                r.append(.init(identifier: Self.fileId(Self.companionAudioBase + z.id), source: z.source, path: z.path,
+                               variant: Self.fileId(z.variant), reason: "unreadable"))
+            }
             var valid: [Int64: Int64] = [:]
             for z in try companionAudioLines("", nil) {
                 guard let now = try companionAudioStatusNow(z.variant) else {

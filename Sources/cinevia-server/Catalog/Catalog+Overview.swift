@@ -44,6 +44,7 @@ extension Catalog {
             u.startedToday = try videoStarted(since: day)
             // Companion audio (server task 70): "n of m variants have companion audio", queue
             u.companionAudio = try companionAudioStatus()
+            u.integrity = try integrityStatus()
 
             // Measured speed: movie time per compute time (started to finished, including self-check and
             // pauses; the median absorbs individual interrupted runs)

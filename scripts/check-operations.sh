@@ -348,6 +348,13 @@ check "1.x names: the old helper's call (aktualisieren.sh --wurzel --von) runs u
 check "1.x names: migrated by update.sh (units, drop-ins, /etc files, converter user folder and binary)" migrated "$R11"
 check "1.x names: the old binary backup became .previous" bash -c "[ -f '$R11/usr/local/bin/cinevia-server.previous' ] && grep -q 'English names in place' '$W/v1-update.log'"
 check "1.x names: a second update has nothing left to migrate" bash -c "! scripts/update.sh --root '$R11' --from '$BUILD' 2>&1 | grep -q 'Moving files and units'"
+U11=$R11/etc/systemd/system/cinevia-converter.service.d/mounts.conf
+rm -f "$U11"; printf 'OPTIONS=--key ABC= --source-mount /mnt/x --source-mount qu-2=/mnt/y\n' > "$R11/etc/cinevia/converter.env"
+check "update.sh restores a missing mounts.conf from converter.env" bash -c "scripts/update.sh --root '$R11' --from '$BUILD' > '$W/mounts.log' 2>&1 && grep -qx 'ReadWritePaths=\"-/mnt/x\"' '$U11' && grep -qx 'ReadWritePaths=\"-/mnt/y\"' '$U11'"
+echo '# own' > "$U11"
+check "update.sh leaves an existing mounts.conf alone" bash -c "scripts/update.sh --root '$R11' --from '$BUILD' > '$W/mounts.log' 2>&1 && grep -qx '# own' '$U11'"
+rm -f "$U11"
+check "install-server.sh restores a missing mounts.conf too" bash -c "scripts/install-server.sh --root '$R11' --from '$BUILD' --without-disks --converter > '$W/mounts.log' 2>&1 && grep -qx 'ReadWritePaths=\"-/mnt/y\"' '$U11'"
 R12=$W/root-v1b; old_layout "$R12"
 check "1.x names: install-server.sh --root over the old layout" bash -c "scripts/install-server.sh --root '$R12' --from '$BUILD' --without-disks --converter > '$W/v1-install.log' 2>&1 || { cat '$W/v1-install.log'; exit 1; }"
 check "1.x names: migrated by install-server.sh, converter.env and configuration kept" migrated "$R12"

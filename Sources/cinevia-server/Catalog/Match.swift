@@ -396,7 +396,7 @@ enum Match {
     static func generic(_ s: String) -> Bool {
         let n = normal(s)
         if n.count < 2 { return true }
-        let empty: Set<String> = ["bd rom", "bdrom", "blu ray", "bluray", "disc", "disc 1", "dvd", "dvd video", "video", "volume", "untitled",
+        let empty: Set<String> = ["bd rom", "bdrom", "blu ray", "bluray", "disc", "disc 1", "hd dvd", "hddvd", "dvd", "dvd video", "video", "volume", "untitled",
                                  "new volume", "cdrom", "logical volume", "blu ray disc"]
         return empty.contains(n) || n.allSatisfy { $0.isNumber || $0 == " " }
     }

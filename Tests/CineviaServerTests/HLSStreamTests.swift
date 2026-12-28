@@ -60,6 +60,42 @@ struct HLSStreamTests {
         #expect(master.contains("a\(pids[0]).m3u8") && master.contains("CODECS=\"avc1.64"))
     }
 
+    /// Like the mux of a UHD disc: null packets raise the data rate, and every audio packet comes `lag` bytes after the
+    /// video of the same time.
+    static func lateAudio(_ path: String, factor: Int, lag: Int) throws -> String {
+        let b = [UInt8](try Data(contentsOf: URL(fileURLWithPath: path)))
+        let null: [UInt8] = [0, 0, 0, 0, 0x47, 0x1F, 0xFF, 0x10] + [UInt8](repeating: 0xFF, count: 184)
+        let audio = 0x1100...0x111F     // PIDs of ffmpeg in M2TS mode, as on Blu-ray
+        var off: [UInt8] = [], waiting: [(due: Int, packet: ArraySlice<UInt8>)] = [], next = 0
+        off.reserveCapacity(b.count * (factor + 1) + lag)
+        for p in stride(from: 0, to: b.count - 191, by: 192) {
+            let packet = b[p..<(p + 192)]
+            if audio.contains(Int(packet[p + 5] & 0x1F) << 8 | Int(packet[p + 6])) { waiting.append((off.count + lag, packet)) } else { off += packet }
+            for _ in 0..<factor { off += null }
+            while next < waiting.count, waiting[next].due <= off.count { off += waiting[next].packet; next += 1 }
+        }
+        for w in waiting[next...] { off += w.packet }
+        let target = path.replacing(".m2ts", with: " late.m2ts")
+        try Data(off).write(to: URL(fileURLWithPath: target))
+        return target
+    }
+
+    /// Event Horizon UHD, 27.12.2026: audio lay further behind the video than the read margin, so about 0.46 s of
+    /// audio was missing at the end of nearly every segment and the sound was out of sync. No frame may be missing.
+    @Test(arguments: [false, true]) func audioFarBehindTheVideoIsComplete(_ estimated: Bool) async throws {
+        let o = try HLSTests.folder()
+        defer { try? FileManager.default.removeItem(atPath: o) }
+        let source = try await Self.stream(o, m2ts: true)
+        let size = Int(try LocalFile(path: source).size)
+        // about 60 MB for 20 s: 6 MiB of lag are then about two seconds
+        let l = try LocalFile(path: try Self.lateAudio(source, factor: max(1, 60_000_000 / size), lag: 6 << 20))
+        let i = try await HLS.tsIndex(l, wholeTo: estimated ? 0 : HLS.wholeTo)
+        #expect(i.sections.count >= 3)
+        #expect(i.audio.map(\.codecs) == ["ac-3", "ec-3"])
+        #expect(try await Self.count(i, "v", l, o) == 480)
+        for t in i.audio { #expect(try await Self.count(i, "a\(t.track.number)", l, o) == 625, "track \(t.track.number)") }
+    }
+
     @Test func possibleForM2TS() {
         let d = File(id: "dat-1", titleId: "tit-1", kind: .m2ts, role: .original, locations: [],
                       tech: Tech(container: .m2ts, video: .init(codec: .h264, width: 1920, height: 1080),

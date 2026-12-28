@@ -185,6 +185,7 @@ struct MCPTools: Sendable {
             throw ToolError("format: \(TitleSummary.formatValues.joined(separator: ", ")), not \(w).")
         }
         f.hdr = e.hdr
+        f.damaged = e.damaged
         return f
     }
 
@@ -537,7 +538,7 @@ struct MCPTools: Sendable {
         let limit = min(max(e.limit ?? 50, 1), 500)
         var fromPoint = 0
         if let c = e.after, !c.isEmpty {
-            guard c.first == "s", let n = Int(c.dropFirst()), n >= 0 else { throw ToolError("after: the value next of the previous response.") }
+            guard c.first == "s", let n = Int(c.dropFirst()), (0...RequestHandler.atMostCursor).contains(n) else { throw ToolError("after: the value next of the previous response.") }
             fromPoint = n
         }
         let k = catalog

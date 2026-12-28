@@ -6,6 +6,43 @@ All notable changes to the Cinevia server, converter and protocol. Format:
 
 ## [Unreleased]
 
+## [2.1.0] – 2026-12-28, damaged files, HD DVD, search in two languages
+
+Recommended for every installation: this version also closes a way to stop the server with a single request.
+
+### Added
+
+- **Damaged files are found.** The server reads every movie once in the background and lists the places a disc could not be
+  read (Blu-ray, DVD and MKV), with their playback time: `File.integrity`, `GET /titles?damaged=true`, progress in
+  `GET /jobs/overview`. It pauses while someone is watching. Off with `integrityCheck: false`.
+- **HD DVD** is recognized, in disc images and in file names (`Movie (2006) HD DVD.mkv`), as its own format in
+  `GET /titles?format=`. Images that are still encrypted are no longer offered; another file of the title plays.
+- **Search by the title in the other language**: movies and series are also found by their German and English names
+  (Wikidata, movies also TMDB).
+
+### Changed
+
+- The disc image and the MKV made from it become one title without confirmation. DVD, Blu-ray, 4K and HD DVD of a movie stay
+  separate titles.
+- HLS starts in the preferred language, and surround audio comes before stereo in the same language.
+- The converter uploads its result when the source is mounted without write access.
+
+### Fixed
+
+- **Picture and sound stay in step on UHD disc images over HLS.** Up to half a second of audio was missing at the end of
+  nearly every segment.
+- **A single request with a huge number could end the server**, on any path and without a token. Such numbers are now
+  limited or refused.
+- Companion audio made before 2.0 is offered again; databases already migrated are repaired on the first start.
+- Companion audio works for more discs: format changes inside a track, sources mastered up to full scale, silent passages and
+  very short last parts.
+- A converter on macOS notices a failed download and repeats it.
+
+### Migration
+
+Nothing to do. On the first start the metadata of existing titles is fetched once more (at most 200 titles per run), and the
+background check reads every file once.
+
 ## [2.0.1] – 2026-12-18, sidecars of 1.x readable again
 
 ### Fixed

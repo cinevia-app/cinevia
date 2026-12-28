@@ -479,7 +479,7 @@ Prometheus 2.26.
 | `cinevia_ingest_runs_total`, `cinevia_ingest_seconds_total`, `cinevia_ingest_tech_files_total` | counter | finished ingest runs (start, watcher, schedule, scan), their total duration, files with technical details read |
 | `cinevia_ingest_last_run_seconds`, `_last_run_tech_files`, `_last_run_throttled_files` | gauge | last finished run (absent before the first); throttled = during a stream |
 | `cinevia_ingest_running_seconds` | gauge | how long the current ingest has been running, 0 without a run |
-| `cinevia_background_read_bytes_total{kind}`, `cinevia_background_reads_total{kind}` | counter | background reads per `kind` (`tech`, `header_checksum`, `checksum`); docs/server.md "Gentle ingest" |
+| `cinevia_background_read_bytes_total{kind}`, `cinevia_background_reads_total{kind}` | counter | background reads per `kind` (`tech`, `header_checksum`, `checksum`, `integrity`); docs/server.md "Gentle ingest" |
 | `cinevia_write_bytes_total{target}`, `cinevia_write_flows_total{target}` | counter | what the server writes persistently, per target: `catalog`, `access`, `lookup` (database pages into the WAL), `audit`, `snapshot` (small files in the data directory), `store` (images, subtitles), `log`, `backup`, `source` (the disk with the movies, not the card); section "What the Pi writes" |
 | `cinevia_write_process_bytes_total` | counter | Linux only: what the kernel handed to block devices on behalf of the server (`/proc/self/io`, all file systems) |
 | `cinevia_write_progress_reported_total`, `_runs_total`, `_pending` | counter, gauge | reported playback positions, write runs (batched) and what is still pending |
@@ -854,8 +854,11 @@ sudo systemctl enable --now cinevia-converter
 
 With `--source-mount` the converter reads the originals through its own mount and writes the
 result next to them (`<name>.eac3.mkv`); for that the user `cinevia-converter` needs write permission in the
-folder (group); the drop-in `mounts.conf` grants it in the unit. Without it, the converter downloads the original
-from the server and uploads the result again. The unit runs with `Nice=10`, `CPUWeight=20` and
+folder (group); the drop-in `mounts.conf` grants it in the unit (`install-server.sh` and `update.sh` create a missing one
+from the paths in `converter.env`). If the folder is not writable, the converter reads the original through the mount and
+uploads the result to the server; the log says so. Without `--source-mount` it downloads the original from the server and
+uploads the result again. A result written next to the original gets at least the original's read permissions, so that the
+server's user can read it. The unit runs with `Nice=10`, `CPUWeight=20` and
 `IOSchedulingClass=idle`, so that playback takes precedence.
 
 **Pi restart in the middle of a conversion.** Nothing to do by hand: the server keeps running jobs with

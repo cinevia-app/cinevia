@@ -99,6 +99,7 @@ struct Start: AsyncParsableCommand {
         catalog.secondLookSeconds = 2
         catalog.doubleRepairOn = k.doubleRepair
         catalog.doubleRepairProbe = k.doubleRepairProbe
+        catalog.integrityOn = k.integrityCheck
         // Repair already ran with the old state: remove foreign technical data (only the catalog; the sidecars next to the
         // missing files stay until their titles change, otherwise the runtimes of the old ones would be lost)
         do { try catalog.foreignTechFollowUp() } catch { logger.warning("Follow-up repair of false duplicates: \(error)") }
@@ -212,6 +213,7 @@ struct Start: AsyncParsableCommand {
         }
         let streams = services
         catalog.readThrottle?.streamRunning { streams.streamRunning() }
+        catalog.readThrottle?.playbackRunning { streams.playbackRunning() }
         // While an HLS stream is warming up, background reading pauses completely (HLS/HLS+Warmup.swift)
         let warmup = services.warmup
         catalog.readThrottle?.warmupActive { warmup.active() }
@@ -335,6 +337,8 @@ struct Start: AsyncParsableCommand {
         }
         // Companion audio queue (server task 70): every minute, only one job at a time, not during playback
         catalog.playbackRunning = { streams.streamRunning() }
+        // The check for damaged files only makes way for people: a converter fetches movies for hours
+        catalog.someoneWatching = { streams.playbackRunning() }
         let companionAudioReason = NIOLockedValueBox<String?>(nil)
         group.next().scheduleRepeatedTask(initialDelay: .seconds(100), delay: .seconds(60)) { _ in
             Task {
@@ -349,6 +353,12 @@ struct Start: AsyncParsableCommand {
                 }
             }
         }
+        // Places the disc could not be read: one run at a time, starts again a minute after the last one ended or paused
+        if k.integrityCheck {
+            group.next().scheduleRepeatedTask(initialDelay: .seconds(180), delay: .seconds(60)) { _ in
+                Task.detached(priority: .background) { await planCatalog.integrityRunAll() }
+            }
+        } else { logger.info("Check for damaged files off") }
         // Stills as backdrops (server session 73): in the same window, each step after the subtitles
         let backgroundWithout = NIOLockedValueBox<Set<Int64>>([])
         group.next().scheduleRepeatedTask(initialDelay: .seconds(150), delay: .seconds(300)) { _ in

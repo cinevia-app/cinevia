@@ -263,6 +263,7 @@ and `result_not_written` are error texts of the system and stay untranslated.
 | Code | English | Values |
 |---|---|---|
 | `container_unreadable` | the device cannot read the container {container} | `container` |
+| `disc_encrypted` | this disc image is encrypted |  |
 | `video_not_decodable` | the device cannot decode {codec} | `codec` |
 | `resolution_too_high` | {width}x{height} above {max_width}x{max_height} | `width`, `height`, `max_width`, `max_height` |
 | `frame_rate_too_high` | {frame_rate} fps above {max} | `frame_rate`, `max` |

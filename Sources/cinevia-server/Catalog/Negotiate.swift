@@ -113,6 +113,8 @@ enum Negotiate {
                                remux: Bool, languages: [String], files: [SubtitleTrack] = []) -> Check {
         var p = Check()
         let t = d.tech
+        // Encrypted image: nobody can play it, whatever the client reads
+        if t.encrypted == true { p.reasons.append(.init(code: .container, Message("disc_encrypted"))) }
         if !f.container.contains(container) {
             p.reasons.append(.init(code: .container, Message("container_unreadable", ["container": .text(t.container.rawValue)])))
         }

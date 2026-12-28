@@ -442,16 +442,21 @@ Input:
       },
       "type": "array"
     },
+    "damaged": {
+      "description": "true: only titles with a file that has places the disc could not be read (read the disc again); false: only the others",
+      "type": "boolean"
+    },
     "descending": {
       "default": false,
       "type": "boolean"
     },
     "format": {
-      "description": "Only titles with a variant in one of these formats (by resolution: uhd 4K, bluray HD, dvd SD)",
+      "description": "Only titles with a variant in one of these formats (by resolution: uhd 4K, bluray HD, hddvd HD DVD, dvd SD)",
       "items": {
         "enum": [
           "uhd",
           "bluray",
+          "hddvd",
           "dvd"
         ],
         "type": "string"
@@ -578,12 +583,17 @@ Output (`structuredContent`):
             ],
             "type": "string"
           },
+          "damaged": {
+            "description": "true: a file has places the disc could not be read (File.integrity names them); missing otherwise",
+            "type": "boolean"
+          },
           "formats": {
             "description": "Formats of the reachable variants by resolution, best first",
             "items": {
               "enum": [
                 "uhd",
                 "bluray",
+                "hddvd",
                 "dvd"
               ],
               "type": "string"
@@ -1595,12 +1605,17 @@ Output (`structuredContent`):
                   ],
                   "type": "string"
                 },
+                "damaged": {
+                  "description": "true: a file has places the disc could not be read (File.integrity names them); missing otherwise",
+                  "type": "boolean"
+                },
                 "formats": {
                   "description": "Formats of the reachable variants by resolution, best first",
                   "items": {
                     "enum": [
                       "uhd",
                       "bluray",
+                      "hddvd",
                       "dvd"
                     ],
                     "type": "string"
@@ -1760,12 +1775,17 @@ Output (`structuredContent`):
                 ],
                 "type": "string"
               },
+              "damaged": {
+                "description": "true: a file has places the disc could not be read (File.integrity names them); missing otherwise",
+                "type": "boolean"
+              },
               "formats": {
                 "description": "Formats of the reachable variants by resolution, best first",
                 "items": {
                   "enum": [
                     "uhd",
                     "bluray",
+                    "hddvd",
                     "dvd"
                   ],
                   "type": "string"
@@ -4468,12 +4488,17 @@ Output (`structuredContent`):
                 ],
                 "type": "string"
               },
+              "damaged": {
+                "description": "true: a file has places the disc could not be read (File.integrity names them); missing otherwise",
+                "type": "boolean"
+              },
               "formats": {
                 "description": "Formats of the reachable variants by resolution, best first",
                 "items": {
                   "enum": [
                     "uhd",
                     "bluray",
+                    "hddvd",
                     "dvd"
                   ],
                   "type": "string"
@@ -4613,12 +4638,17 @@ Output (`structuredContent`):
                 ],
                 "type": "string"
               },
+              "damaged": {
+                "description": "true: a file has places the disc could not be read (File.integrity names them); missing otherwise",
+                "type": "boolean"
+              },
               "formats": {
                 "description": "Formats of the reachable variants by resolution, best first",
                 "items": {
                   "enum": [
                     "uhd",
                     "bluray",
+                    "hddvd",
                     "dvd"
                   ],
                   "type": "string"
@@ -4859,12 +4889,17 @@ Output (`structuredContent`):
             ],
             "type": "string"
           },
+          "damaged": {
+            "description": "true: a file has places the disc could not be read (File.integrity names them); missing otherwise",
+            "type": "boolean"
+          },
           "formats": {
             "description": "Formats of the reachable variants by resolution, best first",
             "items": {
               "enum": [
                 "uhd",
                 "bluray",
+                "hddvd",
                 "dvd"
               ],
               "type": "string"
@@ -5248,12 +5283,17 @@ Output (`structuredContent`):
                 ],
                 "type": "string"
               },
+              "damaged": {
+                "description": "true: a file has places the disc could not be read (File.integrity names them); missing otherwise",
+                "type": "boolean"
+              },
               "formats": {
                 "description": "Formats of the reachable variants by resolution, best first",
                 "items": {
                   "enum": [
                     "uhd",
                     "bluray",
+                    "hddvd",
                     "dvd"
                   ],
                   "type": "string"

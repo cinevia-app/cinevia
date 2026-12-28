@@ -227,3 +227,24 @@ setup_helper() {
 migrate_old_installation() {
     if declare -F legacy_v1_migrate >/dev/null; then legacy_v1_migrate "$@"; fi
 }
+
+# Write access of the converter to its source mounts. An existing converter.env stays as it is on every later run, so the
+# paths come from there: without the drop-in (lost in a move, set up by hand) systemd's ProtectSystem=strict makes
+# the mounts read-only. An existing mounts.conf stays.
+allow_converter_mounts() {
+    local env dropin m mounts=()
+    env=$(target "$CONVERTER_ENV")
+    dropin=$(target "$UNIT_DIR/$CONVERTER_BIN.service.d/mounts.conf")
+    [ -f "$env" ] && [ ! -e "$dropin" ] || return 0
+    while IFS= read -r m; do
+        [ -n "$m" ] && mounts+=("$m")
+    done < <(sed -n 's/^OPTIONS=//p' "$env" | tr ' ' '\n' | awk '/^--source-mount=/ { sub(/^--source-mount=/, ""); print; next } p { print; p = 0; next } /^--source-mount$/ { p = 1 }')
+    [ ${#mounts[@]} -gt 0 ] || return 0
+    make_dir "$(dirname "$dropin")" 0755
+    {
+        echo "# From install-server.sh/update.sh: the converter writes results next to the originals (--source-mount in $CONVERTER_ENV)."
+        echo "[Service]"
+        for m in "${mounts[@]}"; do case "$m" in qu-*=*) m=${m#*=} ;; esac; echo "ReadWritePaths=\"-$m\""; done
+    } | write_file "$dropin" 0644
+    say "Write access of the converter to its source mounts: $(basename "$dropin")"
+}

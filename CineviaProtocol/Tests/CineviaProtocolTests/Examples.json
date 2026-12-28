@@ -1,5 +1,5 @@
 {
-  "source_sha256": "967d0fdfcb94b438fb46b50b451f9c0382fe185128a39d99b75cd56002b4fbab",
+  "source_sha256": "4c552b94af0ddfdbfee38d47dff758cbf623e39ca126ad3fe8248d641eee283f",
   "schemas": [
     "CatalogExport",
     "Problem",
@@ -61,6 +61,7 @@
     "IdentityChange",
     "CheckItem",
     "FileKind",
+    "FileIntegrity",
     "File",
     "Location",
     "Tech",
@@ -277,6 +278,7 @@
     "TitleSummary.formats[]": [
       "uhd",
       "bluray",
+      "hddvd",
       "dvd"
     ],
     "CheckReport.deviations[].severity": [
@@ -348,6 +350,10 @@
       "m2ts",
       "mka"
     ],
+    "FileIntegrity.state": [
+      "intact",
+      "damaged"
+    ],
     "File.role": [
       "original",
       "conversion",
@@ -356,6 +362,9 @@
     "File.origin": [
       "original",
       "converter"
+    ],
+    "Tech.disc_format": [
+      "hddvd"
     ],
     "Container": [
       "mkv",
@@ -547,6 +556,10 @@
     "JobOverview.companion_audio.paused": [
       "off",
       "space",
+      "playback"
+    ],
+    "JobOverview.integrity.paused": [
+      "off",
       "playback"
     ],
     "Event.type": [
@@ -887,6 +900,7 @@
       "backdrop",
       "backdrop_origin",
       "conversion",
+      "damaged",
       "formats",
       "genres",
       "hdr",
@@ -920,6 +934,7 @@
       "backdrop",
       "backdrop_origin",
       "conversion",
+      "damaged",
       "formats",
       "genres",
       "hdr",
@@ -1100,9 +1115,21 @@
       "text_code",
       "text_values"
     ],
+    "FileIntegrity": [
+      "checked_at",
+      "damage",
+      "lost_bytes",
+      "state"
+    ],
+    "FileIntegrity.damage[]": [
+      "bytes",
+      "from",
+      "to"
+    ],
     "File": [
       "derived_from",
       "id",
+      "integrity",
       "kind",
       "label",
       "locations",
@@ -1128,7 +1155,9 @@
       "bitrate_peak",
       "chapter_count",
       "container",
+      "disc_format",
       "duration",
+      "encrypted",
       "playlist",
       "subtitles",
       "video"
@@ -1579,6 +1608,7 @@
       "count",
       "eta",
       "free",
+      "integrity",
       "measured",
       "message",
       "message_code",
@@ -1612,6 +1642,15 @@
       "running",
       "waiting",
       "with"
+    ],
+    "JobOverview.integrity": [
+      "automatic",
+      "checked",
+      "damaged",
+      "file_id",
+      "paused",
+      "progress",
+      "total"
     ],
     "Enqueue": [
       "cap",
@@ -1913,7 +1952,9 @@
       "bitrate_peak",
       "chapter_count",
       "container",
+      "disc_format",
       "duration",
+      "encrypted",
       "playlist",
       "subtitles",
       "video"
@@ -7188,6 +7229,22 @@
         "comparison_value": 6720,
         "tolerance": 180,
         "matches": true
+      }
+    },
+    {
+      "place": "components/schemas/FileIntegrity",
+      "type": "FileIntegrity",
+      "value": {
+        "state": "damaged",
+        "checked_at": "2026-12-25T11:00:00Z",
+        "lost_bytes": 3400000000,
+        "damage": [
+          {
+            "from": 2741.5,
+            "to": 3318,
+            "bytes": 3400000000
+          }
+        ]
       }
     },
     {

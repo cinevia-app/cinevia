@@ -40,6 +40,9 @@ final class AccessGrant: @unchecked Sendable {
 
         var id: String { "tok-\(number)" }
         func may(_ r: Permission) -> Bool { permissions.contains(r) }
+        /// A converter (`read,play,convert`, docs/converter.md): it fetches movies to work on them, nobody is watching.
+        /// A token that may also control or manage belongs to a person.
+        var isConverter: Bool { may(.convert) && !may(.control) && !may(.manage) }
     }
 
     struct Device: Sendable, Equatable {

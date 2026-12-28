@@ -25,6 +25,34 @@ struct RequestLimitTests {
         #expect(g.check("a", now: 200) == .refused(waitFor: 1, report: true, previously: 3))
         #expect(RequestLimit.weight(limit: nil) == 1 && RequestLimit.weight(limit: 50) == 1)
         #expect(RequestLimit.weight(limit: 51) == 2 && RequestLimit.weight(limit: 200) == 4)
+        #expect(RequestLimit.weight(limit: .max) == 20 && RequestLimit.weight(limit: .min) == 1)
+    }
+
+    /// One request with a huge number ended the whole process, `limit` even without a token.
+    @Test func hugeNumbersDoNotEndTheServer() async throws {
+        try await HTTPTests.withServer { u in
+            let huge = "9223372036854775807"
+            for n in [huge, "9223372036854775806", "-9223372036854775808", "9223372036854775808", "1e308"] {
+                _ = try await HTTPTests.curl(u, "/api/v2/server?limit=\(n)", register: false)
+                for p in ["/titles", "/series", "/progress", "/lists/watchlist", "/genres", "/jobs", "/audit", "/review/duplicates", "/review/matches", "/sources/source/content"] {
+                    for q in ["limit=\(n)", "after=s\(n)", "after=a\(n)", "after=s\(n)&limit=2"] {
+                        #expect(try await HTTPTests.curl(u, "/api/v2\(p)?\(q)").status != 0, "\(p)?\(q)")
+                    }
+                }
+            }
+            #expect(try await HTTPTests.curl(u, "/api/v2/titles?after=s\(huge)").status == 400)
+            for (tool, more) in [("search_titles", [:]), ("open_matches", [:]), ("list_series", [:]), ("get_watchlist", [:]), ("get_check_reports", [:]),
+                                 ("list_source_content", ["source_id": "source"]), ("list_episodes", ["series_id": "ser-1"])] as [(String, [String: Any])] {
+                var a = more
+                a["after"] = "s" + huge
+                #expect(try await MCPTests.modern(u, "tools/call", ["name": tool, "arguments": a], name: tool).status != 0, "\(tool)")
+                a["after"] = nil; a["from"] = Int.max
+                #expect(try await MCPTests.modern(u, "tools/call", ["name": tool, "arguments": a], name: tool).status != 0, "\(tool)")
+                a["from"] = nil; a["limit"] = Int.max
+                #expect(try await MCPTests.modern(u, "tools/call", ["name": tool, "arguments": a], name: tool).status != 0, "\(tool)")
+            }
+            #expect(try await HTTPTests.curl(u, "/api/v2/server").status == 200)
+        }
     }
 
     @Test func cpuCounterFromProcStat() {

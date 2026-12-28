@@ -122,9 +122,9 @@ public enum ToolTexts {
 
 extension Paged {
     /// First item of the page from `after` (cursor `next`) or the deprecated `from`; an invalid
-    /// `after` is a tool error that the model can read.
+    /// `after` is a tool error that the model can read. So is a huge one: `cursor + limit` must not overflow.
     public func earliest() throws -> Int {
-        guard let n = start else { throw ToolError("after: the value next of the previous response (e.g. s20), not \(after ?? "").") }
+        guard let n = start, n <= 1_000_000_000 else { throw ToolError("after: the value next of the previous response (e.g. s20), not \(after ?? "").") }
         return n
     }
 }

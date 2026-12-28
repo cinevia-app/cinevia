@@ -45,15 +45,18 @@ final class Delivery {
     private var fdClosed = false
     private let done: (Result<UInt64, Error>) -> Void
     private let snapshot: BufferLevel?
+    /// Goes to a player (`false`: to a converter).
+    private let playback: Bool
     /// Bytes and running streams for `GET /metrics`.
     private let measuredValues: MeasuredValues?
     private var started = false
     private(set) var written: UInt64 = 0
 
     init(context: ChannelHandlerContext, fd: CInt, range: Range<UInt64>, map: [Segment]? = nil, pool: NIOThreadPool,
-         blockSize: Int, readAhead: Int, snapshot: BufferLevel? = nil, measuredValues: MeasuredValues? = nil,
+         blockSize: Int, readAhead: Int, snapshot: BufferLevel? = nil, playback: Bool = true, measuredValues: MeasuredValues? = nil,
          done: @escaping (Result<UInt64, Error>) -> Void) {
         self.snapshot = snapshot
+        self.playback = playback
         self.measuredValues = measuredValues
         self.context = context
         self.fd = fd
@@ -106,7 +109,7 @@ final class Delivery {
                 self.inChannel -= 1
                 if !self.finished {
                     self.buffered -= n
-                    self.snapshot?.change(-n)
+                    self.snapshot?.change(-n, playback: self.playback)
                 }
                 self.next()
             }
@@ -124,7 +127,7 @@ final class Delivery {
             nextReadPosition += UInt64(n)
             nextReadNumber += 1
             buffered += n
-            snapshot?.change(n)
+            snapshot?.change(n, playback: playback)
             inFlight += 1
             // Allocate the buffer on the event loop (it is also freed there); the pool thread only fills it.
             // With mimalloc (Static Linux SDK), many pool threads would otherwise each hold their own pages.
@@ -163,7 +166,7 @@ final class Delivery {
     /// later. The counter is reset here for everything outstanding at once.
     private func cleanOn() {
         ready.removeAll()
-        snapshot?.change(-buffered)
+        snapshot?.change(-buffered, playback: playback)
         buffered = 0
         closeIfFree()
     }
@@ -224,17 +227,21 @@ final class Delivery {
 /// How many bytes all deliveries hold together (read or in the channel), with the high-water mark.
 /// For tests and the log; the limit per stream is `readAhead`.
 final class BufferLevel: Sendable {
-    private let values = NIOLockedValueBox((current: 0, highest: 0, last: -1_000_000.0))
-    func change(_ n: Int) {
+    private let values = NIOLockedValueBox((current: 0, highest: 0, last: -1_000_000.0, playback: -1_000_000.0))
+    /// `playback`: the delivery goes to a player, not to a converter.
+    func change(_ n: Int, playback: Bool = true) {
         let now = RequestLimit.clock()
         values.withLockedValue { w in
             w.current += n
             w.highest = max(w.highest, w.current)
             w.last = now
+            if playback { w.playback = now }
         }
     }
     /// Time (monotonic) of the last block read or written by a delivery.
     var last: Double { values.withLockedValue { $0.last } }
+    /// The same, only deliveries to players.
+    var playback: Double { values.withLockedValue { $0.playback } }
     var current: Int { values.withLockedValue { $0.current } }
     var highest: Int { values.withLockedValue { $0.highest } }
 }

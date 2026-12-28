@@ -130,9 +130,11 @@ struct ServerConnection: Sendable {
         try await retried("downloading \(path)") { try await downloadOnce(path, after: target, size: size) }
     }
 
+    /// Without curl's `--retry`: with it the curl of macOS (8.14.1) ends with status 0 even after a 404 or without a
+    /// connection, and the job went on without the original. `retried` repeats instead.
     private func downloadOnce(_ path: String, after target: String, size: Int64?) async throws {
         if let g = size, let actual = (try? FileManager.default.attributesOfItem(atPath: target))?[.size] as? Int64, actual == g { return }
-        let a = baseArguments + ["-f", "-C", "-", "--retry", "3", "-o", target, url(path)]
+        let a = baseArguments + ["-f", "-C", "-", "-o", target, url(path)]
         let e = try await Subprocess(curl, a).run(input: .data(config))
         try Task.checkCancellation()
         guard e.status == 0 else { throw ServiceError.onLoad("downloading \(path)", file: Self.fileFrom(path), e) }
@@ -146,7 +148,7 @@ struct ServerConnection: Sendable {
     private func rangeLoadOnce(_ path: String, from: Int, to: Int, after target: String) async throws {
         if let actual = (try? FileManager.default.attributesOfItem(atPath: target))?[.size] as? Int, actual == to - from { return }
         let part = target + ".part"
-        let a = baseArguments + ["-f", "--retry", "3", "-r", "\(from)-\(to - 1)", "-o", part, url(path)]
+        let a = baseArguments + ["-f", "-r", "\(from)-\(to - 1)", "-o", part, url(path)]
         let e = try await Subprocess(curl, a).run(input: .data(config))
         try Task.checkCancellation()
         guard e.status == 0 else { throw ServiceError.onLoad("loading \(path) \(from)-\(to - 1)", file: Self.fileFrom(path), e) }

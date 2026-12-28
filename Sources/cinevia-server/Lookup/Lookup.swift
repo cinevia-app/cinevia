@@ -601,7 +601,7 @@ final class Lookup: @unchecked Sendable {
     }
 
     /// Media type at the end of a disc title ("Rogue One: A Star Wars Story - Blu-ray™"), server session 55.
-    static let carrier = ["blu ray", "bluray", "dvd", "uhd", "4k", "ultra hd", "4k ultra hd"]
+    static let carrier = ["blu ray", "bluray", "hd dvd", "dvd", "uhd", "4k", "ultra hd", "4k ultra hd"]
 
     /// A name (of the candidate, of a disc) and a title mean the same work: similar via the search texts of both
     /// (without variant, disc and media-type suffix, series prefix), or the name ends with the title without its

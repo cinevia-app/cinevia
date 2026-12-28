@@ -256,14 +256,31 @@ enum HLS {
         return list.firstIndex { $0.track.standard } ?? 0
     }
 
+    /// Order of the audio groups; players start with the first one and often only know its tracks. First the group
+    /// with the most preferred language, then the one whose track in it has more channels (up to 5.1), then
+    /// E-AC-3 before AC-3. Companion audio often exists for one language only (its E-AC-3 group then has a single track):
+    /// without the language in front, everyone else would start with a foreign language.
+    static func groupOrder(_ groups: [String: [AudioTrack]], languages: [String]) -> [String] {
+        func rank(_ g: String) -> (Int, Int, Int) {
+            let list = groups[g] ?? []
+            let codec = ["ec-3": 0, "ac-3": 1][g] ?? 2
+            for (n, s) in languages.enumerated() {
+                let matching = list.filter { LanguageCode.equal($0.track.languageBCP47 ?? $0.track.language, s) }
+                if let first = matching.first { return (n, -min(first.track.audio?.channels ?? 2, 6), codec) }
+            }
+            return (languages.count, 0, codec)
+        }
+        return groups.keys.sorted { a, b in
+            let x = rank(a), y = rank(b)
+            return x == y ? a < b : x < y
+        }
+    }
+
     static func master(_ i: Index, _ d: File, access: String?, playlist: Int? = nil, angle: Int = 1, languages: [String] = [],
                        files: [SubtitleFiles.File] = []) -> String {
         var z = ["#EXTM3U", "#EXT-X-VERSION:7", "#EXT-X-INDEPENDENT-SEGMENTS"]
         let groups = Dictionary(grouping: i.audio, by: \.codecs)
-        let sorted = groups.keys.sorted { a, b in
-            let r = ["ec-3": 0, "ac-3": 1]
-            return (r[a] ?? 2, a) < (r[b] ?? 2, b)
-        }
+        let sorted = groupOrder(groups, languages: languages)
         for g in sorted {
             // NAME must be unique within the group (otherwise AVPlayer rejects playback, -12642)
             var assign = Set<String>()

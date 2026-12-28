@@ -21,7 +21,7 @@ import NIOPosix
 /// large file only after reading, and a checksum only to half the disk rate.
 final class ReadThrottle: Sendable {
     enum Kind: String, Sendable, CaseIterable {
-        case tech, headerChecksum = "header_checksum", checksum
+        case tech, headerChecksum = "header_checksum", checksum, integrity
     }
 
     /// Counters since startup (for `GET /metrics`).
@@ -69,6 +69,8 @@ final class ReadThrottle: Sendable {
     private let warmupQuestion = NIOLockedValueBox<Callback<@Sendable () -> Bool>?>(nil)
     /// Longest rest per read (a warmup lasts at most `Warmup.seconds`; after that the rate applies again).
     static let warmupAtMost = Warmup.seconds
+    /// Asks whether someone is watching (`streamRunning` also counts converters); without one, every stream is playback.
+    private let playbackQuestion = NIOLockedValueBox<Callback<@Sendable () -> Bool>?>(nil)
     private let clock: @Sendable () -> Double
     private let sleepFor: @Sendable (Double) async -> Void
     private let state = NIOLockedValueBox((freeSpace: 0.0, snapshot: Status()))
@@ -97,8 +99,10 @@ final class ReadThrottle: Sendable {
     @discardableResult
     func read(_ bytes: Int, _ kind: Kind, follows: Bool = false) async -> Double {
         let idle = await warmupAwait()
-        let running = streamQuestion.withLockedValue { $0 }?.call() ?? false
-        let high = lastQuestion.withLockedValue { $0 }?.call() ?? false
+        var running = streamQuestion.withLockedValue { $0 }?.call() ?? false
+        var high = lastQuestion.withLockedValue { $0 }?.call() ?? false
+        // Only a converter is fetching: the check for damaged files continues as next to other programs
+        if running, kind == .integrity, playbackQuestion.withLockedValue({ $0 })?.call() == false { running = false; high = true }
         let now = clock()
         let r = running ? (high ? rateOnLast : rate) : (high ? rateWithoutStream : 0)
         let waitFor = state.withLockedValue { z -> Double in
@@ -135,6 +139,9 @@ final class ReadThrottle: Sendable {
 
     /// Supply the stream query later (startup: the throttle already counts during the first scan, the services come later).
     func streamRunning(_ question: @escaping @Sendable () -> Bool) { streamQuestion.withLockedValue { $0 = Callback(question) } }
+
+    /// Supply the query whether someone is watching later (services, like `streamRunning`).
+    func playbackRunning(_ question: @escaping @Sendable () -> Bool) { playbackQuestion.withLockedValue { $0 = Callback(question) } }
 
     /// Supply the warmup query later (`Warmup.active`, only after the services have started).
     func warmupActive(_ question: @escaping @Sendable () -> Bool) { warmupQuestion.withLockedValue { $0 = Callback(question) } }

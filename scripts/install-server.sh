@@ -465,6 +465,7 @@ ENVFILE
             for m in "${MOUNTS[@]}"; do echo "ReadWritePaths=\"-${m#*=}\""; done
         } | write_file "$(target $UNIT_DIR/$CONVERTER_BIN.service.d/mounts.conf)" 0644
     fi
+    allow_converter_mounts
 fi
 
 finish() {

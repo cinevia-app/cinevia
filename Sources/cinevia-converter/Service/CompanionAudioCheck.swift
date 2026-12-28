@@ -17,7 +17,8 @@ import Foundation
 /// - duration: the audio file has exactly as many frames as the duration needs, rounded up (± 1 frame relative to the playlist).
 ///
 /// Silent positions (source below -55 dBFS) measure no offset; there the audio file must be silent too (below -45
-/// dBFS). A silent main position is moved by 30 s up to six times. At least 5 positions with signal are required.
+/// dBFS). A main position silent in all tracks is moved by 30 s up to six times. At least 5 positions with signal are
+/// required per track; if one track falls short (a language without dialog right there), further positions follow.
 enum CompanionAudioCheck {
     static let offsetLimit = 48
     static let errorDistanceAtLeast = 25.0
@@ -34,7 +35,7 @@ enum CompanionAudioCheck {
         /// Samples in the audio file.
         var beginning: Int
         var length: Int
-        /// `start`, `distributed`, `end`, `clip_before`, `clip_after`.
+        /// `start`, `distributed`, `end`, `clip_before`, `clip_after`, `extra`.
         var kind: String
         var part: Int
     }
@@ -87,10 +88,12 @@ enum CompanionAudioCheck {
         var peak: Double?
         var positions: Int
         var measured: Int
+        /// Volume of the audio file against the source (dB), nil = unchanged.
+        var gain: Double? = nil
 
         enum CodingKeys: String, CodingKey {
             case track, language, allocationSource = "allocation_source", allocationTarget = "allocation_target", offsetMax = "offset_max"
-            case errorDistanceMin = "error_distance_min", levelMax = "level_max", peak, positions, measured
+            case errorDistanceMin = "error_distance_min", levelMax = "level_max", peak, positions, measured, gain
         }
     }
 
@@ -124,6 +127,7 @@ enum CompanionAudioCheck {
                 if let p = s.levelMax { o["level_max"] = .number(r3(p)) }
                 if let x = s.peak { o["peak"] = .number(r1(x)) }
                 if let l = s.language { o["language"] = .text(l) }
+                if let g = s.gain { o["gain"] = .number(r1(g)) }
                 return .object(o)
             })
             return r
@@ -168,7 +172,10 @@ enum CompanionAudioCheck {
 
     // MARK: Check
 
-    static func check(plan: CompanionAudio.Plan, allocations: [CompanionAudio.Allocation], audioFile: String, source: CompanionAudio.Source,
+    /// Further positions (fractions of the duration) for tracks with too few positions with signal.
+    static let extraPositions = [0.125, 0.375, 0.625, 0.875, 0.0625, 0.1875, 0.3125, 0.4375, 0.5625, 0.6875, 0.8125, 0.9375]
+
+    static func check(plan: CompanionAudio.Plan, allocations: [CompanionAudio.Allocation], gains: [Double]? = nil, audioFile: String, source: CompanionAudio.Source,
                         ffmpeg: String, folder: String, progress: @escaping @Sendable (Double, String) -> Void) async throws -> Report {
         var findings: [String] = []
         let frame = try CompanionAudio.frameReadMatroska(audioFile, ffmpeg: ffmpeg)
@@ -185,18 +192,27 @@ enum CompanionAudioCheck {
         var reports: [SpotReport] = []
         var moved: [Int: Int] = [:]
         var i = 0
-        while i < open.count {
+        var extra = extraPositions[...]
+        let gains = gains ?? plan.tracks.map { _ in 0 }
+        while true {
+            if i == open.count {
+                // One track silent where others are not: look further, until every track has enough positions with signal
+                let short = plan.tracks.indices.contains { k in reports.count { !$0.tracks[k].measurement.still } < atLeastDigits }
+                guard short, plan.total > 0, let f = extra.popFirst() else { break }
+                let length = min(20 * CompanionAudio.sampleRate, plan.total)
+                open.append(inPart(Int(Double(plan.total) * f) - length / 2, length, "extra", plan.limits))
+            }
             try Task.checkCancellation()
             let s = open[i]
             progress(Double(i) / Double(max(1, open.count)), "Position \(i + 1) of \(open.count) (\(Tools.time(Double(s.beginning) / 48_000)))")
             // Technical error at a position (download, ffmpeg): retry once before the check gives up
             let measurements: [MeasurementRun]
             do {
-                measurements = try await measureSpot(s, plan: plan, allocations: allocations, audioFile: audioFile, source: source,
+                measurements = try await measureSpot(s, plan: plan, allocations: allocations, gains: gains, audioFile: audioFile, source: source,
                                                   ffmpeg: ffmpeg, folder: folder)
             } catch where !(error is CancellationError) && !Task.isCancelled {
                 progress(Double(i) / Double(max(1, open.count)), "Position \(i + 1) once more (\(error))")
-                measurements = try await measureSpot(s, plan: plan, allocations: allocations, audioFile: audioFile, source: source,
+                measurements = try await measureSpot(s, plan: plan, allocations: allocations, gains: gains, audioFile: audioFile, source: source,
                                                   ffmpeg: ffmpeg, folder: folder)
             }
             let everythingStill = measurements.allSatisfy(\.still)
@@ -229,7 +245,8 @@ enum CompanionAudioCheck {
                                             offsetMax: measured.compactMap(\.offset).map(abs).max(),
                                             errorDistanceMin: measured.compactMap(\.errorDistance).min(),
                                             levelMax: measured.compactMap(\.level).max { abs($0) < abs($1) },
-                                            peak: ms.map(\.peak).max(), positions: ms.count, measured: measured.count))
+                                            peak: ms.map(\.peak).max(), positions: ms.count, measured: measured.count,
+                                            gain: gains[k] == 0 ? nil : gains[k]))
             if measured.count < atLeastDigits {
                 findings.append("Track \(sp.track): only \(measured.count) positions with signal, at least \(atLeastDigits)")
             }
@@ -259,6 +276,26 @@ enum CompanionAudioCheck {
         return nil
     }
 
+    /// Largest reduction for a clipping track (dB); beyond that something else is wrong.
+    static let gainAtMost = 6.0
+
+    /// The volumes (dB) for encoding once more: if the report has no other findings than clipping, each clipping track is
+    /// lowered by its peak above 0 dBFS plus 0.5 dB, at least 1 dB. nil: nothing to gain that way.
+    static func quieter(_ r: Report, _ gains: [Double]) -> [Double]? {
+        var new = gains, clippingFindings = 0
+        for (k, g) in gains.enumerated() {
+            let ms = r.positions.map { $0.tracks[k].measurement }
+            let hits = ms.filter { clipping($0) != nil }
+            guard !hits.isEmpty else { continue }
+            guard hits.allSatisfy({ assess($0) == clipping($0) }) else { return nil }
+            clippingFindings += hits.count
+            let peak = ms.map(\.peak).max() ?? 0
+            new[k] = g - max(1, ((peak + 0.5) * 10).rounded(.up) / 10)
+            if new[k] < -gainAtMost { return nil }
+        }
+        return clippingFindings > 0 && clippingFindings == r.findings.count ? new : nil
+    }
+
     /// nil = passed, otherwise the reason.
     static func assess(_ m: MeasurementRun) -> String? {
         var r: [String] = []
@@ -275,18 +312,19 @@ enum CompanionAudioCheck {
     }
 
     /// Decodes source and audio file at a position and measures per track.
-    static func measureSpot(_ s: Spot, plan: CompanionAudio.Plan, allocations: [CompanionAudio.Allocation], audioFile: String,
+    static func measureSpot(_ s: Spot, plan: CompanionAudio.Plan, allocations: [CompanionAudio.Allocation], gains: [Double], audioFile: String,
                             source: CompanionAudio.Source, ffmpeg: String, folder: String) async throws -> [MeasurementRun] {
         let fm = FileManager.default
         let startS = Double(s.beginning) / Double(CompanionAudio.sampleRate)
         let lengthS = Double(s.length) / Double(CompanionAudio.sampleRate)
         // E-AC-3 carries only up to 120 Hz in the LFE (DTS likewise, but a lossless source carries more): there the
         // error distance compares only what lies below 120 Hz
-        func graph(_ intakes: [String], _ chains: [String], _ prefix: String) -> (String, [String]) {
+        // `tracks`: which tracks the input contains, as `[0:a:0]`, `[0:a:1]` ...
+        func graph(_ tracks: [Int], _ chains: [String], _ prefix: String) -> (String, [String]) {
             var g: [String] = [], off: [String] = []
-            for k in intakes.indices {
+            for (n, k) in tracks.enumerated() {
                 let lfe = allocations[k].target.contains(".1") ? ",lowpass=f=120:p=2:c=LFE,lowpass=f=120:p=2:c=LFE" : ""
-                g.append("\(intakes[k])\(chains[k]),asplit=2[v\(k)][t\(k)];[t\(k)]lowpass=f=2000:p=2,lowpass=f=2000:p=2\(lfe)[l\(k)]")
+                g.append("[0:a:\(n)]\(chains[k]),asplit=2[v\(k)][t\(k)];[t\(k)]lowpass=f=2000:p=2,lowpass=f=2000:p=2\(lfe)[l\(k)]")
                 off += ["-map", "[v\(k)]", "-f", "f32le", "\(folder)/\(prefix)-full-\(k).f32", "-map", "[l\(k)]", "-f", "f32le", "\(folder)/\(prefix)-low-\(k).f32"]
             }
             return (g.joined(separator: ";"), off)
@@ -304,19 +342,22 @@ enum CompanionAudioCheck {
         } else {
             qPreamble = ["-ss", CompanionAudio.number(max(0, qStart - 3))]
         }
-        let chains = allocations.map { CompanionAudio.chain(start: qStart, end: qStart + lengthS, count: s.length, allocation: $0) }
-        let (qg, qa) = graph(plan.tracks.map(CompanionAudio.intake), chains, "q")
-        var qArgs = ["-nostdin", "-hide_banner", "-v", "error", "-y", "-copyts"]
-        if case let .file(p) = source.kind { qArgs += qPreamble + ["-i", p] } else { qArgs += source.inputArguments }
-        qArgs += ["-filter_complex", qg] + qa
-        let q = try await source.run(ffmpeg: ffmpeg, part: part, arguments: qArgs)
-        guard q.status == 0 else { throw ServiceError.program("ffmpeg (check, source at \(Tools.time(startS))) \(q.status): \(q.errorText.suffix(300))") }
+        // The source with the volume of the audio file: level, error distance and peak compare like with like
+        let chains = zip(allocations, gains).map { CompanionAudio.chain(start: qStart, end: qStart + lengthS, count: s.length, allocation: $0, gain: $1) }
+        let missing = try await source.missing(plan, part: s.part, ffmpeg: ffmpeg)
+        let present = plan.tracks.indices.filter { !missing.contains($0) }
+        if !present.isEmpty {
+            let (qg, qa) = graph(present, chains, "q")
+            let q = try await source.decode(ffmpeg: ffmpeg, part: part, seek: qPreamble, tracks: present.map { (plan.tracks[$0], allocations[$0]) },
+                                            arguments: ["-filter_complex", qg] + qa)
+            guard q.status == 0 else { throw ServiceError.program("ffmpeg (check, source at \(Tools.time(startS))) \(q.status): \(q.errorText.suffix(300))") }
+        }
         // Audio file
         let zChains = allocations.map { b in
             CompanionAudio.chain(start: startS, end: startS + lengthS, count: s.length,
                              allocation: CompanionAudio.Allocation(source: b.target, target: b.target, channels: b.channels, mix: nil))
         }
-        let (zg, za) = graph(plan.tracks.indices.map { "[0:a:\($0)]" }, zChains, "z")
+        let (zg, za) = graph(Array(plan.tracks.indices), zChains, "z")
         let zArgs = ["-nostdin", "-hide_banner", "-v", "error", "-y", "-copyts", "-ss", CompanionAudio.number(max(0, startS - 1)), "-i", audioFile,
                      "-filter_complex", zg] + za
         let z = try await Subprocess(ffmpeg, zArgs).run()
@@ -325,7 +366,8 @@ enum CompanionAudioCheck {
         for k in plan.tracks.indices {
             let names = ["q-full", "z-full", "q-low", "z-low"].map { "\(folder)/\($0)-\(k).f32" }
             defer { for n in names { try? fm.removeItem(atPath: n) } }
-            let d = try names.map(readFile)
+            let silence = [Float](repeating: 0, count: s.length * allocations[k].channels)
+            let d = try names.enumerated().map { n, name in n % 2 == 0 && missing.contains(k) ? silence : try readFile(name) }
             r.append(measure(source: d[0], result: d[1], sourceDeep: d[2], resultDeep: d[3], channels: allocations[k].channels))
         }
         return r

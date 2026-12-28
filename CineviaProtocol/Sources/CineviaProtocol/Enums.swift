@@ -645,6 +645,16 @@ public struct ReasonCode: OpenEnum {
     public static let known: [Self] = [.container, .videoCodec, .hdr, .hdrFallback, .audioCodec, .audioOnlyCore, .language, .bitrate, .resolution, .frameRate, .sourceOffline, .subtitles]
 }
 
+/// `Tech.disc_format`: disc format that `playlist` does not tell; for files from the name ("... HD DVD.mkv").
+public struct DiscFormat: OpenEnum {
+    public let rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+
+    public static let hddvd: Self = "hddvd"
+
+    public static let known: [Self] = [.hddvd]
+}
+
 /// `File.origin`: produced by the converter, or original.
 public struct FileOrigin: OpenEnum {
     public let rawValue: String

@@ -150,15 +150,15 @@ struct CompanionAudioTests {
                 let s = ServerConnection(base: url, token: x.token, curl: Subprocess.search("curl")!, workFolder: v)
                 let q = CompanionAudio.Source(kind: .titleStream(s, path: "/files/dat-1/title-stream"))
                 let part = CompanionAudio.Part(from: 0, to: data.count, one: 0, off: 40 * 90_000, start: 0)
-                let args = ["-nostdin", "-hide_banner", "-v", "error", "-y", "-copyts"] + q.inputArguments
-                    + ["-filter_complex", "[0:i:0x1100]atrim=start=2:end=3[o]", "-map", "[o]", "-f", "f32le", v + "/window.f32"]
-                let e = try await q.run(ffmpeg: ffmpeg!, part: part, arguments: args)
+                let args = ["-filter_complex", "[0:a:0]atrim=start=2:end=3[o]", "-map", "[o]", "-f", "f32le", v + "/window.f32"]
+                let tracks = [(CompanionAudio.MediaTrack(track: 1, codec: "dts", pid: 0x1100), try CompanionAudio.allocation("5.1(side)"))]
+                let e = try await q.decode(ffmpeg: ffmpeg!, part: part, tracks: tracks, arguments: args)
                 #expect(e.status == 0)
                 let size = try FileManager.default.attributesOfItem(atPath: v + "/window.f32")[.size] as? Int ?? 0
                 #expect(size == 48_000 * 6 * 4, "\(size)")
                 // a real download error remains one (download error or ffmpeg without input; the caller checks the status)
                 x.titleStreamDifferent = { _ in HTTPResponse(status: 500, content: .data(Data("broken".utf8))) }
-                let f = try? await q.run(ffmpeg: ffmpeg!, part: part, arguments: args)
+                let f = try? await q.decode(ffmpeg: ffmpeg!, part: part, tracks: tracks, arguments: args)
                 #expect(f == nil || f!.status != 0)
             }
         }
@@ -393,6 +393,127 @@ struct CompanionAudioTests {
             func rms(_ k: Int) -> Double { var s = 0.0; var i = k; while i < w.count { s += Double(w[i] * w[i]); i += 6 }; return (s / Double(w.count / 6)).squareRoot() }
             let fl = rms(0), sl = rms(4), sr = rms(5)
             #expect(abs(sl / fl - 0.566) < 0.03 && abs(sr / fl - 0.636) < 0.03, "FL \(fl) SL \(sl) SR \(sr)")
+        }
+    }
+
+    // MARK: Findings from the Pi, 24.12.2026
+
+    /// Encodes `movie` (audio tracks 0..<`tracks`, 5.1) as companion audio in `v` and returns report and hints.
+    static func encode(_ movie: String, _ v: String, tracks: Int, duration: Double) async throws -> (CompanionAudio.Outcome, [String]) {
+        let info: [JSONValue] = (0..<tracks).map { .object(["track": .whole($0 + 1), "codec": .text("flac"), "channels": .whole(6), "index": .whole($0)]) }
+        let job = Job(id: "job-1", kind: .convertAudio, status: .running, fileId: "dat-1", target: ConversionTarget(container: .mka, audio: .eac3),
+                      parameter: ["companion_audio": .bool(true), "duration": .number(duration), "track_info": .list(info)], createdAt: "2026-12-24T12:00:00Z")
+        let hints = Watchlist()
+        let work = Work(job: job, file: ServiceTests.file("Film.mkv", size: 1000), input: .file(movie), output: v + "/out.mka", server: nil,
+                        workFolder: v + "/work", hint: { hints.extra($0) })
+        let e = try await CompanionAudio.run(work, ffmpeg: ffmpeg!, folder: v + "/work", nice: false, progress: { _, _ in }, hint: { hints.extra($0) })
+        return (e, hints.all)
+    }
+
+    /// Insidious, Only God Forgives: the format changes inside the track (24 to 16 bit; here 5.1 to stereo, which a small test
+    /// file can carry). ffmpeg rebuilds its filters there; the audio file got longer by what had been padded before.
+    @Test(.enabled(if: ffmpeg != nil && ffprobe != nil))
+    func formatChangeInsideTrack() async throws {
+        try await ServiceTests.withFolder { v in
+            for (n, layout, offset) in [("a", "5.1(side)|FL=c0|FR=0.8*c0|FC=0.6*c0|LFE=0.3*c0|SL=0.5*c0|SR=0.4*c0", "0"), ("b", "stereo|FL=c0|FR=0.7*c0", "4")] {
+                let e = try await Subprocess(ffmpeg!, ["-v", "error", "-y", "-f", "lavfi", "-i", Self.audio(n == "a" ? 1 : 2), "-af", "pan=" + layout, "-t", n == "a" ? "4" : "8",
+                                                         "-c:a", "dca", "-strict", "-2", "-b:a", "1509k", "-output_ts_offset", offset, "-muxdelay", "0", "-muxpreload", "0",
+                                                         "-f", "mpegts", "-mpegts_m2ts_mode", "1", "-streamid", "0:0x1100", v + "/\(n).m2ts"]).run()
+                #expect(e.status == 0, "\(e.errorText)")
+            }
+            let data = try Data(contentsOf: URL(fileURLWithPath: v + "/a.m2ts")) + Data(contentsOf: URL(fileURLWithPath: v + "/b.m2ts"))
+            let job = Job(id: "job-1", kind: .convertAudio, status: .running, fileId: "dat-1", target: ConversionTarget(container: .mka, audio: .eac3), parameter: [
+                "companion_audio": .bool(true), "track_info": .list([.object(["track": .whole(1), "codec": .text("dts"), "channels": .whole(6), "pid": .whole(0x1100)])]),
+                "parts": .list([.object(["from": .whole(0), "to": .whole(data.count), "one": .whole(0), "off": .whole(12 * 90_000), "start": .whole(0)])]),
+            ], createdAt: "2026-12-24T12:00:00Z")
+            let x = Dummy(job: job, file: Self.discImageFile("Filme/Film (2020).iso"), original: Data())
+            x.titleStream = data
+            try await ServiceTests.withServer(x) { url in
+                let s = ServerConnection(base: url, token: x.token, curl: Subprocess.search("curl")!, workFolder: v)
+                let work = Work(job: job, file: Self.discImageFile("Filme/Film (2020).iso"), input: .stream(s, path: ""), output: v + "/out.mka", server: s, workFolder: v + "/work")
+                let e = try await CompanionAudio.run(work, ffmpeg: ffmpeg!, folder: v + "/work", nice: false, progress: { _, _ in })
+                #expect(e.check.passed, "\(e.check.findings)")
+                #expect(e.check.frame == 375)
+            }
+        }
+    }
+
+    /// Inglourious Basterds: one language is silent at a check position where the other is not. Further positions follow.
+    @Test(.enabled(if: ffmpeg != nil && ffprobe != nil))
+    func trackSilentAtOnePosition() async throws {
+        try await ServiceTests.withFolder { v in
+            let e = try await Subprocess(ffmpeg!, ["-v", "error", "-y", "-f", "lavfi", "-i", Self.audio(1).replacingOccurrences(of: ":d=12", with: ":d=100"),
+                                                     "-filter_complex", "[0:a]asplit[a][b];[a]pan=5.1(side)|FL=c0|FR=0.8*c0|FC=0.6*c0|LFE=0.3*c0|SL=0.5*c0|SR=0.4*c0[x];"
+                                                        + "[b]volume=0:enable='lt(t,21)',pan=5.1(side)|FL=c0|FR=0.8*c0|FC=0.6*c0|LFE=0.3*c0|SL=0.5*c0|SR=0.4*c0[y]",
+                                                     "-map", "[x]", "-map", "[y]", "-c:a", "flac", v + "/film.mkv"]).run()
+            #expect(e.status == 0, "\(e.errorText)")
+            let (o, _) = try await Self.encode(v + "/film.mkv", v, tracks: 2, duration: 100)
+            #expect(o.check.passed, "\(o.check.findings)")
+            #expect(o.check.tracks.map(\.measured) == [6, 5], "\(o.check.tracks)")
+            #expect(o.check.positions.map(\.kind) == ["start", "distributed", "distributed", "distributed", "end", "extra"])
+        }
+    }
+
+    /// Dunkirk: a source mastered to full scale; the coding raises the peaks. The track is encoded once more, quieter; the other
+    /// one keeps its volume.
+    @Test(.enabled(if: ffmpeg != nil && ffprobe != nil))
+    func clippingEncodedQuieter() async throws {
+        try await ServiceTests.withFolder { v in
+            let e = try await Subprocess(ffmpeg!, ["-v", "error", "-y", "-f", "lavfi", "-i", Self.audio(1),
+                                                     "-filter_complex", "[0:a]asplit[a][b];[a]volume=20dB,aformat=sample_fmts=s16,pan=5.1(side)|FL=c0|FR=c0|FC=c0|LFE=0.3*c0|SL=c0|SR=c0[x];"
+                                                        + "[b]pan=5.1(side)|FL=c0|FR=0.8*c0|FC=0.6*c0|LFE=0.3*c0|SL=0.5*c0|SR=0.4*c0[y]",
+                                                     "-map", "[x]", "-map", "[y]", "-c:a", "flac", v + "/film.mkv"]).run()
+            #expect(e.status == 0, "\(e.errorText)")
+            let (o, hints) = try await Self.encode(v + "/film.mkv", v, tracks: 2, duration: 12)
+            #expect(o.check.passed, "\(o.check.findings)")
+            #expect(hints.contains { $0.contains("Track 1: clipping, encoded once more") }, "\(hints)")
+            #expect((o.check.tracks[0].gain ?? 0) <= -1 && o.check.tracks[1].gain == nil, "\(o.check.tracks)")
+            #expect((o.check.tracks[0].peak ?? 9) <= 0.5, "\(o.check.tracks[0])")
+            // the volume stays with the audio file: whoever adopts it checks against the same
+            let plan = try CompanionAudio.Plan(tracks: [.init(track: 1, codec: "flac"), .init(track: 2, codec: "flac")], parts: nil, duration: 12, limits: [0, 576_000])
+            #expect(CompanionAudio.gains(of: v + "/out.mka", plan) == [o.check.tracks[0].gain ?? 0, 0])
+        }
+    }
+
+    /// Volumes for encoding once more: only with nothing but clipping, per track, bounded.
+    @Test func quieterOnlyForClipping() {
+        func report(_ peaks: [Double], offset: Int = 0, findings: Int) -> CompanionAudioCheck.Report {
+            let t = peaks.enumerated().map { k, p in
+                CompanionAudioCheck.TrackSpot(track: k + 1, measurement: .init(offset: offset, errorDistance: 30, errorDistanceChannels: [30], level: 0, peak: p, peakSource: 0,
+                                                                               over: 100, still: false, levelSource: -10, levelResult: -10), finding: nil)
+            }
+            return .init(passed: findings == 0, durationExpected: 1, durationIs: 1, frame: 1, parts: 1, tracks: [],
+                         positions: [.init(beginning: 0, length: 20, kind: "start", part: 1, tracks: t)], findings: Array(repeating: "x", count: findings), limits: [:])
+        }
+        #expect(CompanionAudioCheck.quieter(report([2.1, 0.2], findings: 2), [0, 0]) == [-2.6, -1])
+        #expect(CompanionAudioCheck.quieter(report([2.1], findings: 1), [-1]) == [-3.6])
+        #expect(CompanionAudioCheck.quieter(report([2.1], findings: 2), [0]) == nil)              // another finding besides
+        #expect(CompanionAudioCheck.quieter(report([2.1], offset: 480, findings: 1), [0]) == nil) // offset as well
+        #expect(CompanionAudioCheck.quieter(report([7], findings: 1), [0]) == nil)
+    }
+
+    /// dat-437: a black second without any audio track as the last part: silence there instead of "matches no streams".
+    @Test(.enabled(if: ffmpeg != nil && ffprobe != nil))
+    func shortPartWithoutAudio() async throws {
+        try await ServiceTests.withFolder { v in
+            var (data, job) = try await Self.discImageJob(v, gap: false)
+            let e = try await Subprocess(ffmpeg!, ["-v", "error", "-y", "-f", "lavfi", "-i", "color=black:s=320x180:r=24000/1001:d=2", "-c:v", "libx264", "-f", "mpegts",
+                                                     "-mpegts_m2ts_mode", "1", "-streamid", "0:0x1011", v + "/c3.m2ts"]).run()
+            #expect(e.status == 0, "\(e.errorText)")
+            let black = try Data(contentsOf: URL(fileURLWithPath: v + "/c3.m2ts"))
+            let parts = job.parameter?["parts"]?.list ?? []
+            job.parameter?["parts"] = .list(parts + [.object(["from": .whole(data.count), "to": .whole(data.count + black.count), "one": .whole(126_000 + 45_000),
+                                                              "off": .whole(126_000 + 138_750), "start": .whole(15 * 90_000)])])
+            data += black
+            let x = Dummy(job: job, file: Self.discImageFile("Filme/Film (2020).iso"), original: Data())
+            x.titleStream = data
+            try await ServiceTests.withServer(x) { [job] url in
+                let s = ServerConnection(base: url, token: x.token, curl: Subprocess.search("curl")!, workFolder: v)
+                let work = Work(job: job, file: Self.discImageFile("Filme/Film (2020).iso"), input: .stream(s, path: ""), output: v + "/out.mka", server: s, workFolder: v + "/work")
+                let e = try await CompanionAudio.run(work, ffmpeg: ffmpeg!, folder: v + "/work", nice: false, progress: { _, _ in })
+                #expect(e.check.passed, "\(e.check.findings)")
+                #expect(e.check.frame == (15 * 48_000 + 50_000 + 1535) / 1536)
+            }
         }
     }
 }

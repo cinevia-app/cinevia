@@ -24,6 +24,8 @@ struct MetadataRecord: Codable, Sendable, Equatable {
     var director: [String] = []
     var cast: [String] = []
     var originalTitle: String?
+    /// Name of the movie or series per language (`textLanguages`), for the search: the title in the identity is only one of them.
+    var names: [String: String] = [:]
     var imdbId: String?
     var fsk: Int?
     var rating: Double?
@@ -48,6 +50,7 @@ struct MetadataRecord: Codable, Sendable, Equatable {
         director = try c.decodeIfPresent([String].self, forKey: .director) ?? []
         cast = try c.decodeIfPresent([String].self, forKey: .cast) ?? []
         originalTitle = try c.decodeIfPresent(String.self, forKey: .originalTitle)
+        names = try c.decodeIfPresent([String: String].self, forKey: .names) ?? [:]
         imdbId = try c.decodeIfPresent(String.self, forKey: .imdbId)
         fsk = try c.decodeIfPresent(Int.self, forKey: .fsk)
         rating = try c.decodeIfPresent(Double.self, forKey: .rating)
@@ -144,6 +147,7 @@ extension Lookup {
             UNION { ?item wdt:P1981 ?value . BIND("fsk" AS ?p) }
             UNION { ?item wdt:P364 ?w . ?w wdt:P219 ?value . BIND("language" AS ?p) }
             UNION { ?item schema:description ?value . FILTER(LANG(?value) = "de" || LANG(?value) = "en") BIND(LANG(?value) AS ?language) BIND("description" AS ?p) }
+            UNION { ?item rdfs:label ?value . FILTER(LANG(?value) = "de" || LANG(?value) = "en") BIND(LANG(?value) AS ?language) BIND("name" AS ?p) }
           }
           OPTIONAL { FILTER(isIRI(?value)) ?value rdfs:label ?de FILTER(LANG(?de) = "de") }
           OPTIONAL { FILTER(isIRI(?value)) ?value rdfs:label ?en FILTER(LANG(?en) = "en") }
@@ -229,6 +233,8 @@ extension Lookup {
                 if m.language == nil, value.count == 3 { m.language = LanguageCode.normalize(value) }
             case "description":
                 if let s = b["language"]?.value, MetadataRecord.textLanguages.contains(s) { m.description[s] = value }
+            case "name":
+                if let s = b["language"]?.value, MetadataRecord.textLanguages.contains(s) { m.names[s] = value }
             default: break
             }
             r[q] = m
@@ -304,6 +310,8 @@ extension Lookup {
         var vote_average: Double?
         var vote_count: Int?
         var name: String?
+        /// Movies (`name` for episodes)
+        var title: String?
         var imdb_id: String?
         /// `append_to_response=credits` (server session 73): cast by `order`, director from the crew.
         struct Person: Decodable { var name: String?; var order: Int?; var job: String? }
@@ -345,6 +353,7 @@ extension Lookup {
             let d = try JSONDecoder().decode(TMDBDetails.self, from: Data(text.utf8))
             if short == "de" { (m.director, m.cast) = Self.tmdbPeople(d) }
             if let o = d.overview?.withoutBorder(" "), !o.isEmpty { if a.series { m.episodeDescription[short] = o } else { m.content[short] = o } }
+            if !a.series, let n = d.title?.withoutBorder(" "), !n.isEmpty { m.names[short] = n }
             if a.series, let n = d.name?.withoutBorder(" "), !n.isEmpty { m.episodeTitle[short] = n }
             if let v = d.vote_average, (d.vote_count ?? 0) > 0, v > 0 { m.rating = (v * 10).rounded() / 10 }
             if m.imdbId == nil, let i = d.imdb_id, i.hasPrefix("tt") { m.imdbId = i }
@@ -359,6 +368,7 @@ extension Lookup {
         guard var m = w ?? t else { return nil }
         if let w, let t {
             m.content = t.content
+            m.names.merge(t.names) { a, _ in a }
             m.rating = t.rating
             m.episodeTitle.merge(t.episodeTitle) { a, _ in a }
             m.episodeDescription.merge(t.episodeDescription) { a, _ in a }

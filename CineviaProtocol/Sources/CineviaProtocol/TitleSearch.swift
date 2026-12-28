@@ -180,13 +180,16 @@ public enum TitleSearch {
         var zSeries: [Together]
         /// A field has several words (otherwise written-together would only match what already matches word-wise).
         var zMultiWord: Bool
+        /// Names in other languages that are neither the title nor the original title ("Krieg der Sterne"): the title of // language-check: german-data
+        /// a movie, the series name of an episode.
+        var otherNames: [[Word]] = []
         public var year: Int?
         public var season: Int?
         public var episode: Int?
 
         public init(title: String, originalTitle: String? = nil, series: String? = nil, episodeTitle: String? = nil,
                     season: Int? = nil, episode: Int? = nil, year: Int? = nil,
-                    cast: [String] = [], director: [String] = [], content: [String] = []) {
+                    cast: [String] = [], director: [String] = [], content: [String] = [], otherNames: [String] = []) {
             self.title = withoutArticle(words(title))
             original = originalTitle.map { withoutArticle(words($0)) } ?? []
             if original.map(\.bytes) == self.title.map(\.bytes) { original = [] }
@@ -210,11 +213,33 @@ public enum TitleSearch {
             self.year = year
             self.season = series == nil ? nil : season
             self.episode = series == nil ? nil : episode
+            for n in otherNames {
+                let w = words(n), short = withoutArticle(w).map(\.bytes)
+                if short.isEmpty || [self.title, original, self.series].contains(where: { $0.map(\.bytes) == short }) { continue }
+                if !self.otherNames.contains(where: { withoutArticle($0).map(\.bytes) == short }) { self.otherNames.append(w) }
+            }
+        }
+
+        /// The same title under another name.
+        func named(_ name: [Word]) -> SearchForm {
+            var f = self
+            f.otherNames = []
+            if series.isEmpty {
+                f.title = withoutArticle(name)
+                f.original = []
+                f.zTitle = Together.variants(name)
+                f.zOriginal = []
+            } else {
+                f.series = withoutArticle(name)
+                f.zSeries = Together.variants(name)
+            }
+            f.zMultiWord = (f.zTitle + f.zOriginal + f.zSeries).contains { !$0.limits.isEmpty }
+            return f
         }
 
         /// All fields as text (tests: stored vs. rebuilt).
         public var key: String {
-            [title, original, series, episodeTitle, cast, director, content].map { $0.map(\.text).joined(separator: " ") }.joined(separator: "|")
+            ([title, original, series, episodeTitle, cast, director, content] + otherNames).map { $0.map(\.text).joined(separator: " ") }.joined(separator: "|")
                 + "|\(year ?? 0)|\(season ?? 0)|\(episode ?? 0)"
         }
     }
@@ -391,6 +416,18 @@ public enum TitleSearch {
 
     /// Hit or nil. `a` must not be empty.
     public static func hit(_ a: Request, _ f: SearchForm) -> Hit? {
+        var r = ownHit(a, f)
+        for name in f.otherNames where (r?.rank ?? .max) > 1 {
+            guard var h = ownHit(a, f.named(name)) else { continue }
+            // Behind the same match in the title that is shown; the reason says that it is another name
+            if [.title, .titleStart, .titleWords, .titlePartial].contains(h.reason) { h.reason = .originalTitle; h.rank += 1 }
+            if r.map({ h.rank < $0.rank }) ?? true { r = h }
+        }
+        return r
+    }
+
+    /// Hit in the title's own fields, without `otherNames`.
+    static func ownHit(_ a: Request, _ f: SearchForm) -> Hit? {
         guard let (rest, w) = wordByWord(a, f) else { return nil }
         // Written together only if the query or a field has several words (otherwise the same as word-wise)
         guard let rest, rest.count > 1 || f.zMultiWord,
