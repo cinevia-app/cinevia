@@ -316,7 +316,9 @@ extension RequestHandler {
             var h = HTTPHeaders()
             h.add(name: "etag", value: etag)
             h.add(name: "vary", value: "Accept-Language")
-            self.json(context, k, .ok, JSON.encode(t), header: h)
+            var shown = t
+            shown.variants = t.variants.map(self.shown)
+            self.json(context, k, .ok, JSON.encode(shown), header: h)
         }
     }
 
@@ -383,7 +385,7 @@ extension RequestHandler {
         let catalog = services.catalog
         inPool(context, k, { try catalog.variants(title: n, reachable: catalog.reachability()) }) { f in
             guard let f else { return self.failure(context, k, .notFound, "not_found", Message("title_unknown", ["title_id": .text(id)])) }
-            self.json(context, k, .ok, JSON.encode(Listing(f)))
+            self.json(context, k, .ok, JSON.encode(Listing(f.map(self.shown))))
         }
     }
 
@@ -394,7 +396,7 @@ extension RequestHandler {
         let catalog = services.catalog
         inPool(context, k, { try catalog.file(n, reachable: catalog.reachability()) }) { d in
             guard let d else { return self.failure(context, k, .notFound, "not_found", Message("file_unknown", ["file_id": .text(id)])) }
-            self.json(context, k, .ok, JSON.encode(d))
+            self.json(context, k, .ok, JSON.encode(self.shown(d)))
         }
     }
 }

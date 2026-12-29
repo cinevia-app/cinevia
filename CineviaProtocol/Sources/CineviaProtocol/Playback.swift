@@ -68,10 +68,19 @@ public struct Device: Codable, Sendable, Equatable {
     public var state: PlaybackState?
     /// Active profile of the device (without a selection, the default profile).
     public var profileId: String?
+    /// May create invitations for others (permission `invite`).
+    public var mayInvite: Bool?
+    /// May fetch an access for outside (`POST /me/away`).
+    public var awayAllowed: Bool?
+    /// Came with an invitation and has only that access.
+    public var guest: Bool?
 
     public init(id: String, name: String, kind: DeviceKind, platform: String, status: DeviceStatus? = nil, connected: Bool,
                 lastConnected: Timestamp? = nil, controllable: Bool? = nil, capabilities: Capabilities? = nil,
-                state: PlaybackState? = nil, profileId: String? = nil) {
+                state: PlaybackState? = nil, profileId: String? = nil, mayInvite: Bool? = nil, awayAllowed: Bool? = nil, guest: Bool? = nil) {
+        self.mayInvite = mayInvite
+        self.awayAllowed = awayAllowed
+        self.guest = guest
         self.profileId = profileId
         self.id = id
         self.name = name
@@ -87,7 +96,7 @@ public struct Device: Codable, Sendable, Equatable {
 
     enum CodingKeys: String, CodingKey, CaseIterable {
         case id, name, kind, platform, status, connected, lastConnected = "last_connected", controllable, capabilities, state
-        case profileId = "profile_id"
+        case profileId = "profile_id", mayInvite = "may_invite", awayAllowed = "away_allowed", guest
     }
 }
 
@@ -98,15 +107,21 @@ public struct DeviceChange: Codable, Sendable, Equatable {
     /// Select the active profile (permission `control`); with `pin` if the profile has one.
     public var profileId: String?
     public var pin: String?
+    /// Only with `manage`: may this device invite others, may it have an access for outside.
+    public var mayInvite: Bool?
+    public var awayAllowed: Bool?
 
-    public init(name: String? = nil, capabilities: Capabilities? = nil, profileId: String? = nil, pin: String? = nil) {
+    public init(name: String? = nil, capabilities: Capabilities? = nil, profileId: String? = nil, pin: String? = nil,
+                mayInvite: Bool? = nil, awayAllowed: Bool? = nil) {
+        self.mayInvite = mayInvite
+        self.awayAllowed = awayAllowed
         self.name = name
         self.capabilities = capabilities
         self.profileId = profileId
         self.pin = pin
     }
 
-    enum CodingKeys: String, CodingKey, CaseIterable { case name, capabilities, profileId = "profile_id", pin }
+    enum CodingKeys: String, CodingKey, CaseIterable { case name, capabilities, profileId = "profile_id", pin, mayInvite = "may_invite", awayAllowed = "away_allowed" }
 }
 
 public struct PlaybackState: Codable, Sendable, Equatable {

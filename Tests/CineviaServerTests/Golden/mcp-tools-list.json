@@ -1290,7 +1290,7 @@
           "type" : "string"
         },
         "parameter" : {
-          "description" : "smooth: frame_rate (24 to 120). convert_audio: tracks (list of track numbers), channels (1 to 8). convert_video (DVD title to H.264): crf (10 to 30, default 18), preset (libx264), only_seconds (probe). recognize_subtitles: track (number in tech.subtitles), language (ISO 639-2/B, otherwise that of the track)",
+          "description" : "smooth: frame_rate (24 to 120). convert_audio: tracks (list of track numbers), channels (1 to 8), companion_audio (true: only an E-AC-3 audio file next to the untouched original instead of a second film; what discs with DTS or TrueHD need, see help, topic companion_audio). convert_video (DVD title to H.264): crf (10 to 30, default 18), preset (libx264), only_seconds (probe). recognize_subtitles: track (number in tech.subtitles), language (ISO 639-2/B, otherwise that of the track)",
           "type" : "object"
         },
         "target" : {
@@ -1402,6 +1402,588 @@
       "type" : "object"
     },
     "title" : "Create job"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : true,
+      "title" : "Paired devices and what they are playing"
+    },
+    "description" : "All devices of this server (like GET /devices, without the long capabilities): id, name, kind, connected (the Cinevia app is open there right now and can be controlled), last_connected, playing (name of the film or episode) and state (title ID, position, tracks). Use it before start_playback and control_playback and for questions like \"what is playing in the living room\". Changes nothing. Requires the read permission.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+
+      },
+      "required" : [
+
+      ],
+      "type" : "object"
+    },
+    "name" : "list_devices",
+    "outputSchema" : {
+      "properties" : {
+        "items" : {
+          "items" : {
+            "properties" : {
+              "connected" : {
+                "type" : "boolean"
+              },
+              "controllable" : {
+                "type" : "boolean"
+              },
+              "id" : {
+                "type" : "string"
+              },
+              "kind" : {
+                "type" : "string"
+              },
+              "last_connected" : {
+                "type" : "string"
+              },
+              "name" : {
+                "type" : "string"
+              },
+              "platform" : {
+                "type" : "string"
+              },
+              "playing" : {
+                "type" : "string"
+              },
+              "profile_id" : {
+                "type" : "string"
+              },
+              "state" : {
+                "properties" : {
+                  "audio_track" : {
+                    "type" : "integer"
+                  },
+                  "duration" : {
+                    "type" : "number"
+                  },
+                  "file_id" : {
+                    "type" : "string"
+                  },
+                  "message" : {
+                    "type" : "string"
+                  },
+                  "position" : {
+                    "type" : "number"
+                  },
+                  "status" : {
+                    "enum" : [
+                      "empty",
+                      "loading",
+                      "playing",
+                      "paused",
+                      "finished",
+                      "error"
+                    ],
+                    "type" : "string"
+                  },
+                  "subtitle_track" : {
+                    "type" : "integer"
+                  },
+                  "time" : {
+                    "type" : "string"
+                  },
+                  "title_id" : {
+                    "type" : "string"
+                  },
+                  "volume" : {
+                    "type" : "number"
+                  }
+                },
+                "required" : [
+                  "status",
+                  "time"
+                ],
+                "type" : "object"
+              },
+              "status" : {
+                "enum" : [
+                  "paired",
+                  "unpaired"
+                ],
+                "type" : "string"
+              }
+            },
+            "required" : [
+              "id",
+              "name",
+              "kind",
+              "platform",
+              "connected"
+            ],
+            "type" : "object"
+          },
+          "type" : "array"
+        }
+      },
+      "required" : [
+        "items"
+      ],
+      "type" : "object"
+    },
+    "title" : "Paired devices and what they are playing"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : false,
+      "openWorldHint" : false,
+      "readOnlyHint" : false,
+      "title" : "Start playback"
+    },
+    "description" : "Starts a title on a device (e.g. \"Living Room\"); whatever plays there is replaced, so ask first if something else is running (list_devices). The Cinevia app must be open on the device and paired with this server. The server compares the variants with the device capabilities (original first, never transcoding) and sends the command; the app then plays the variant that suits it best, state.file_id names it. Error if the device is not connected or no variant fits; the result then says why and whether a conversion would help.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "audio_language" : {
+          "description" : "Any form: de, ger, deu or de-DE; responses use ISO 639-2/B (ger)",
+          "type" : "string"
+        },
+        "device" : {
+          "description" : "Device ID or name, e.g. \"Living Room\" (list: list_devices or resource cinevia://devices)",
+          "type" : "string"
+        },
+        "file_id" : {
+          "description" : "Force a specific variant (check_title lists them), e.g. the Blu-ray instead of the 4K disc",
+          "type" : "string"
+        },
+        "position" : {
+          "description" : "Seconds; omitted = saved position, 0 = from the start",
+          "minimum" : 0,
+          "type" : [
+            "number",
+            "null"
+          ]
+        },
+        "subtitle_language" : {
+          "description" : "Like audio_language",
+          "type" : "string"
+        },
+        "title_id" : {
+          "description" : "Title ID from search_titles, e.g. tit-12",
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "title_id",
+        "device"
+      ],
+      "type" : "object"
+    },
+    "name" : "start_playback",
+    "outputSchema" : {
+      "properties" : {
+        "command_id" : {
+          "type" : "string"
+        },
+        "device_id" : {
+          "type" : "string"
+        },
+        "offer" : {
+          "description" : "Best offer from capability matching (openapi.yaml, schema Offer)",
+          "type" : "object"
+        },
+        "state" : {
+          "properties" : {
+            "audio_track" : {
+              "type" : "integer"
+            },
+            "duration" : {
+              "type" : "number"
+            },
+            "file_id" : {
+              "type" : "string"
+            },
+            "message" : {
+              "type" : "string"
+            },
+            "position" : {
+              "type" : "number"
+            },
+            "status" : {
+              "enum" : [
+                "empty",
+                "loading",
+                "playing",
+                "paused",
+                "finished",
+                "error"
+              ],
+              "type" : "string"
+            },
+            "subtitle_track" : {
+              "type" : "integer"
+            },
+            "time" : {
+              "type" : "string"
+            },
+            "title_id" : {
+              "type" : "string"
+            },
+            "volume" : {
+              "type" : "number"
+            }
+          },
+          "required" : [
+            "status",
+            "time"
+          ],
+          "type" : "object"
+        },
+        "title" : {
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "command_id",
+        "device_id",
+        "offer",
+        "state"
+      ],
+      "type" : "object"
+    },
+    "title" : "Start playback"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : false,
+      "openWorldHint" : false,
+      "readOnlyHint" : false,
+      "title" : "Control playback"
+    },
+    "description" : "Controls the current playback on a device: pause, next (= play on after a pause; NOT the next episode: for that, list_episodes and start_playback), stop, jump (position in s), relative (seconds, negative = back), chapters (number), audio_track (track), subtitles (track, null = off), volume (value 0..1). Track numbers: check_title, tech.audio and tech.subtitles of the variant that is playing (state.file_id).",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "chapters" : {
+          "minimum" : 1,
+          "type" : "integer"
+        },
+        "command" : {
+          "enum" : [
+            "pause",
+            "next",
+            "stop",
+            "jump",
+            "relative",
+            "chapters",
+            "audio_track",
+            "subtitles",
+            "volume"
+          ],
+          "type" : "string"
+        },
+        "device" : {
+          "description" : "Device ID or name, e.g. \"Living Room\" (list: list_devices or resource cinevia://devices)",
+          "type" : "string"
+        },
+        "position" : {
+          "minimum" : 0,
+          "type" : "number"
+        },
+        "seconds" : {
+          "type" : "number"
+        },
+        "track" : {
+          "minimum" : 0,
+          "type" : [
+            "integer",
+            "null"
+          ]
+        },
+        "value" : {
+          "maximum" : 1,
+          "minimum" : 0,
+          "type" : "number"
+        }
+      },
+      "required" : [
+        "device",
+        "command"
+      ],
+      "type" : "object"
+    },
+    "name" : "control_playback",
+    "outputSchema" : {
+      "properties" : {
+        "command_id" : {
+          "type" : "string"
+        },
+        "device_id" : {
+          "type" : "string"
+        },
+        "state" : {
+          "properties" : {
+            "audio_track" : {
+              "type" : "integer"
+            },
+            "duration" : {
+              "type" : "number"
+            },
+            "file_id" : {
+              "type" : "string"
+            },
+            "message" : {
+              "type" : "string"
+            },
+            "position" : {
+              "type" : "number"
+            },
+            "status" : {
+              "enum" : [
+                "empty",
+                "loading",
+                "playing",
+                "paused",
+                "finished",
+                "error"
+              ],
+              "type" : "string"
+            },
+            "subtitle_track" : {
+              "type" : "integer"
+            },
+            "time" : {
+              "type" : "string"
+            },
+            "title_id" : {
+              "type" : "string"
+            },
+            "volume" : {
+              "type" : "number"
+            }
+          },
+          "required" : [
+            "status",
+            "time"
+          ],
+          "type" : "object"
+        }
+      },
+      "required" : [
+        "command_id",
+        "device_id",
+        "state"
+      ],
+      "type" : "object"
+    },
+    "title" : "Control playback"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : true,
+      "title" : "Help: how something is done with Cinevia"
+    },
+    "description" : "Instructions written for this server version: installation, apps, pairing, watching away from home (remote access), backing up discs (DVD, Blu-ray, 4K UHD, HD DVD), sources, converter, companion audio, backup, moving to another machine, updating, privacy. Call it before answering a how-to question about Cinevia instead of answering from memory; without topic it lists the topics. Same texts as the resources cinevia://help/{topic}. Changes nothing. Requires the read permission.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "language" : {
+          "description" : "Language of the answer: the one the user writes in. Default: Accept-Language of the client, otherwise en",
+          "enum" : [
+            "de",
+            "en"
+          ],
+          "type" : "string"
+        },
+        "topic" : {
+          "enum" : [
+            "installation",
+            "apps",
+            "pairing",
+            "remote_access",
+            "discs",
+            "sources",
+            "converter",
+            "companion_audio",
+            "backup",
+            "moving",
+            "update",
+            "privacy"
+          ],
+          "type" : "string"
+        }
+      },
+      "required" : [
+
+      ],
+      "type" : "object"
+    },
+    "name" : "help",
+    "outputSchema" : {
+      "properties" : {
+        "language" : {
+          "type" : "string"
+        },
+        "text" : {
+          "description" : "Markdown",
+          "type" : "string"
+        },
+        "topic" : {
+          "type" : "string"
+        },
+        "topics" : {
+          "items" : {
+            "properties" : {
+              "short" : {
+                "type" : "string"
+              },
+              "title" : {
+                "type" : "string"
+              },
+              "topic" : {
+                "type" : "string"
+              }
+            },
+            "required" : [
+              "topic",
+              "title",
+              "short"
+            ],
+            "type" : "object"
+          },
+          "type" : "array"
+        }
+      },
+      "required" : [
+        "language"
+      ],
+      "type" : "object"
+    },
+    "title" : "Help: how something is done with Cinevia"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : true,
+      "title" : "List jobs"
+    },
+    "description" : "Jobs one by one, newest first (like GET /jobs), with id, kind, status, progress and message: for \"what is the converter doing\" and \"why did it fail\" (status error), and for the IDs that cancel_job and retry_job need. Totals and the expected end: jobs_overview. Changes nothing. Requires the read permission.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "after" : {
+          "description" : "next of the previous page",
+          "type" : "string"
+        },
+        "kind" : {
+          "description" : "e.g. convert_audio, convert_video, smooth, recognize_subtitles, scan",
+          "type" : "string"
+        },
+        "limit" : {
+          "default" : 20,
+          "maximum" : 100,
+          "minimum" : 1,
+          "type" : "integer"
+        },
+        "status" : {
+          "description" : "Default: all",
+          "items" : {
+            "enum" : [
+              "waiting",
+              "running",
+              "done",
+              "error",
+              "canceled"
+            ],
+            "type" : "string"
+          },
+          "type" : "array"
+        }
+      },
+      "required" : [
+
+      ],
+      "type" : "object"
+    },
+    "name" : "list_jobs",
+    "outputSchema" : {
+      "properties" : {
+        "items" : {
+          "items" : {
+            "properties" : {
+              "created_at" : {
+                "type" : "string"
+              },
+              "editor" : {
+                "type" : "string"
+              },
+              "file_id" : {
+                "type" : "string"
+              },
+              "id" : {
+                "type" : "string"
+              },
+              "kind" : {
+                "type" : "string"
+              },
+              "message" : {
+                "type" : "string"
+              },
+              "parameter" : {
+                "type" : "object"
+              },
+              "progress" : {
+                "type" : "number"
+              },
+              "result_file_id" : {
+                "type" : "string"
+              },
+              "source_id" : {
+                "type" : "string"
+              },
+              "status" : {
+                "enum" : [
+                  "waiting",
+                  "running",
+                  "done",
+                  "error",
+                  "canceled"
+                ],
+                "type" : "string"
+              },
+              "target" : {
+                "type" : "object"
+              },
+              "title_id" : {
+                "type" : "string"
+              }
+            },
+            "required" : [
+              "id",
+              "kind",
+              "status",
+              "created_at"
+            ],
+            "type" : "object"
+          },
+          "type" : "array"
+        },
+        "next" : {
+          "type" : [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required" : [
+        "items"
+      ],
+      "type" : "object"
+    },
+    "title" : "List jobs"
   },
   {
     "annotations" : {
@@ -2956,9 +3538,9 @@
       "idempotentHint" : true,
       "openWorldHint" : false,
       "readOnlyHint" : false,
-      "title" : "Change converter settings"
+      "title" : "Change settings"
     },
-    "description" : "Changes the converter settings immediately and permanently (like PATCH /settings): missing fields stay, null switches off (no night window, no limit); reset true discards all values set via the API (then configuration.json applies). Running conversions finish. Only change when the user wants it. Requires the manage permission.",
+    "description" : "Changes the converter settings immediately and permanently (like PATCH /settings): missing fields stay, null switches off (no night window, no limit); reset true discards all values set via the API (then configuration.json applies). Running conversions finish. The own TMDB key (posters) cannot be set here, because it would end up in the conversation: the user enters it in the browser, https://<host>.local:8443/web/, Settings. Only change when the user wants it. Requires the manage permission.",
     "inputSchema" : {
       "additionalProperties" : false,
       "properties" : {
@@ -3151,7 +3733,7 @@
       ],
       "type" : "object"
     },
-    "title" : "Change converter settings"
+    "title" : "Change settings"
   },
   {
     "annotations" : {
@@ -4324,13 +4906,12 @@
       "readOnlyHint" : true,
       "title" : "Server state (starting point)"
     },
-    "description" : "Short overview as the first step in every conversation about Cinevia: version, whether the server is set up, sources (reachable, files), number of titles, how many titles still need review, how many devices are waiting for pairing (without code), companion audio (on/off, how many variants have it) and open hints from the diagnosis (without log). next_steps names what makes sense next (set up, choose a source, pair a device, companion audio, review matches). Explanations: resources cinevia://help/{topic}, prompt cinevia_introduction. Contains no secrets. Changes nothing. Requires the read permission.",
+    "description" : "Short overview as the first step in every conversation about Cinevia: version, whether the server is set up, sources (reachable, files), number of titles, how many titles still need review, how many devices are waiting for pairing (without code), companion audio (on/off, how many variants have it) and open hints from the diagnosis (without log). next_steps names what makes sense next (set up, choose a source, pair a device, companion audio, review matches). Explanations: tool help (or resources cinevia://help/{topic}), prompt cinevia_introduction. Contains no secrets. Changes nothing. Requires the read permission.",
     "inputSchema" : {
       "additionalProperties" : false,
       "properties" : {
         "language" : {
-          "default" : "de",
-          "description" : "Language of the texts (genres, description)",
+          "description" : "Language of the answer: the one the user writes in. Default: Accept-Language of the client, otherwise en",
           "enum" : [
             "de",
             "en"

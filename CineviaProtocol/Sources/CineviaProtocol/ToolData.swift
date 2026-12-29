@@ -55,7 +55,11 @@ public enum ToolData {
         public static let pairingsWaiting = "pending_pairings"
         /// Starting point (task 87): version, setup, sources, title count, pending pairings, open hints; permission read.
         public static let state = "status"
-        public static let onlyServer = [diagnosis, reportCreate, pairingsWaiting, state]
+        /// Help texts, paired devices and jobs as tools: many clients show the model tools only, not resources.
+        public static let help = "help"
+        public static let devicesList = "list_devices"
+        public static let jobsList = "list_jobs"
+        public static let onlyServer = [diagnosis, reportCreate, pairingsWaiting, state, help, devicesList, jobsList]
 
         public static let all = [titleSearch, titleCheck, matchSet, matchConfirm, sourceScan,
                                   playbackStart, playbackControl, openMatches, jobCreate,
@@ -428,6 +432,27 @@ public enum ToolData {
         }
 
         enum CodingKeys: String, CodingKey, CaseIterable { case commandId = "command_id", deviceId = "device_id", state }
+    }
+
+    // MARK: list_jobs
+
+    public struct JobsListInput: Codable, Sendable, Equatable {
+        /// Default: all.
+        public var status: [JobStatus]?
+        public var kind: JobKind?
+        /// 1...100, default 20.
+        public var limit: Int?
+        /// `next` of the previous page.
+        public var after: String?
+
+        public init(status: [JobStatus]? = nil, kind: JobKind? = nil, limit: Int? = nil, after: String? = nil) {
+            self.status = status
+            self.kind = kind
+            self.limit = limit
+            self.after = after
+        }
+
+        enum CodingKeys: String, CodingKey, CaseIterable { case status, kind, limit, after }
     }
 
     // MARK: open_matches

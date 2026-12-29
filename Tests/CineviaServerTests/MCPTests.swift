@@ -72,7 +72,8 @@ struct MCPTests {
                                    "get_settings", "set_settings", "clean_up_source", "jobs_overview",
                                    "cancel_job", "retry_job", "list_source_content", "get_source_findings", "check_update", "install_update",
                                    "open_stills", "approve_still", "discard_still", "diagnose", "create_report",
-                                   "pending_pairings", "status"])
+                                   "pending_pairings", "status", "help", "list_devices", "list_jobs",
+                                   "start_playback", "control_playback"])
 
             // Token with read only: reading works, maintaining does not (as a tool error, so the model sees it)
             let (_, reader) = try u.services.access.create(name: "Reader", permissions: [.read], now: Posix.now)
@@ -298,14 +299,14 @@ struct MCPTests {
     @Test func introductionStateAndHelp() async throws {
         try await HTTPTests.withServer { u in
             let (_, reader) = try u.services.access.create(name: "Reader", permissions: [.read], now: Posix.now)
-            let z = try await Self.call(u, "status", token: reader)
+            let z = try await Self.call(u, "status", ["language": "de"], token: reader)
             #expect(z["isError"] as? Bool == false, "\(z)")
             let s = Self.structure(z)
             #expect(s["version"] as? String == Product.version && s["setup"] as? String == "done")
             #expect((s["sources"] as? [[String: Any]])?.count == 1 && (s["title"] as? Int ?? 0) >= 1, "\(s)")
             #expect(s["pending_pairings"] as? Int == 0)
             #expect(!((s["next_steps"] as? [String]) ?? []).isEmpty)
-            #expect(Self.text(z).hasPrefix("Cinevia \(Product.version): eingerichtet"), "\(Self.text(z))")   // language-check: german-data (default language de)
+            #expect(Self.text(z).hasPrefix("Cinevia \(Product.version): eingerichtet"), "\(Self.text(z))")   // language-check: german-data
             #expect(!Self.text(z).contains("mh1_"))
             let en = try await Self.call(u, "status", ["language": "en"], token: reader)
             #expect(Self.text(en).contains("set up") && Self.text(en).contains("Next steps"), "\(Self.text(en))")
@@ -331,7 +332,7 @@ struct MCPTests {
             // Help resources
             let res = try Self.json(try await Self.modern(u, "resources/list", token: reader))
             let list = ((res["result"] as? [String: Any])?["resources"] as? [[String: Any]]) ?? []
-            for t in ["pairing", "sources", "companion_audio", "backup", "update", "privacy"] {
+            for t in Help.topics.map(\.name) {
                 #expect(list.contains { $0["uri"] as? String == "cinevia://help/\(t)" && $0["mimeType"] as? String == "text/markdown" }, "\(t)")
             }
             let templates = try Self.json(try await Self.modern(u, "resources/templates/list", token: reader))
@@ -340,8 +341,8 @@ struct MCPTests {
                 let r = try Self.json(try await Self.modern(u, "resources/read", ["uri": uri], name: uri, token: reader))
                 return (((r["result"] as? [String: Any])?["contents"] as? [[String: Any]])?.first?["text"] as? String)
             }
-            #expect(try await readInto("cinevia://help/pairing")?.hasPrefix("# Geraet koppeln") == true)   // language-check: german-data (default language de)
-            #expect(try await readInto("cinevia://help/pairing?language=en")?.hasPrefix("# Pairing a device") == true)
+            #expect(try await readInto("cinevia://help/pairing?language=de")?.hasPrefix("# Geraet koppeln") == true)   // language-check: german-data
+            #expect(try await readInto("cinevia://help/pairing")?.hasPrefix("# Pairing a device") == true)
             #expect(try await readInto("cinevia://help/does_not_exist") == nil)
         }
     }

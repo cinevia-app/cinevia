@@ -8,6 +8,8 @@ public enum PermissionMatrix {
         /// any valid token
         case token
         case permission(Permission)
+        /// one of the two is enough
+        case either(Permission, Permission)
         /// Permission, and the object belongs to the token (own device, own token) or it has `manage`.
         /// The example paths name someone else's object.
         case ownOrManage(Permission?)
@@ -58,6 +60,7 @@ public enum PermissionMatrix {
             case .none: "none"
             case .token: "token"
             case let .permission(r): r.rawValue
+            case let .either(a, b): "\(a.rawValue) or \(b.rawValue)"
             case let .ownOrManage(r): (r?.rawValue ?? "token") + ", own or manage"
             case .onlyOwn: "token, only the device itself"
             case .notImplemented: nil
@@ -73,6 +76,9 @@ public enum PermissionMatrix {
             case let .permission(r):
                 guard let permissions else { return .status(401) }
                 return permissions.contains(r) ? .through : .status(403)
+            case let .either(a, b):
+                guard let permissions else { return .status(401) }
+                return permissions.contains(a) || permissions.contains(b) ? .through : .status(403)
             case let .ownOrManage(r):
                 guard let permissions else { return .status(401) }
                 if let r, !permissions.contains(r) { return .status(403) }
@@ -84,12 +90,12 @@ public enum PermissionMatrix {
     }
 
     static let exampleValues: [(String, String)] = [
-        ("pairing_id", "pair-check"), ("profile_id", "pro-check"), ("title_id", "tit-1"), ("series_id", "ser-check"), ("image_kind", "poster"), ("candidate", "Q1"),
+        ("pairing_id", "pair-check"), ("invitation_id", "inv-check"), ("profile_id", "pro-check"), ("title_id", "tit-1"), ("series_id", "ser-check"), ("image_kind", "poster"), ("candidate", "Q1"),
         ("file_id", "dat-1"), ("inner_path", "BDMV/index.bdmv"), ("hls_path", "master.m3u8"), ("track", "3"),
         ("number", "1"), ("source_id", "q-1"), ("list", "watchlist"), ("job_id", "job-1"),
     ]
 
-    public static let allPermissions: [Permission] = [.read, .play, .control, .maintain, .convert, .manage, .measure]
+    public static let allPermissions: [Permission] = [.read, .play, .control, .maintain, .convert, .manage, .measure, .invite]
 
     public static let lines: [Row] = [
         Row("GET", "/server", .none),
@@ -108,8 +114,18 @@ public enum PermissionMatrix {
         Row("GET", "/pairing/{pairing_id}", .none),
         Row("POST", "/pairing/{pairing_id}/confirm", .none, "code instead of token"),
         Row("POST", "/pairing/{pairing_id}/approve", .permission(.manage), "approval on the server, the device confirms by itself"),
+        Row("GET", "/invitations", .either(.invite, .manage), "without link and code; with `invite` only the own ones"),
+        Row("POST", "/invitations", .either(.invite, .manage), "link and code appear only in this response"),
+        Row("DELETE", "/invitations/{invitation_id}", .either(.invite, .manage), "withdraw; with `invite` only the own ones"),
+        Row("POST", "/invitations/{invitation_id}/approve", .permission(.manage), "lets a waiting device in"),
+        Row("POST", "/invitations/challenge", .none, "first step of redeeming"),
+        Row("POST", "/invitations/redeem", .none, "proof instead of token; attempt limit per network"),
+        Row("GET", "/away", .permission(.manage), "access from the internet as configured"),
+        Row("PATCH", "/away", .permission(.manage), "opens or closes the away port, only at home"),
+        Row("POST", "/away/check", .permission(.manage), "asks the check service, only on request"),
         Row("GET", "/me", .token),
         Row("POST", "/me/renew", .token),
+        Row("POST", "/me/away", .permission(.play), "second access for outside; only a paired device released for it, only at home"),
         Row("PATCH", "/me", .permission(.control), "select the active profile"),
         Row("GET", "/profiles", .permission(.read)),
         Row("POST", "/profiles", .permission(.maintain)),
@@ -197,6 +213,7 @@ public enum PermissionMatrix {
         case .none: "without token"
         case .token: "Token"
         case let .permission(r): "`\(r.rawValue)`"
+        case let .either(a, b): "`\(a.rawValue)` or `\(b.rawValue)`"
         case let .ownOrManage(r): (r.map { "`\($0.rawValue)`, " } ?? "") + "own or `manage`"
         case .onlyOwn: "only the device itself"
         case .notImplemented: "not implemented"

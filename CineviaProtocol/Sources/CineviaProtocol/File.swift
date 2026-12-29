@@ -776,8 +776,12 @@ public struct Me: Codable, Sendable, Equatable {
     public var validUntil: Timestamp?
     /// Active profile (for a device token that of the device), without a selection the default profile.
     public var profileId: String?
+    /// Only at home: this device may fetch an access for outside (`POST /me/away`), and access from the internet is set up.
+    public var away: AwayOffer?
 
-    public init(tokenId: String, name: String, permissions: [Permission], deviceId: String? = nil, validUntil: Timestamp? = nil, profileId: String? = nil) {
+    public init(tokenId: String, name: String, permissions: [Permission], deviceId: String? = nil, validUntil: Timestamp? = nil, profileId: String? = nil,
+                away: AwayOffer? = nil) {
+        self.away = away
         self.tokenId = tokenId
         self.name = name
         self.permissions = permissions
@@ -787,6 +791,6 @@ public struct Me: Codable, Sendable, Equatable {
     }
 
     enum CodingKeys: String, CodingKey, CaseIterable {
-        case tokenId = "token_id", name, permissions, deviceId = "device_id", validUntil = "valid_until", profileId = "profile_id"
+        case tokenId = "token_id", name, permissions, deviceId = "device_id", validUntil = "valid_until", profileId = "profile_id", away
     }
 }

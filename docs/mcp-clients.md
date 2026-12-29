@@ -29,7 +29,7 @@ The Cinevia apps have their own MCP endpoint for remote control of the app itsel
 On the server (shown exactly once, keep it like a password):
 
 ```bash
-sudo -u cinevia cinevia-server token create --data /var/lib/cinevia --name assistant --permissions read,maintain,manage
+sudo -u cinevia cinevia-server token create --data /var/lib/cinevia --name assistant --permissions read,control,maintain,manage
 ```
 
 Pick the permissions the assistant needs, no more:

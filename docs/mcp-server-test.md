@@ -89,8 +89,6 @@ TrueHD tracks, without creating the job.
 
 ## Open
 
-- Playback tools (`start_playback`, `control_playback`) and the resource
-  `cinevia://devices` come with devices and `/playback/negotiate`.
 - The sidecar resource (now `cinevia://files/{file_id}/sidecar`) was still missing at the time; the sidecar lies next to the file.
 - `scan_source` does not yet honor `path` and `checksums`; the scan is not stored as a job
   in the database (`job-scan-<time>` cannot be retrieved).

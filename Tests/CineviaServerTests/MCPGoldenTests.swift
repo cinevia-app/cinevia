@@ -41,9 +41,7 @@ struct MCPGoldenTests {
                 #expect(t["inputSchema"] == b.input && t["outputSchema"] == b.output && t["description"]?.text == b.text, "\(b.name)")
             }
             let names = Set(tools.compactMap { $0["name"]?.text })
-            // The server has no playback yet
-            #expect(names == Set(ToolData.Name.all + ToolData.Name.onlyServer)
-                .subtracting([ToolData.Name.playbackStart, ToolData.Name.playbackControl]))
+            #expect(names == Set(ToolData.Name.all + ToolData.Name.onlyServer))
         }
     }
 }

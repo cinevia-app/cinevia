@@ -79,6 +79,9 @@ Claude Code 2.1.319 starts with `server/discover` and then works in `2026-07-28`
 | `scan_source` | `POST /sources/{id}/scan` | maintain | modifying, reports progress |
 | `start_playback` | `POST /playback/negotiate` + `POST /devices/{id}/playback` | control | modifying |
 | `control_playback` | `POST /devices/{id}/commands` | control | modifying |
+| `list_devices` | `GET /devices` (without capabilities) | read | read-only |
+| `list_jobs` | `GET /jobs` (status, kind, limit, after) | read | read-only |
+| `help` | none: the topics of `cinevia://help/{topic}` as a tool | read | read-only |
 | `open_matches` | `GET /review` | read | read-only |
 | `create_job` | `POST /jobs` | maintain | modifying |
 | `create_jobs` | `POST /jobs/batch` | maintain | modifying, idempotent |
@@ -111,8 +114,10 @@ use only the English names.
 docs/converter.md 11) is part of the server's `kind` enumeration of `create_job` (input `file_id`,
 `parameter.track`, `parameter.language`); the example server does not know this kind and does not offer it.
 
-The server (`/mcp` on the real catalog) offers all tools except `start_playback` and
-`control_playback`; the example server offers all of them. `create_jobs` creates jobs per title of a
+The server (`/mcp` on the real catalog) offers all tools of the table. In addition it has `help`, `list_devices`,
+`list_jobs`, `status`, `diagnose`, `create_report` and `pending_pairings`, which the example server does not offer.
+`start_playback` and `control_playback` send `device.command` to the event stream of the paired app and wait a moment
+(12 s and 3 s) for the state it reports; if the app does not carry the command out in that time, the result is an error. `create_jobs` creates jobs per title of a
 list or per episode of a series (episode DVDs); `enqueue_dvds` does so for all DVD titles with
 `conversion: possible` (movies first, limit per call, preview with `probe`; with `thumbnails: true`
 also one `thumbnail` job per DVD title without a poster, the example server creates none);
@@ -161,8 +166,8 @@ tokens, and profiles with PIN and age rating stay with the human at the device; 
 programs (converter, test device, health check, Prometheus, event stream) have their own counterpart.
 
 <!-- parity:start (generated: ruby scripts/protocol-reconciliation.rb --write; source x-mcp/x-mcp-exception in openapi.yaml) -->
-98 operations: 44 with a tool, 6 with a resource only, 48 justified exceptions, 0 gaps.
-38 tools (36 on the server), 8 resources and templates.
+108 operations: 48 with a tool, 2 with a resource only, 58 justified exceptions, 0 gaps.
+41 tools (41 on the server), 8 resources and templates.
 
 | Operation | Permission | MCP counterpart or exception |
 |---|---|---|
@@ -182,6 +187,15 @@ programs (converter, test device, health check, Prometheus, event stream) have t
 | `GET /pairing/{pairing_id}` | none | Exception: pairing needs the code on the device and issues a token; a language model should not pair devices |
 | `POST /pairing/{pairing_id}/confirm` | none | Exception: pairing needs the code on the device and issues a token; a language model should not pair devices |
 | `POST /pairing/{pairing_id}/approve` | manage | Exception: approving pairs a device; that is decided by a human who compared the identifier on the device (route A: MCP only reads) |
+| `GET /invitations` | invite or manage | Exception: an invitation gives somebody access; link and code must not end up in a model's history |
+| `POST /invitations` | invite or manage | Exception: an invitation gives somebody access; link and code must not end up in a model's history |
+| `DELETE /invitations/{invitation_id}` | invite or manage | Exception: an invitation gives somebody access; link and code must not end up in a model's history |
+| `POST /invitations/{invitation_id}/approve` | manage | Exception: an invitation gives somebody access; link and code must not end up in a model's history |
+| `POST /invitations/challenge` | none | Exception: an invitation gives somebody access; link and code must not end up in a model's history |
+| `POST /invitations/redeem` | none | Exception: an invitation gives somebody access; link and code must not end up in a model's history |
+| `GET /away` | manage | Exception: setting up the router is done by a human at the router |
+| `PATCH /away` | manage | Exception: opening the home to the internet is decided by a human |
+| `POST /away/check` | manage | Exception: setting up the router is done by a human at the router |
 | `GET /me` | token | Exception: information about the caller's own token; with MCP, every tool error names the permissions, and list_profiles names the active profile (active) |
 | `PATCH /me` | control | Exception: switching profiles with a PIN belongs on the device's screen; otherwise the PIN would end up in the model's history |
 | `GET /profiles` | read | `list_profiles` |
@@ -189,6 +203,7 @@ programs (converter, test device, health check, Prometheus, event stream) have t
 | `GET /profiles/{profile_id}` | read | `list_profiles` |
 | `PATCH /profiles/{profile_id}` | maintain | Exception: profiles with age rating and PIN are changed by the user on the device; a model should not change any rating |
 | `DELETE /profiles/{profile_id}` | maintain | Exception: deleting a profile also removes its progress and watchlist; only the user on the device |
+| `POST /me/away` | play | Exception: the token belongs to the device that asks; it must not end up in a model's history |
 | `POST /me/renew` | token | Exception: renews the caller's token; the client does this itself before expiry, not the model |
 | `GET /audit` | manage | Exception: security log with addresses and token names; stays out of a model's history, even with manage |
 | `GET /tokens` | manage | Exception: only the human issues and revokes tokens: a model that issues tokens to itself extends its own permissions |
@@ -236,13 +251,13 @@ programs (converter, test device, health check, Prometheus, event stream) have t
 | `POST /stills/{title_id}/approve` | manage | `approve_still` |
 | `POST /stills/{title_id}/discard` | manage | `discard_still` |
 | `POST /sources/{source_id}/scan` | maintain | `scan_source` |
-| `POST /playback/negotiate` | play | `start_playback` (example server only) |
-| `GET /devices` | read | `cinevia://devices` (example server only) |
-| `GET /devices/{device_id}` | read | `cinevia://devices` (example server only) |
+| `POST /playback/negotiate` | play | `start_playback` |
+| `GET /devices` | read | `list_devices`, `cinevia://devices` |
+| `GET /devices/{device_id}` | read | `list_devices`, `cinevia://devices` |
 | `PATCH /devices/{device_id}` | read, own or manage | Exception: devices are named by the user; a model only needs the list (cinevia://devices) |
 | `DELETE /devices/{device_id}` | read, own or manage | Exception: unpairing revokes the device's tokens; only the user |
-| `POST /devices/{device_id}/playback` | control | `start_playback` (example server only) |
-| `POST /devices/{device_id}/commands` | control | `control_playback` (example server only) |
+| `POST /devices/{device_id}/playback` | control | `start_playback` |
+| `POST /devices/{device_id}/commands` | control | `control_playback` |
 | `PUT /devices/{device_id}/state` | token, only the device itself | Exception: reported only by the device itself (its own token) |
 | `GET /progress` | read | Exception: the continue-watching list is shown by the app; check_title names the progress per title |
 | `GET /progress/{title_id}` | read | `check_title` |
@@ -253,9 +268,9 @@ programs (converter, test device, health check, Prometheus, event stream) have t
 | `PUT /lists/{list}/{title_id}` | play | `set_watchlist` |
 | `DELETE /lists/{list}/{title_id}` | play | `set_watchlist` |
 | `GET /events` | read | Exception: event stream (SSE) for clients; MCP clients subscribe to resources (subscriptions/listen or resources/subscribe) |
-| `GET /jobs` | read | `cinevia://jobs` |
+| `GET /jobs` | read | `list_jobs`, `cinevia://jobs` |
 | `POST /jobs` | maintain | `create_job` |
-| `GET /jobs/{job_id}` | read | `cinevia://jobs` |
+| `GET /jobs/{job_id}` | read | `list_jobs`, `cinevia://jobs` |
 | `DELETE /jobs/{job_id}` | maintain | `cancel_job` |
 | `POST /jobs/{job_id}/retry` | maintain | `retry_job` |
 | `POST /jobs/claim` | convert | Exception: converter route (permission convert) between two programs, not a case for a language model |
@@ -1280,7 +1295,7 @@ Output (`structuredContent`):
 
 ### `start_playback` (Start playback)
 
-Starts a title on a device (e.g. "Living Room"). The server negotiates the matching variant with the device capabilities (original first, never transcoding) and sends the command. Error if the device is not connected or no variant fits; the result then says why and whether a conversion would help.
+Starts a title on a device (e.g. "Living Room"); whatever plays there is replaced, so ask first if something else is running (list_devices). The Cinevia app must be open on the device and paired with this server. The server compares the variants with the device capabilities (original first, never transcoding) and sends the command; the app then plays the variant that suits it best, state.file_id names it. Error if the device is not connected or no variant fits; the result then says why and whether a conversion would help.
 
 Hints: modifying.
 Input:
@@ -1294,11 +1309,11 @@ Input:
       "type": "string"
     },
     "device": {
-      "description": "Device ID or name, e.g. \"Living Room\" (list: resource cinevia://devices)",
+      "description": "Device ID or name, e.g. \"Living Room\" (list: list_devices or resource cinevia://devices)",
       "type": "string"
     },
     "file_id": {
-      "description": "Force a specific variant",
+      "description": "Force a specific variant (check_title lists them), e.g. the Blu-ray instead of the 4K disc",
       "type": "string"
     },
     "position": {
@@ -1314,7 +1329,7 @@ Input:
       "type": "string"
     },
     "title_id": {
-      "description": "Title ID from search_titles, e.g. tit-0001",
+      "description": "Title ID from search_titles, e.g. tit-12",
       "type": "string"
     }
   },
@@ -1337,7 +1352,7 @@ Output (`structuredContent`):
       "type": "string"
     },
     "offer": {
-      "description": "Chosen offer from capability matching (openapi.yaml, schema Offer)",
+      "description": "Best offer from capability matching (openapi.yaml, schema Offer)",
       "type": "object"
     },
     "state": {
@@ -1349,6 +1364,9 @@ Output (`structuredContent`):
           "type": "number"
         },
         "file_id": {
+          "type": "string"
+        },
+        "message": {
           "type": "string"
         },
         "position": {
@@ -1400,7 +1418,7 @@ Output (`structuredContent`):
 
 ### `control_playback` (Control playback)
 
-Controls the current playback on a device: pause, next, stop, jump (position in s), relative (seconds, negative = back), chapters (number), audio_track (track), subtitles (track, null = off), volume (value 0..1).
+Controls the current playback on a device: pause, next (= play on after a pause; NOT the next episode: for that, list_episodes and start_playback), stop, jump (position in s), relative (seconds, negative = back), chapters (number), audio_track (track), subtitles (track, null = off), volume (value 0..1). Track numbers: check_title, tech.audio and tech.subtitles of the variant that is playing (state.file_id).
 
 Hints: modifying.
 Input:
@@ -1428,7 +1446,7 @@ Input:
       "type": "string"
     },
     "device": {
-      "description": "Device ID or name, e.g. \"Living Room\" (list: resource cinevia://devices)",
+      "description": "Device ID or name, e.g. \"Living Room\" (list: list_devices or resource cinevia://devices)",
       "type": "string"
     },
     "position": {
@@ -1478,6 +1496,9 @@ Output (`structuredContent`):
           "type": "number"
         },
         "file_id": {
+          "type": "string"
+        },
+        "message": {
           "type": "string"
         },
         "position": {
@@ -2352,9 +2373,9 @@ Output (`structuredContent`):
 }
 ```
 
-### `set_settings` (Change converter settings)
+### `set_settings` (Change settings)
 
-Changes the converter settings immediately and permanently (like PATCH /settings): missing fields stay, null switches off (no night window, no limit); reset true discards all values set via the API (then configuration.json applies). Running conversions finish. Only change when the user wants it. Requires the manage permission.
+Changes the converter settings immediately and permanently (like PATCH /settings): missing fields stay, null switches off (no night window, no limit); reset true discards all values set via the API (then configuration.json applies). Running conversions finish. The own TMDB key (posters) cannot be set here, because it would end up in the conversation: the user enters it in the browser, https://<host>.local:8443/web/, Settings. Only change when the user wants it. Requires the manage permission.
 
 Hints: idempotent.
 Input:

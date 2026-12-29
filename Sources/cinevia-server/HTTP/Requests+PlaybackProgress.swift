@@ -4,6 +4,21 @@ import NIOCore
 import NIOHTTP1
 
 /// `/progress` (continue watching) and `/review` (review list).
+extension Catalog {
+    /// Variants of a title and the subtitle files next to them (one look into the folder per reachable variant);
+    /// for `POST /playback/negotiate` and the MCP tool `start_playback`.
+    func variantsToNegotiate(title n: Int64) throws -> ([File]?, [String: [SubtitleTrack]]) {
+        let f = try variants(title: n, reachable: reachability())
+        var ut: [String: [SubtitleTrack]] = [:]
+        for d in f ?? [] where d.locations.contains(where: \.reachable) {
+            guard let nr = AccessGrant.number(d.id, prefix: "dat-"), let place = try place(variant: nr) else { continue }
+            let s = SubtitleFiles.tracks(SubtitleFiles.find(video: place.fullPath))
+            if !s.isEmpty { ut[d.id] = s }
+        }
+        return (f, ut)
+    }
+}
+
 extension RequestHandler {
     func progressList(_ context: ChannelHandlerContext, _ k: HTTPRequestHead, _ t: AccessGrant.Token) {
         let q = Query(k.uri)
@@ -112,14 +127,7 @@ extension RequestHandler {
         inPool(context, k, { () throws -> (f: [File]?, locked: ProfileLine?, ut: [String: [SubtitleTrack]]) in
             let p = try Self.profile(t, d)
             guard try catalog.sees(p, title: n) else { return (nil, p, [:]) }
-            let f = try catalog.variants(title: n, reachable: catalog.reachability())
-            // Subtitle files next to the variants (one look into the folder per reachable variant)
-            var ut: [String: [SubtitleTrack]] = [:]
-            for d in f ?? [] where d.locations.contains(where: \.reachable) {
-                guard let nr = AccessGrant.number(d.id, prefix: "dat-"), let place = try catalog.place(variant: nr) else { continue }
-                let s = SubtitleFiles.tracks(SubtitleFiles.find(video: place.fullPath))
-                if !s.isEmpty { ut[d.id] = s }
-            }
+            let (f, ut) = try catalog.variantsToNegotiate(title: n)
             return (f, nil, ut)
         }) { r in
             if let p = r.locked {

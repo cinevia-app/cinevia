@@ -45,7 +45,7 @@ Optionsnamen aus 1.x gelten weiter.
 ## 2. Mit dem Debian-Paket
 
 ```bash
-sudo apt install ./cinevia_2.0.1_arm64.deb
+sudo apt install ./cinevia_<version>_arm64.deb
 ```
 
 Das Paket legt das Archiv unter `/usr/lib/cinevia` ab und ruft dasselbe `install-server.sh` wie install.sh (bei einem
@@ -133,13 +133,14 @@ KI anbindet (Claude, Codex, Copilot ...), bekommt Hilfe bei Einrichtung, Betrieb
 claude mcp add --transport http cinevia https://<rechner>:8443/mcp --header "Authorization: Bearer <token>"
 ```
 
-Das Token legst du im Browser an (Verwaltung, Tokens; Recht `manage` fuer die Werkzeuge unten) oder am Rechner mit
-`sudo -u cinevia cinevia-server token create --data /var/lib/cinevia --name KI --permissions read,manage`.
+Das Token legst du am Rechner an (`control` zum Starten von Filmen, `maintain` fuer Zuordnungen und Auftraege, `manage` fuer die Werkzeuge unten):
+`sudo -u cinevia cinevia-server token create --data /var/lib/cinevia --name KI --permissions read,control,maintain,manage`.
 
 - **Einstieg:** Werkzeug **`status`** (Ueberblick und naechste Schritte, Recht `read`), Prompts
   **`cinevia_introduction`** und **`cinevia_troubleshooting`** (im Client waehlbar, in Claude Code als
-  `/mcp__cinevia__cinevia_introduction`), Hilfe zum Nachlesen unter `cinevia://help/{topic}` (pairing, sources,
-  companion_audio, backup, update, privacy). Mehr: [mcp-getting-started.md](mcp-getting-started.md).
+  `/mcp__cinevia__cinevia_introduction`), Werkzeug **`help`** mit Anleitungen von der
+  Installation ueber das Koppeln bis zum Schauen unterwegs und zum Sichern von Discs (auch als Ressourcen `cinevia://help/{topic}`). Mehr: [mcp-getting-started.md](mcp-getting-started.md).
+- **`list_devices`, `start_playback`, `control_playback`**: was wo laeuft, Filme starten und steuern; die App muss offen sein.
 - **`diagnose`**: System, Dienst, Ordner und Rechte, Netz und Bonjour, Speicher, letzte Warnungen im Log, mit einer
   Einschaetzung je Punkt und dem naechsten Schritt. Ohne Geheimnisse (keine Tokens, Schluessel, Kopplungscodes).
 - **`create_report`**: ein fertiger Fehlerbericht als Text fuer ein GitHub-Issue (Version, System, Befund der

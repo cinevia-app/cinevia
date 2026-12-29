@@ -1,0 +1,7 @@
+{
+  "applinks": {
+    "details": [
+      { "appIDs": ["ABCDE12345.software.juergenkoller.cinevia"], "components": [{ "/": "/connect", "comment": "Invitation to a Cinevia server" }, { "/": "/connect/" }] }
+    ]
+  }
+}

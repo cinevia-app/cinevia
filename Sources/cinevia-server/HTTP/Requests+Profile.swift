@@ -99,12 +99,17 @@ extension RequestHandler {
     func profileDelete(_ context: ChannelHandlerContext, _ k: HTTPRequestHead, _ id: String, _ t: AccessGrant.Token) {
         guard let n = profileNumber(context, k, id) else { return }
         let catalog = services.catalog, access = services.access
-        inPool(context, k, { () throws -> ProfileResult in
+        inPool(context, k, { () throws -> (ProfileResult, [Int64]) in
             let e = try catalog.profileDelete(n)
-            if case .ok = e { try access.profileForget(n) }
-            return e
-        }) { e in
+            guard case .ok = e else { return (e, []) }
+            return (e, try access.profileForget(n))
+        }) { e, guests in
             guard case let .ok(p) = e else { return self.profileResponse(context, k, e, id) }
+            for g in guests {
+                self.services.audit.writeFile("token_revoked", from: t.id, target: "tok-\(g)", "guest of the deleted profile \(p.id)")
+                self.services.events.closeNow(token: g)
+                self.services.openChannels.closeNow(token: g, except: context.channel)
+            }
             self.services.logger.notice("Profile \(p.id) \"\(p.name)\" deleted (by \(t.id))")
             self.services.audit.writeFile("profile_deleted", from: t.id, target: p.id, p.name)
             self.respond(context, k, .noContent, HTTPHeaders(), body: [])
@@ -114,10 +119,13 @@ extension RequestHandler {
     // MARK: Profile selection
 
     func meRead(_ context: ChannelHandlerContext, _ k: HTTPRequestHead, _ t: AccessGrant.Token) {
-        let d = services
-        inPool(context, k, { try Self.profile(t, d).id }) { profile in
+        let d = services, addresses = entrance == .home && !t.away ? services.awayPlace?.addresses ?? [] : []
+        inPool(context, k, { () throws -> (String, AwayOffer?) in
+            let active = addresses.isEmpty ? nil : try t.device.flatMap { try d.access.ownAccessActive(device: $0, now: Posix.now) }
+            return (try Self.profile(t, d).id, active.map { AwayOffer(addresses: addresses, active: $0) })
+        }) { profile, away in
             self.json(context, k, .ok, JSON.encode(Me(tokenId: t.id, name: t.name, permissions: t.permissions, deviceId: t.device.map { "ger-\($0)" },
-                                                         validUntil: t.validUntil.map(TimeFormat.iso), profileId: profile)))
+                                                         validUntil: t.validUntil.map(TimeFormat.iso), profileId: profile, away: away)))
         }
     }
 

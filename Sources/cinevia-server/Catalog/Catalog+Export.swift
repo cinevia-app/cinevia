@@ -189,6 +189,8 @@ struct CatalogExport: Codable, Sendable, Equatable {
             var capabilities: String?, last: Int64?
             /// Selected profile (number in the old catalog)
             var profile: Int64?
+            /// May fetch an access for outside; missing: no
+            var awayAllowed: Bool?
         }
         struct Token: Codable, Sendable, Equatable {
             var id: Int64, name: String, device: Int64?, permissions: String
@@ -196,6 +198,8 @@ struct CatalogExport: Codable, Sendable, Equatable {
             var hash: String
             var created: Int64, last: Int64?, to: Int64?
             var profile: Int64?
+            /// Came with an invitation or was made for outside; missing: no
+            var away: Bool?
         }
         /// Server ID (`GET /server`), so the clients recognize the server after the move
         var serverId: String?

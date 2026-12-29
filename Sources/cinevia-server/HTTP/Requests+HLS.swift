@@ -153,7 +153,7 @@ extension RequestHandler {
                 self.failure(context, k, .serviceUnavailable, "source_unreachable", Message("source_unreachable", ["source_id": .text(q)]), header: h)
             case let .failure(f):
                 self.services.logger.warning("HLS \(id)/\(name): \(f)")
-                self.failure(context, k, .internalServerError, "file_unreadable", Message("file_unreadable_reason", ["file_id": .text(id), "reason": .text("\(f)")]))
+                self.failure(context, k, .internalServerError, "file_unreadable", Message("file_unreadable_reason", ["file_id": .text(id), "reason": .text(self.entrance == .away ? "see the server's log" : "\(f)")]))
             }
         }
     }

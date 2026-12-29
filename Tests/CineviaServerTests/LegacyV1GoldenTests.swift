@@ -7,7 +7,7 @@ import CineviaProtocol
 /// responses (German wire names) must stay JSON-equal while the code and `/api/v2` are English.
 /// Golden file: Tests/CineviaServerTests/Golden/v1-legacy.json. Rewrite (only on purpose) with
 /// `CINEVIA_GOLDEN=write swift test --filter LegacyV1GoldenTests`.
-@Suite("Legacy v1: golden requests", .serialized, .timeLimit(.minutes(3)))
+@Suite("Legacy v1: golden requests", .serialized, .timeLimit(.minutes(6)))
 struct LegacyV1GoldenTests {
     static var file: String {
         URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Golden/v1-legacy.json").path

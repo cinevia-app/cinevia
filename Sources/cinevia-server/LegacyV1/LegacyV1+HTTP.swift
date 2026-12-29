@@ -71,16 +71,22 @@ extension LegacyV1 {
     }
 
     /// Fields added after v1 was frozen (damaged files, HD DVD, 2.1.0): app build 18 never sees them. HD DVD stays `bluray` there.
-    static let newKeys: Set<String> = ["integrity", "damaged", "disc_format", "encrypted"]
+    /// The same for inviting from a device and own devices away from home.
+    static let newKeys: Set<String> = ["integrity", "damaged", "disc_format", "encrypted", "may_invite", "away_allowed", "guest", "away"]
 
     static func withoutNew(_ v: JSONValue) -> JSONValue {
         switch v {
         case .object(let o): .object(o.filter { !newKeys.contains($0.key) }.reduce(into: [:]) { r, e in
-                r[e.key] = e.key == "formats" ? knownFormats(e.value) : withoutNew(e.value)
+                r[e.key] = e.key == "formats" ? knownFormats(e.value) : e.key == "permissions" ? knownPermissions(e.value) : withoutNew(e.value)
             })
         case .list(let l): .list(l.map(withoutNew))
         default: v
         }
+    }
+
+    private static func knownPermissions(_ v: JSONValue) -> JSONValue {
+        guard case .list(let l) = v else { return withoutNew(v) }
+        return .list(l.filter { $0 != .text("invite") })
     }
 
     private static func knownFormats(_ v: JSONValue) -> JSONValue {

@@ -9,7 +9,7 @@ private let testMedia = URL(fileURLWithPath: #filePath).deletingLastPathComponen
 /// Bitmap subtitles from DVD/Blu-ray disc images and transport streams (server session 27): parser with
 /// hand-built streams in odd-sized pieces, the store with 503 and limit, and end to end with the
 /// test media `dvd-pal-subtitles` and `bdmv-subtitles` as UDF images plus a loose M2TS clip.
-@Suite("Bitmap subtitles from streams", .timeLimit(.minutes(3)))
+@Suite("Bitmap subtitles from streams", .timeLimit(.minutes(5)))
 struct StreamSubtitleTests {
     typealias H = HTTPTests
 
@@ -128,9 +128,9 @@ struct StreamSubtitleTests {
             }
             let store = StreamSubtitle.Store(folder: v + "/ut", limit: 1, waitFor: .zero)
             await #expect(throws: StreamSubtitle.Problem.beingRead(fraction: 0, before: 0)) { try await store.track("a", identifier: 0x20, job: job) }
-            // up to 60 s (formerly 5 s): under load the background read takes longer; the test checks the path, not the time
+            // up to 150 s (formerly 5 s, then 60 s): under load the background read takes longer; the test checks the path, not the time
             var s: Subtitle.MediaTrack?
-            let to = ContinuousClock.now + .seconds(60)
+            let to = ContinuousClock.now + .seconds(150)
             while s == nil, ContinuousClock.now < to {
                 try await Task.sleep(for: .milliseconds(50))
                 s = try? await store.track("a", identifier: 0x20, job: job)

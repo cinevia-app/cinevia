@@ -366,7 +366,7 @@ enum Backup {
             }
             guard Posix.info(folder + "/" + e.name).map({ Int64($0.size) }) == e.bytes, try sum(folder + "/" + e.name) == e.sha256 else { throw Problem.checksum(e.name) }
         }
-        guard snapshot.files.contains(where: { $0.name == "catalog.sqlite" }) else { throw Problem.no("\(folder): without catalog.sqlite") }
+        guard snapshot.files.contains(where: { (LegacyV1.backupFiles[$0.name] ?? $0.name) == "catalog.sqlite" }) else { throw Problem.no("\(folder): without catalog.sqlite") }
         return snapshot
     }
 

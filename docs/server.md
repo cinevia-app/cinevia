@@ -155,6 +155,13 @@ Pairing and tokens (session 13): attempt limit per source address (10 failed att
 | `/pairing/{id}` | GET | none | as described |
 | `/pairing/{id}/confirm` | POST | none | as described |
 | `/pairing/{id}/approve` | POST | `manage` | Approve a waiting pairing at the server (web interface, `sudo cinevia-server pairing confirm <code>`); the device then fetches the code via `GET /pairing/{id}` (server session 86) |
+| `/away` | GET, HEAD / PATCH | `manage` | Access from the internet: port, addresses, host name of the check service, address for the router; `PATCH` opens or closes the port without a restart (`away.json`) |
+| `/away/check` | POST | `manage` | Check from outside whether the router lets the away port through (services/reach-check); the only call that contacts the service |
+| `/invitations` | GET, POST | `invite` or `manage` | Invitations for devices away from home; link and code appear only in the response to `POST` (operations.md, "Invitations"). With `invite` only the own ones, one day, 5 open at most |
+| `/invitations/{id}` | DELETE | `invite` or `manage` | Withdraw an invitation |
+| `/invitations/{id}/approve` | POST | `manage` | Let in a device that waits (`approval` in `/away`) |
+| `/invitations/challenge` | POST | none | First step of redeeming, also on the away port |
+| `/invitations/redeem` | POST | none | Proof with the secret from link or code, returns a token with `read,play`, also on the away port |
 | `/tokens` | GET, POST | `manage` | as described |
 | `/tokens/{id}` | DELETE | own token, others with `manage` | as described |
 | `/titles` | GET, HEAD | `read` | as described (`search`, `status`, `kind`, `series`, `conversion`, `limit`, `after`); `series` as TMDB ID or `id` from `/series`; `poster` after the lookup, episodes without their own inherit the series poster; `conversion` per item with a DVD variant (`possible`, `waiting`, `running`, `done`), repeatable as a filter; `next=` instead of `after=` gives `400` (`cursor_param_is_after`) |
@@ -213,6 +220,7 @@ Pairing and tokens (session 13): attempt limit per source address (10 failed att
 | `/review` | GET, HEAD | `read` | as described (`status`, `limit`, `after`); `candidates` from the lookup, confidence in the `reason`; `title=` (repeatable) restricts to these titles; `duplicates`: movies with the same ID and a different file name (docs/offen.md 36) |
 | `/review/duplicates` | POST | `maintain` | `consolidate` (immediately, `409 not_compatible` on contradiction) or `separated` (per pair, also holds against ingest) |
 | `/me` | GET, HEAD / PATCH | any token / `control` | Name, permissions, `device_id`, `valid_until` and `profile_id` of the own token (schema `Me`); PATCH switches the profile |
+| `/me/away` | POST | `play` | Second access for outside for a device paired at home and released for it (`away_allowed`); replaces the previous one |
 | `/me/renew` | POST | any token | New token with the same permissions; the old one stays valid for 10 more minutes and cannot be renewed again (409 `token_renewed`) |
 | `/export` | GET | `manage` | Catalog state (format 4) for backup and migration; `?source=`, `?tokens=true` (docs/operations.md 10) |
 | `/profiles` | GET, HEAD / POST | `read` / `maintain` | Profiles with age rating and PIN (section Profiles) |
@@ -2517,7 +2525,9 @@ tools in `protocol/mcp.md`, test with Claude Code in docs/mcp-server-test.md.
 - Resources: `cinevia://catalog`, `cinevia://review_list`, `cinevia://sources`,
   `cinevia://jobs` and `cinevia://titles/{title_id}`; changes in the catalog go out as
   `notifications/resources/updated`.
-- Still missing: the playback tools and `cinevia://devices` (docs/mcp-server-test.md, Open).
+- Playback: `list_devices` and `cinevia://devices`, `start_playback`, `control_playback` (control). They send
+  `device.command` to the paired app and wait for the state it reports.
+- `help` and `list_jobs` offer the help topics and the jobs as tools, because many clients do not show resources to the model.
 
 Backup and migration: `cinevia-server export` / `import` and `GET /export` (permission
 `manage`), docs/operations.md section 10.

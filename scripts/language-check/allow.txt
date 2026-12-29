@@ -10,6 +10,7 @@ scripts/legacy-v1/**
 # German translation for end users
 # German UI locale of the reference web client (UI texts and message templates)
 clients/reference-web/core/locale-de.js
+clients/connect-page/locale-de.js
 README.de.md
 **/*.de.md
 # Internal working files, never exported to the public repository (see the export exclusion list)

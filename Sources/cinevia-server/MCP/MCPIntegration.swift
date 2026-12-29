@@ -28,19 +28,23 @@ enum MCPIntegration {
         for maintenance: open_matches or search_titles -> check_title -> set_match (results in suggestion) -> \
         review the evidence -> confirm_match. Confirm only when the user wants it. The server never transcodes; \
         for smoother motion (60 frames/s) or audio that devices cannot play (DTS, TrueHD), create_job with \
-        kind smooth or convert_audio; a converter on another machine does that. Playback is not available here \
-        yet. Start of every conversation: status (version, setup, sources, next steps); explanations \
-        in the resources cinevia://help/{topic} (pairing, sources, companion_audio, backup, update, privacy), \
-        guided by the prompts cinevia_introduction and cinevia_troubleshooting.
+        kind smooth or convert_audio; a converter on this or another machine does that. Playback: list_devices, then start_playback and \
+        control_playback; the Cinevia app must be open on the device. Start of every conversation: status \
+        (version, setup, sources, next steps). For every how-to question (installing, apps, pairing, watching away \
+        from home, backing up DVD, Blu-ray, 4K UHD and HD DVD discs, moving, updating) call help first: its texts \
+        fit this server version. Guided: prompts cinevia_introduction and cinevia_troubleshooting. Answer in the \
+        user's language. Some things stay with the user on purpose: approving a pairing, invitations, opening the \
+        remote access, tokens, profiles with PIN; help says where they do it.
         """
 
     static func transport(catalog: Catalog, access: AccessGrant? = nil, pool: NIOThreadPool, events: Events, logger: Logger,
                           allowedOrigins: [String]? = nil, settings: SettingsStore? = nil, audit: Audit? = nil,
                           updater: Updater? = nil,
                           diagnosisSituation: (@Sendable () async -> Diagnosis.Situation)? = nil, pairings: Pairings? = nil,
-                          fingerprint: String? = nil) -> StreamableHTTPTransport {
+                          fingerprint: String? = nil, control: Control? = nil) -> StreamableHTTPTransport {
         let w = MCPTools(catalog: catalog, pool: pool, access: access, settings: settings, audit: audit, logger: logger,
-                             updater: updater, diagnosisSituation: diagnosisSituation, pairings: pairings, fingerprint: fingerprint)
+                             updater: updater, diagnosisSituation: diagnosisSituation, pairings: pairings, fingerprint: fingerprint,
+                             events: events, control: control)
         let server = MCPServer(
             info: ServerInfo(name: Product.identifier, title: Product.name, version: Product.version),
             instructions: instructions, tools: tools(w), resources: MCPResources(w), prompts: MCPPrompts(w),
@@ -57,9 +61,11 @@ enum MCPIntegration {
                 uris = ["cinevia://catalog", "cinevia://review_list"]
             case EventType.jobChanged.rawValue:
                 uris = ["cinevia://jobs"]
+            case EventType.deviceConnected.rawValue, EventType.deviceDisconnected.rawValue, EventType.playbackState.rawValue:
+                uris = ["cinevia://devices"]
             default: break
             }
-            if let title { uris.append("cinevia://titles/\(title)") }
+            if let title, type != EventType.playbackState.rawValue { uris.append("cinevia://titles/\(title)") }
             for u in uris { server.resourceChanged(u) }
         }
         return StreamableHTTPTransport(server: server, path: path, token: nil, allowedOrigins: allowedOrigins)
@@ -232,7 +238,7 @@ enum MCPIntegration {
                         "video": ["type": "string", "enum": ["hevc", "h264"], "description": "Only smooth"],
                         "audio": ["type": "string", "enum": ["eac3", "ac3", "aac", "flac", "pcm"], "description": "Required for convert_audio"],
                     ], "additionalProperties": false],
-                    "parameter": ["type": "object", "description": "smooth: frame_rate (24 to 120). convert_audio: tracks (list of track numbers), channels (1 to 8). convert_video (DVD title to H.264): crf (10 to 30, default 18), preset (libx264), only_seconds (probe). recognize_subtitles: track (number in tech.subtitles), language (ISO 639-2/B, otherwise that of the track)"],
+                    "parameter": ["type": "object", "description": "smooth: frame_rate (24 to 120). convert_audio: tracks (list of track numbers), channels (1 to 8), companion_audio (true: only an E-AC-3 audio file next to the untouched original instead of a second film; what discs with DTS or TrueHD need, see help, topic companion_audio). convert_video (DVD title to H.264): crf (10 to 30, default 18), preset (libx264), only_seconds (probe). recognize_subtitles: track (number in tech.subtitles), language (ISO 639-2/B, otherwise that of the track)"],
                 ], required: ["kind"]),
                 output: output(["job": jobSchema], required: ["job"]),
                 hints: ToolHints(idempotent: true)
@@ -241,6 +247,43 @@ enum MCPIntegration {
                 let (job, new) = try await k.jobCreate(try MCPTools.readInto(a, W.JobCreateInput.self))
                 return try MCPTools.result(W.JobOutput(job: job),
                                                  "Job \(job.id) (\(job.kind.rawValue)) \(new ? "created" : "already existed"): \(job.message ?? job.status.rawValue).")
+            },
+
+            shared(W.devicesList) { _, _ in
+                let l = try await k.deviceEntries()
+                return try MCPTools.result(["items": l], l.isEmpty ? "No device is paired yet (help, topic pairing)." : l.map(MCPTools.text).joined(separator: "\n"))
+            },
+
+            shared(W.playbackStart) { a, t in
+                do {
+                    let e = try await k.playbackStart(try MCPTools.readInto(a, W.PlaybackStartInput.self), from: t)
+                    let limits = (e.offer.limitations ?? []).map(\.text)
+                    return try MCPTools.result(e, "\(e.title ?? "?") is \(e.state.status.rawValue) on \(e.deviceId) at \(MCPTools.clock(e.state.position)) (\(e.state.fileId ?? e.offer.fileId))."
+                        + (limits.isEmpty ? "" : " Limitations: " + limits.joined(separator: "; ")))
+                } catch let f as ToolError {
+                    return ToolResult(structure: nil, text: f.message + (f.data.map { "\nNegotiation: " + $0.jsonText() } ?? ""), isError: true)
+                }
+            },
+
+            shared(W.playbackControl) { a, t in
+                let e = try await k.playbackControl(try MCPTools.readInto(a, W.PlaybackControlInput.self), from: t)
+                return try MCPTools.result(e, "\(e.deviceId): \(e.state.status.rawValue) at \(MCPTools.clock(e.state.position)).")
+            },
+
+            shared(W.help(topics: Help.topics.map(\.name))) { a, _ in
+                let e = try MCPTools.readInto(a, HelpInput.self), language = MCPLanguage.choose(e.language)
+                guard let name = e.topic else {
+                    let l = Help.topics.map { HelpOutput.Entry(topic: $0.name, title: $0.title(language), short: $0.short(language)) }
+                    return try MCPTools.result(HelpOutput(language: language, topics: l), l.map { "- \($0.topic): \($0.short)" }.joined(separator: "\n"))
+                }
+                guard let t = Help.topic(name) else { throw ToolError("There is no topic \(name). Topics: \(Help.topics.map(\.name).joined(separator: ", ")).") }
+                return try MCPTools.result(HelpOutput(topic: t.name, language: language, text: t.text(language)), t.text(language))
+            },
+
+            shared(W.jobsList) { a, _ in
+                let l = try await k.jobsList(try MCPTools.readInto(a, W.JobsListInput.self))
+                let lines = l.items.map { "\($0.id) \($0.kind.rawValue) \($0.titleId ?? $0.sourceId ?? ""): \($0.status.rawValue)\($0.message.map { ", \($0)" } ?? "")" }
+                return try MCPTools.result(l, lines.isEmpty ? "No jobs." : lines.joined(separator: "\n") + (l.next.map { "\nMore with after \($0)." } ?? ""))
             },
 
             shared(W.jobsCreate) { a, _ in
@@ -416,7 +459,7 @@ enum MCPIntegration {
     }
 }
 
-/// Resources per protocol/mcp.md, section 3, as far as the server has them (without devices).
+/// Resources per protocol/mcp.md, section 3, as far as the server has them.
 struct MCPResources: ResourcesSource {
     let w: MCPTools
     init(_ w: MCPTools) { self.w = w }
@@ -426,6 +469,7 @@ struct MCPResources: ResourcesSource {
             Resource(uri: "cinevia://catalog", name: "catalog", title: "Catalog", description: "All titles in short form with status and availability"),
             Resource(uri: "cinevia://review_list", name: "review_list", title: "Review list", description: "Titles with status open or suggestion"),
             Resource(uri: "cinevia://sources", name: "sources", title: "Sources", description: "Sources with reachability and number of files"),
+            Resource(uri: "cinevia://devices", name: "devices", title: "Devices", description: "Paired devices with connection, capabilities and playback state"),
             Resource(uri: "cinevia://jobs", name: "jobs", title: "Jobs", description: "Jobs for the converter, newest first"),
         ] + Help.topics.map { t in
             let language = MCPLanguage.choose(nil)
@@ -457,6 +501,7 @@ struct MCPResources: ResourcesSource {
                 value = try JSONValue.off(ToolData.Catalog(snapshot: TimeFormat.iso(Posix.now), title: title))
             case "cinevia://review_list": value = try JSONValue.off(await w.open(.init(limit: 500)))
             case "cinevia://sources": value = try JSONValue.off(Listing(await w.sources()))
+            case "cinevia://devices": value = try JSONValue.off(Listing(await w.devices()))
             case "cinevia://jobs": value = try JSONValue.off(await w.jobs())
             default:
                 let prefix = "cinevia://titles/"
@@ -498,6 +543,7 @@ extension RequestHandler {
         let access = services.access
         inPool(context, k, { try access.check(secret, now: Posix.now) }) { token in
             guard let token else { return self.notRegistered(context, k, Message("token_invalid")) }
+            guard !token.waiting else { return self.failure(context, k, .forbidden, "approval_pending", Message("approval_pending")) }
             guard token.may(.read) else {
                 return self.failure(context, k, .forbidden, "permission_missing", Message("permission_needed", ["permission": .text("read")]))
             }

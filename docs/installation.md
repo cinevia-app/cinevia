@@ -43,7 +43,7 @@ names of 1.x still work.
 ## 2. With the Debian package
 
 ```bash
-sudo apt install ./cinevia_2.0.1_arm64.deb
+sudo apt install ./cinevia_<version>_arm64.deb
 ```
 
 The package puts the archive into `/usr/lib/cinevia` and runs the same `install-server.sh` as install.sh (for a newer
@@ -123,13 +123,14 @@ Cinevia includes an MCP server (`https://<host>:8443/mcp`, [protocol/mcp.md](../
 claude mcp add --transport http cinevia https://<host>:8443/mcp --header "Authorization: Bearer <token>"
 ```
 
-Create the token in the browser (administration, tokens; permission `manage` for the tools below) or on the machine with
-`sudo -u cinevia cinevia-server token create --data /var/lib/cinevia --name AI --permissions read,manage`.
+Create the token on the machine (`control` for starting films, `maintain` for matches and jobs, `manage` for the tools below):
+`sudo -u cinevia cinevia-server token create --data /var/lib/cinevia --name AI --permissions read,control,maintain,manage`.
 
 - **Getting started:** tool **`status`** (overview and next steps, permission `read`), prompts
   **`cinevia_introduction`** and **`cinevia_troubleshooting`** (selectable in the client, in Claude Code as
-  `/mcp__cinevia__cinevia_introduction`; argument `language: en` for English), help to read at `cinevia://help/{topic}`
-  (pairing, sources, companion_audio, backup, update, privacy; English via the client's language or `?language=en`).
+  `/mcp__cinevia__cinevia_introduction`; argument `language`), tool **`help`** with instructions from installation and pairing
+  to watching away from home and backing up discs (also as resources `cinevia://help/{topic}`).
+- **`list_devices`, `start_playback`, `control_playback`**: what is playing where, start and control films; the app must be open.
   More: [mcp-getting-started.md](mcp-getting-started.md).
 - **`diagnose`**: system, service, folders and permissions, network and Bonjour, storage, recent log warnings, each
   with an assessment and the next step. No secrets (no tokens, keys or pairing codes).

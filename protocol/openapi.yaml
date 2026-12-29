@@ -940,6 +940,289 @@ paths:
             application/problem+json:
               schema:
                 "$ref": "#/components/schemas/Problem"
+  /invitations:
+    get:
+      tags:
+      - pairing
+      operationId: listInvitations
+      x-permission: "invite or manage"
+      x-mcp-exception: "an invitation gives somebody access; link and code must not end up in a model's history"
+      summary: Invitations without link and code
+      description: |
+        Finished ones disappear 30 days after their end. With `invite` only the own ones.
+      responses:
+        '200':
+          description: Newest first
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/Invitation"
+        '401':
+          "$ref": "#/components/responses/Unauthenticated"
+        '403':
+          "$ref": "#/components/responses/Forbidden"
+    post:
+      tags:
+      - pairing
+      operationId: createInvitation
+      x-permission: "invite or manage"
+      x-mcp-exception: "an invitation gives somebody access; link and code must not end up in a model's history"
+      summary: Invite a device from outside the home network
+      description: |
+        Returns a link and, if the server has a public IPv4 address (`awayAddresses`), codes to type. All of it appears
+        only here and sets up exactly one device, with `read` and `play`. The link is valid for `valid_days`, and so is `long_code` (20
+        characters, also part of the link); `code` (16 characters, for reading out) for 10 minutes. After 100 wrong attempts in total the
+        short codes are void; links and long codes stay valid.
+
+        With `invite` instead of `manage` (a device the owner released for it, `PATCH /devices/{id}`): valid for one day, no
+        `profile_id`, no short code; the guest's new profile gets the age rating of the inviting device; at most 5 open at once.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/InvitationCreation"
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/NewInvitation"
+        '400':
+          "$ref": "#/components/responses/InvalidRequest"
+        '401':
+          "$ref": "#/components/responses/Unauthenticated"
+        '403':
+          "$ref": "#/components/responses/Forbidden"
+        '404':
+          "$ref": "#/components/responses/NotFound"
+        '409':
+          description: Access from the internet is not set up (`away_off`), or too many open (`invitations_full`)
+          content:
+            application/problem+json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+  /invitations/{invitation_id}:
+    parameters:
+    - name: invitation_id
+      in: path
+      required: true
+      schema:
+        type: string
+    delete:
+      tags:
+      - pairing
+      operationId: withdrawInvitation
+      x-permission: "invite or manage"
+      x-mcp-exception: "an invitation gives somebody access; link and code must not end up in a model's history"
+      summary: Withdraw an invitation
+      description: |
+        A device that already redeemed it keeps its access; revoke that with `DELETE /devices/{id}`. With `invite` only an own one that is still open.
+      responses:
+        '204':
+          description: Withdrawn
+        '401':
+          "$ref": "#/components/responses/Unauthenticated"
+        '403':
+          "$ref": "#/components/responses/Forbidden"
+        '404':
+          "$ref": "#/components/responses/NotFound"
+  /invitations/{invitation_id}/approve:
+    parameters:
+    - name: invitation_id
+      in: path
+      required: true
+      schema:
+        type: string
+    post:
+      tags:
+      - pairing
+      operationId: approveInvitation
+      x-permission: "manage"
+      x-mcp-exception: "an invitation gives somebody access; link and code must not end up in a model's history"
+      summary: Let in a device that redeemed an invitation and waits
+      description: |
+        Only with `approval` in `/away`: a device that redeems an invitation then has a token, but every request gets `403`
+        `approval_pending` until somebody approves it. Without approval the token ends after 7 days. To refuse, remove the device
+        (`DELETE /devices/{id}`).
+      responses:
+        '204':
+          description: Approved, it may start at once
+        '401':
+          "$ref": "#/components/responses/Unauthenticated"
+        '403':
+          "$ref": "#/components/responses/Forbidden"
+        '404':
+          "$ref": "#/components/responses/NotFound"
+  /invitations/challenge:
+    post:
+      tags:
+      - pairing
+      operationId: requestInvitationChallenge
+      x-permission: "none"
+      x-mcp-exception: "an invitation gives somebody access; link and code must not end up in a model's history"
+      summary: First step of redeeming an invitation
+      description: |
+        Good for one attempt within 60 seconds.
+      security: []
+      responses:
+        '200':
+          description: Challenge
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/InvitationChallenge"
+        '429':
+          description: Too many attempts from this network
+          content:
+            application/problem+json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+  /invitations/redeem:
+    post:
+      tags:
+      - pairing
+      operationId: redeemInvitation
+      x-permission: "none"
+      x-mcp-exception: "an invitation gives somebody access; link and code must not end up in a model's history"
+      summary: Redeem an invitation, receive a token
+      description: |
+        The secret itself is never sent. Both sides derive a key from it and from `key_fingerprint` (the server key seen in TLS,
+        SHA-256 of the SPKI, Base64):
+
+            code: key = PBKDF2-HMAC-SHA256(5 secret bytes, or 8 with 20 characters, "cinevia-invitation-code|" + key_fingerprint + "|" + IPv4 address of the code + ":" + port of the code, 600000 rounds, 32 bytes)
+            link: key = HMAC-SHA256(secret as text, "cinevia-invitation-link|" + key_fingerprint)
+            proof        = Base64(HMAC-SHA256(key, "client|" + challenge_id + "|" + nonce + "|" + client_nonce))
+            server_proof = Base64(HMAC-SHA256(key, "server|" + challenge_id + "|" + nonce + "|" + client_nonce + "|" + token))
+
+        The number of rounds is fixed; a client never takes it from the server. With a link, the client only connects if the
+        server key equals the one in the link. The client discards the token if `server_proof` is wrong. Wrong, expired,
+        redeemed and unknown invitations get the same answer (`403` `code_wrong`).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/InvitationRedemption"
+      responses:
+        '200':
+          description: Set up. The token is returned in plain text this one time only.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/InvitationResult"
+        '400':
+          "$ref": "#/components/responses/InvalidRequest"
+        '403':
+          description: The invitation does not work
+          content:
+            application/problem+json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+        '429':
+          description: Too many attempts from this network
+          content:
+            application/problem+json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+  /away:
+    get:
+      tags:
+      - pairing
+      operationId: getAway
+      x-permission: "manage"
+      x-mcp-exception: "setting up the router is done by a human at the router"
+      summary: Access from the internet as configured
+      responses:
+        '200':
+          description: Configuration
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/AwayInfo"
+        '401':
+          "$ref": "#/components/responses/Unauthenticated"
+        '403':
+          "$ref": "#/components/responses/Forbidden"
+    patch:
+      tags:
+      - pairing
+      operationId: changeAway
+      x-permission: "manage"
+      x-mcp-exception: "opening the home to the internet is decided by a human"
+      summary: Switch access from the internet on or off, set port and addresses
+      description: |
+        Takes effect at once, without a restart, and stays after one: saved in `away.json` in the data directory, which takes precedence over
+        `awayPort` and `awayAddresses` in `configuration.json` and is not part of a backup. Missing fields stay. Switching off or another port
+        ends every connection from outside, also a running movie; accesses and addresses stay and count again after switching on.
+        Exists only at home, never on the away port. Recorded in the audit log (`away`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/AwayChange"
+      responses:
+        '200':
+          description: As it is now
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/AwayInfo"
+        '400':
+          description: Port or address not usable (`away_port_range`, `away_address`, `away_address_local`), unknown field
+          content:
+            application/problem+json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+        '401':
+          "$ref": "#/components/responses/Unauthenticated"
+        '403':
+          "$ref": "#/components/responses/Forbidden"
+        '409':
+          description: Port in use (`away_port_busy`) or server without TLS (`away_no_tls`); nothing changed
+          content:
+            application/problem+json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+  /away/check:
+    post:
+      tags:
+      - pairing
+      operationId: checkAway
+      x-permission: "manage"
+      x-mcp-exception: "setting up the router is done by a human at the router"
+      summary: Check from outside whether the router lets access through
+      description: |
+        The only operation that contacts the check service (`awayCheck`), and only on request. The service gets the port number and,
+        like every host, the address of the line. It connects once to that address and port and returns the public key it saw there;
+        the comparison happens in this server. No title, token or invitation is sent. `409` without `awayPort` or without a service.
+      responses:
+        '200':
+          description: Result, also if the service did not answer (`unavailable`)
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/AwayCheck"
+        '401':
+          "$ref": "#/components/responses/Unauthenticated"
+        '403':
+          "$ref": "#/components/responses/Forbidden"
+        '409':
+          description: Access from the internet or the check is not set up
+          content:
+            application/problem+json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
   /me:
     get:
       tags:
@@ -1171,6 +1454,41 @@ paths:
           "$ref": "#/components/responses/NotFound"
         '409':
           description: Default profile (`profile_default`)
+          content:
+            application/problem+json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+  /me/away:
+    post:
+      tags:
+      - pairing
+      operationId: createAwayAccess
+      x-permission: "play"
+      x-mcp-exception: "the token belongs to the device that asks; it must not end up in a model's history"
+      summary: Second access for outside for a device paired at home
+      description: |
+        For the owner's own devices: no link, no code. Only a device released for it (`away_allowed`, `PATCH /devices/{id}` with
+        `manage`), and only at home, over the connection it was paired with. The new token belongs to the same device (same profile,
+        same playback positions), has `read` and `play` and counts on the away port. A new one replaces the previous one. It ends when
+        the release is taken back, the device is removed or its token from home is revoked. `GET /me` says with `away` whether a
+        device may have one.
+      responses:
+        '201':
+          description: Created. The token is returned in plain text this one time only.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/AwayPass"
+        '401':
+          "$ref": "#/components/responses/Unauthenticated"
+        '403':
+          description: Not released (`device_not_released`)
+          content:
+            application/problem+json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+        '409':
+          description: Access from the internet is not set up
           content:
             application/problem+json:
               schema:
@@ -4273,6 +4591,7 @@ paths:
       operationId: listDevices
       x-permission: "read"
       x-mcp:
+      - list_devices
       - cinevia://devices
       summary: Devices with pairing status, reachability and playback state
       description: 'Includes unpaired devices (`status: unpaired`) until they are removed.'
@@ -4359,6 +4678,7 @@ paths:
       operationId: getDevice
       x-permission: "read"
       x-mcp:
+      - list_devices
       - cinevia://devices
       summary: One device
       responses:
@@ -4859,6 +5179,7 @@ paths:
       operationId: listJobs
       x-permission: "read"
       x-mcp:
+      - list_jobs
       - cinevia://jobs
       summary: Scans, imports, conversions
       parameters:
@@ -5055,6 +5376,7 @@ paths:
       operationId: getJob
       x-permission: "read"
       x-mcp:
+      - list_jobs
       - cinevia://jobs
       summary: One job
       responses:
@@ -6083,6 +6405,7 @@ components:
       - convert
       - manage
       - measure
+      - invite
       description: |
         - `read`: catalog, images, events
         - `play`: serve files, set progress, report own state
@@ -6092,6 +6415,7 @@ components:
           `read` and `play` to fetch the original)
         - `manage`: tokens, devices, sources, settings
         - `measure`: only `GET /metrics` (Prometheus); a token for the scraper thus sees no catalog
+        - `invite`: invite someone to watch from away (`/invitations`), only the own invitations; granted per device
     MediaKind:
       type: string
       enum:
@@ -6184,6 +6508,8 @@ components:
           - string
           - 'null'
           description: Active profile (of the device, otherwise of the token; without a selection, the default profile)
+        away:
+          "$ref": "#/components/schemas/AwayOffer"
       example:
         token_id: tok-12
         name: Living room
@@ -6386,7 +6712,8 @@ components:
             job_retried, file_moved (from `server`: during ingest a file moved to another path or another source,
             `target` the titles), backup; since server session 31 setup, setup_rejected, source_created, source_removed
             and from `server` space_low, space_available, restart_after_crash; since server session 32 update (install requested),
-            update_done and update_failed (from `server`)
+            update_done and update_failed (from `server`); invitation_created, invitation_redeemed, invitation_refused,
+            invitation_withdrawn
         from:
           type: string
           description: Token ID of the caller, `address:<ip>` without a token, or `server` (ingest)
@@ -6498,8 +6825,8 @@ components:
             if the client reports `hls`; `/hls` then delivers Dolby Vision only as an HDR10 base), `companion_audio` (since
             server session 76, task 70: audio tracks from a converter audio file in `tech.audio[]` with `file_id`, in negotiation
             with `file_id`/`url`, in HLS as renditions; `capabilities.audio_limited`), `pairing_approval` (since server session
-            86: `POST /pairing/{id}/approve`, fields `identifier`, `approved` and `code` in the state of a pairing). If a
-            name is missing (older servers), the versioning rule applies: the operation may return `404` with `detail_code`
+            86: `POST /pairing/{id}/approve`, fields `identifier`, `approved` and `code` in the state of a pairing), `invitations`
+            (`/invitations`; only if access from the internet is set up on this server). If a name is missing (older servers), the versioning rule applies: the operation may return `404` with `detail_code`
             `path_unknown`
           items:
             type: string
@@ -6525,6 +6852,7 @@ components:
             - hls_disc_image
             - companion_audio
             - pairing_approval
+            - invitations
         mcp_path:
           type:
           - string
@@ -7144,6 +7472,286 @@ components:
         platform: tvos
         code: '381204'
         identifier: 41C2
+    AwayInfo:
+      type: object
+      description: Access from the internet as configured
+      required:
+      - addresses
+      properties:
+        port:
+          type: integer
+          description: Port of this server for access from outside; missing if switched off
+        addresses:
+          type: array
+          description: host:port under which the server is reachable from outside
+          items:
+            type: string
+        check_service:
+          type: string
+          description: Host name of the service behind POST /away/check; missing if there is no check. Clients show it before the first check
+        suggested_port:
+          type: integer
+          description: Port PATCH /away uses when it names none; missing if this server cannot switch the access (no TLS)
+        local_address:
+          type: string
+          description: This server in the home network, for the forward in the router; missing if it is not clear
+        container:
+          type: boolean
+          description: true if the server runs in a container, where the port must also be published
+        approval:
+          type: boolean
+          description: A device that redeems an invitation has to be approved first
+      example:
+        port: 48443
+        addresses:
+        - home.example.org:48443
+        check_service: check.example.org
+        suggested_port: 48443
+        local_address: 192.168.1.20
+        container: false
+        approval: false
+    AwayChange:
+      type: object
+      description: Change of the access from the internet; missing fields stay
+      properties:
+        enabled:
+          type: boolean
+        port:
+          type: integer
+          minimum: 1024
+          maximum: 65535
+          description: Not the normal port of the server
+        addresses:
+          type: array
+          maxItems: 4
+          description: Names or addresses of this line on the internet, with :port only if the router uses another one outside
+          items:
+            type: string
+        approval:
+          type: boolean
+          description: Devices that redeem an invitation wait for approval; also possible while access is switched off
+      example:
+        enabled: true
+        port: 48443
+        addresses:
+        - home.example.org
+    AwayCheck:
+      type: object
+      description: Result of a check from outside
+      required:
+      - status
+      - port
+      properties:
+        status:
+          type: string
+          description: |
+            reachable; other_address (this server answers, but no configured address leads there); other_device (something else
+            answers); closed (nothing gets through); too_many; unavailable (the service did not answer, says nothing about the access)
+          enum:
+          - reachable
+          - other_address
+          - other_device
+          - closed
+          - too_many
+          - unavailable
+        address:
+          type: string
+          description: Address of this line as seen from outside
+        port:
+          type: integer
+          description: Port in the router that was tried
+      example:
+        status: reachable
+        address: 203.0.113.7
+        port: 48443
+    Invitation:
+      type: object
+      description: Invitation without its secrets
+      required:
+      - id
+      - name
+      - status
+      - created_at
+      - valid_until
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        status:
+          type: string
+          enum:
+          - open
+          - redeemed
+          - expired
+        created_at:
+          type: string
+          format: date-time
+        valid_until:
+          type: string
+          format: date-time
+        profile_id:
+          type: string
+        device_id:
+          type: string
+          description: Device that redeemed it
+        invited_by:
+          type: string
+          description: Device (or token without one) that created it with the permission `invite`; missing if somebody with `manage` did
+        waiting:
+          type: boolean
+          description: true while the device waits for approval
+    InvitationCreation:
+      type: object
+      description: Input for a new invitation
+      required:
+      - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+        profile_id:
+          type: string
+          description: Profile of the new device (age rating, playback positions, watchlist); without it, the device gets a new profile with the name of the invitation and the age rating of the default profile
+        valid_days:
+          type: integer
+          minimum: 1
+          maximum: 30
+          default: 7
+          description: With the permission `invite` always 1
+    NewInvitation:
+      type: object
+      description: New invitation with link and code
+      required:
+      - invitation
+      - link
+      properties:
+        invitation:
+          "$ref": "#/components/schemas/Invitation"
+        link:
+          type: string
+          description: "Everything after # stays on the device: v, a (addresses), k (key fingerprint), i (ID), s (secret), n (server name), c (long_code without hyphens)"
+        code:
+          type: string
+          description: 16 characters in groups of four; missing without a public IPv4 address or with a port a code cannot name
+        code_valid_until:
+          type: string
+          format: date-time
+        long_code:
+          type: string
+          description: 20 characters in groups of four, valid as long as the link; missing without a public IPv4 address or with a port a code cannot name
+    InvitationChallenge:
+      type: object
+      description: Challenge for one attempt
+      required:
+      - id
+      - nonce
+      properties:
+        id:
+          type: string
+        nonce:
+          type: string
+    InvitationRedemption:
+      type: object
+      description: Proof that the device knows the secret
+      required:
+      - challenge_id
+      - client_nonce
+      - proof
+      - device_name
+      - device_kind
+      - platform
+      properties:
+        challenge_id:
+          type: string
+        client_nonce:
+          type: string
+          minLength: 16
+          maxLength: 128
+        proof:
+          type: string
+        invitation_id:
+          type: string
+          description: From the link; missing with a code
+        device_name:
+          type: string
+        device_kind:
+          "$ref": "#/components/schemas/DeviceKind"
+        platform:
+          type: string
+        capabilities:
+          "$ref": "#/components/schemas/Capabilities"
+    InvitationResult:
+      type: object
+      description: Access of the new device
+      required:
+      - device_id
+      - token
+      - token_id
+      - permissions
+      - server_proof
+      - server_id
+      - server_name
+      - addresses
+      properties:
+        device_id:
+          type: string
+        token:
+          type: string
+        token_id:
+          type: string
+        permissions:
+          type: array
+          items:
+            "$ref": "#/components/schemas/Permission"
+        server_proof:
+          type: string
+          description: Check before keeping the token
+        server_id:
+          type: string
+        server_name:
+          type: string
+        addresses:
+          type: array
+          items:
+            type: string
+          description: "host:port under which the server is reachable from outside"
+        waiting:
+          type: boolean
+          description: true if the owner has to approve the device first; until then every request gets `403` `approval_pending`
+    AwayOffer:
+      type: object
+      description: Only for a paired device released for it, and only at home with access from the internet set up
+      required:
+      - addresses
+      - active
+      properties:
+        addresses:
+          type: array
+          items:
+            type: string
+          description: "host:port under which the server is reachable from outside"
+        active:
+          type: boolean
+          description: The device has a valid access for outside; otherwise fetch one with `POST /me/away`
+    AwayPass:
+      type: object
+      description: Access of a paired device for outside
+      required:
+      - device_id
+      - token
+      - addresses
+      properties:
+        device_id:
+          type: string
+        token:
+          type: string
+        addresses:
+          type: array
+          items:
+            type: string
+          description: "host:port under which the server is reachable from outside"
     PairingResult:
       type: object
       required:
@@ -9356,6 +9964,15 @@ components:
           - string
           - 'null'
           description: Active profile of the device (the default profile if none was chosen)
+        may_invite:
+          type: boolean
+          description: true if it may create invitations (permission `invite`)
+        away_allowed:
+          type: boolean
+          description: true if it may fetch an access for outside (`POST /me/away`)
+        guest:
+          type: boolean
+          description: true if it came with an invitation and has only that access
       example:
         id: ger-living-room
         name: Living room
@@ -11399,6 +12016,12 @@ components:
           - string
           - 'null'
           description: PIN of the profile
+        may_invite:
+          type: boolean
+          description: Only with `manage` and only for a device paired at home. false also withdraws its open invitations
+        away_allowed:
+          type: boolean
+          description: Only with `manage` and only for a device paired at home. false also ends its access for outside
     JobClaim:
       type: object
       required:

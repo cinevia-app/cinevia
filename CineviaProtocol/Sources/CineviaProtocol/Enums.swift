@@ -15,7 +15,10 @@ public struct Permission: OpenEnum {
     /// Only `GET /metrics` (Prometheus; server session 24).
     public static let measure: Self = "measure"
 
-    public static let known: [Self] = [.read, .play, .control, .maintain, .convert, .manage, .measure]
+    /// Invite someone to watch from away (`POST /invitations`), nothing else; granted per device by whoever has `manage`.
+    public static let invite: Self = "invite"
+
+    public static let known: [Self] = [.read, .play, .control, .maintain, .convert, .manage, .measure, .invite]
 }
 
 /// Optional part of the protocol (`ServerInfo.extensions`).
@@ -63,10 +66,13 @@ public struct Extension: OpenEnum {
     /// Approval on the server (`POST /pairing/{id}/approve`, fields `identifier`, `approved`, `code` in `PairingProcess`;
     /// server session 86): a device polls `GET /pairing/{id}` and confirms by itself as soon as `code` is present.
     public static let pairingApproval: Self = "pairing_approval"
+    /// Devices away from home can be invited (`/invitations`); only if the server has a port and an address for it.
+    public static let invitations: Self = "invitations"
 
     public static let known: [Self] = [.hlsRemux, .discImageContent, .subtitleImages, .subtitleWebvttOcr, .federation, .converter, .mcp, .dlna,
                                          .findings, .update, .sourcesRuntime, .setup, .angle, .matchReason,
-                                         .health, .metrics, .pairingWaiting, .restartAnnouncement, .hlsDiscImage, .companionAudio, .pairingApproval]
+                                         .health, .metrics, .pairingWaiting, .restartAnnouncement, .hlsDiscImage, .companionAudio, .pairingApproval,
+                                         .invitations]
     /// What `cinevia-server` reports from 0.3.0 on besides the base parts (added since 0.2.0).
     public static let since020: [Self] = [.findings, .update, .sourcesRuntime, .setup, .angle, .matchReason,
                                          .health, .metrics, .pairingWaiting, .restartAnnouncement, .hlsDiscImage, .companionAudio, .pairingApproval]

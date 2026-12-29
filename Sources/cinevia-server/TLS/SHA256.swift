@@ -44,27 +44,35 @@ struct SHA256 {
     }
 
     private mutating func block(_ d: UnsafeBufferPointer<UInt8>, _ o: Int) {
-        // No heap: message schedule on the stack, state in local variables.
+        // No heap: message schedule on the stack.
         withUnsafeTemporaryAllocation(of: UInt32.self, capacity: 64) { w in
             let p = d.baseAddress! + o
             for t in 0..<16 {
                 w[t] = UInt32(p[4 * t]) << 24 | UInt32(p[4 * t + 1]) << 16 | UInt32(p[4 * t + 2]) << 8 | UInt32(p[4 * t + 3])
             }
-            for t in 16..<64 {
-                let s0 = w[t - 15].rotr(7) ^ w[t - 15].rotr(18) ^ (w[t - 15] >> 3)
-                let s1 = w[t - 2].rotr(17) ^ w[t - 2].rotr(19) ^ (w[t - 2] >> 10)
-                w[t] = w[t - 16] &+ s0 &+ w[t - 7] &+ s1
-            }
-            var a = h[0], b = h[1], c = h[2], e4 = h[3], e = h[4], f = h[5], g = h[6], hh = h[7]
-            Self.k.withUnsafeBufferPointer { k in
-                for t in 0..<64 {
-                    let t1 = hh &+ (e.rotr(6) ^ e.rotr(11) ^ e.rotr(25)) &+ ((e & f) ^ (~e & g)) &+ k[t] &+ w[t]
-                    let t2 = (a.rotr(2) ^ a.rotr(13) ^ a.rotr(22)) &+ ((a & b) ^ (a & c) ^ (b & c))
-                    hh = g; g = f; f = e; e = e4 &+ t1; e4 = c; c = b; b = a; a = t1 &+ t2
-                }
-            }
-            h[0] &+= a; h[1] &+= b; h[2] &+= c; h[3] &+= e4; h[4] &+= e; h[5] &+= f; h[6] &+= g; h[7] &+= hh
+            h.withUnsafeMutableBufferPointer { Self.compress($0.baseAddress!, w.baseAddress!) }
         }
+    }
+
+    /// State after one full block of 64 bytes (HMAC key block, PBKDF2.swift).
+    static func state(after block: [UInt8]) -> [UInt32] { var s = SHA256(); s.update(block); return s.h }
+
+    /// One block: `h` are the 8 state words, `w` 64 words of which the first 16 are the message.
+    static func compress(_ h: UnsafeMutablePointer<UInt32>, _ w: UnsafeMutablePointer<UInt32>) {
+        for t in 16..<64 {
+            let s0 = w[t - 15].rotr(7) ^ w[t - 15].rotr(18) ^ (w[t - 15] >> 3)
+            let s1 = w[t - 2].rotr(17) ^ w[t - 2].rotr(19) ^ (w[t - 2] >> 10)
+            w[t] = w[t - 16] &+ s0 &+ w[t - 7] &+ s1
+        }
+        var a = h[0], b = h[1], c = h[2], e4 = h[3], e = h[4], f = h[5], g = h[6], hh = h[7]
+        k.withUnsafeBufferPointer { k in
+            for t in 0..<64 {
+                let t1 = hh &+ (e.rotr(6) ^ e.rotr(11) ^ e.rotr(25)) &+ ((e & f) ^ (~e & g)) &+ k[t] &+ w[t]
+                let t2 = (a.rotr(2) ^ a.rotr(13) ^ a.rotr(22)) &+ ((a & b) ^ (a & c) ^ (b & c))
+                hh = g; g = f; f = e; e = e4 &+ t1; e4 = c; c = b; b = a; a = t1 &+ t2
+            }
+        }
+        h[0] &+= a; h[1] &+= b; h[2] &+= c; h[3] &+= e4; h[4] &+= e; h[5] &+= f; h[6] &+= g; h[7] &+= hh
     }
 }
 

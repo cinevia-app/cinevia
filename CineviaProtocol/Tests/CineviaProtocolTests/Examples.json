@@ -1,5 +1,5 @@
 {
-  "source_sha256": "4c552b94af0ddfdbfee38d47dff758cbf623e39ca126ad3fe8248d641eee283f",
+  "source_sha256": "eae14000bceef57ea2bdc0ac55ca1152d29a8e332f8aa7889a72039432869cd4",
   "schemas": [
     "CatalogExport",
     "Problem",
@@ -41,6 +41,17 @@
     "PairingRequest",
     "PairingProcess",
     "PairingWaiting",
+    "AwayInfo",
+    "AwayChange",
+    "AwayCheck",
+    "Invitation",
+    "InvitationCreation",
+    "NewInvitation",
+    "InvitationChallenge",
+    "InvitationRedemption",
+    "InvitationResult",
+    "AwayOffer",
+    "AwayPass",
     "PairingResult",
     "Token",
     "MatchStatus",
@@ -145,7 +156,8 @@
       "maintain",
       "convert",
       "manage",
-      "measure"
+      "measure",
+      "invite"
     ],
     "MediaKind": [
       "video",
@@ -190,7 +202,8 @@
       "restart_announcement",
       "hls_disc_image",
       "companion_audio",
-      "pairing_approval"
+      "pairing_approval",
+      "invitations"
     ],
     "BackupChecked.result": [
       "ok",
@@ -246,6 +259,19 @@
       "paired",
       "expired",
       "discarded"
+    ],
+    "AwayCheck.status": [
+      "reachable",
+      "other_address",
+      "other_device",
+      "closed",
+      "too_many",
+      "unavailable"
+    ],
+    "Invitation.status": [
+      "open",
+      "redeemed",
+      "expired"
     ],
     "MatchStatus": [
       "confirmed",
@@ -644,6 +670,7 @@
       "size"
     ],
     "Me": [
+      "away",
       "device_id",
       "name",
       "permissions",
@@ -876,6 +903,83 @@
       "platform",
       "status",
       "valid_until"
+    ],
+    "AwayInfo": [
+      "addresses",
+      "approval",
+      "check_service",
+      "container",
+      "local_address",
+      "port",
+      "suggested_port"
+    ],
+    "AwayChange": [
+      "addresses",
+      "approval",
+      "enabled",
+      "port"
+    ],
+    "AwayCheck": [
+      "address",
+      "port",
+      "status"
+    ],
+    "Invitation": [
+      "created_at",
+      "device_id",
+      "id",
+      "invited_by",
+      "name",
+      "profile_id",
+      "status",
+      "valid_until",
+      "waiting"
+    ],
+    "InvitationCreation": [
+      "name",
+      "profile_id",
+      "valid_days"
+    ],
+    "NewInvitation": [
+      "code",
+      "code_valid_until",
+      "invitation",
+      "link",
+      "long_code"
+    ],
+    "InvitationChallenge": [
+      "id",
+      "nonce"
+    ],
+    "InvitationRedemption": [
+      "capabilities",
+      "challenge_id",
+      "client_nonce",
+      "device_kind",
+      "device_name",
+      "invitation_id",
+      "platform",
+      "proof"
+    ],
+    "InvitationResult": [
+      "addresses",
+      "device_id",
+      "permissions",
+      "server_id",
+      "server_name",
+      "server_proof",
+      "token",
+      "token_id",
+      "waiting"
+    ],
+    "AwayOffer": [
+      "active",
+      "addresses"
+    ],
+    "AwayPass": [
+      "addresses",
+      "device_id",
+      "token"
     ],
     "PairingResult": [
       "device_id",
@@ -1388,12 +1492,15 @@
       "video"
     ],
     "Device": [
+      "away_allowed",
       "capabilities",
       "connected",
       "controllable",
+      "guest",
       "id",
       "kind",
       "last_connected",
+      "may_invite",
       "name",
       "platform",
       "profile_id",
@@ -1871,7 +1978,9 @@
       "path"
     ],
     "DeviceChange": [
+      "away_allowed",
       "capabilities",
+      "may_invite",
       "name",
       "pin",
       "profile_id"
@@ -2679,6 +2788,150 @@
         "status": 404,
         "code": "not_found",
         "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "GET /invitations response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "POST /invitations response 400 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "invalid_request",
+        "detail": "Field tmdb_id: integer expected",
+        "fields": [
+          {
+            "field": "tmdb_id",
+            "message": "integer expected"
+          }
+        ]
+      }
+    },
+    {
+      "place": "POST /invitations response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "POST /invitations response 404 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "not_found",
+        "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "DELETE /invitations/{invitation_id} response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "DELETE /invitations/{invitation_id} response 404 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "not_found",
+        "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "POST /invitations/{invitation_id}/approve response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "POST /invitations/{invitation_id}/approve response 404 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "not_found",
+        "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "POST /invitations/redeem response 400 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "invalid_request",
+        "detail": "Field tmdb_id: integer expected",
+        "fields": [
+          {
+            "field": "tmdb_id",
+            "message": "integer expected"
+          }
+        ]
+      }
+    },
+    {
+      "place": "GET /away response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "PATCH /away response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "POST /away/check response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
       }
     },
     {
@@ -7207,6 +7460,41 @@
         "platform": "tvos",
         "code": "381204",
         "identifier": "41C2"
+      }
+    },
+    {
+      "place": "components/schemas/AwayInfo",
+      "type": "AwayInfo",
+      "value": {
+        "port": 48443,
+        "addresses": [
+          "home.example.org:48443"
+        ],
+        "check_service": "check.example.org",
+        "suggested_port": 48443,
+        "local_address": "192.168.1.20",
+        "container": false,
+        "approval": false
+      }
+    },
+    {
+      "place": "components/schemas/AwayChange",
+      "type": "AwayChange",
+      "value": {
+        "enabled": true,
+        "port": 48443,
+        "addresses": [
+          "home.example.org"
+        ]
+      }
+    },
+    {
+      "place": "components/schemas/AwayCheck",
+      "type": "AwayCheck",
+      "value": {
+        "status": "reachable",
+        "address": "203.0.113.7",
+        "port": 48443
       }
     },
     {

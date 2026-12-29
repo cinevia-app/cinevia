@@ -12,6 +12,20 @@ struct Configuration: Codable, Equatable, Sendable {
     var sources: [String] = []
     var address: String = "::"
     var port: Int = 8443
+    /// Second port for access from the internet, with a short list of routes (HTTP/AwayEntrance.swift); nil = off.
+    /// `PATCH /away` (web interface) switches it at runtime and takes precedence (AwayAccess.swift).
+    /// Only this port may be forwarded in the router, never `port`.
+    var awayPort: Int?
+    /// Names or addresses of this line on the internet for invitations, e.g. the router's DynDNS name; with `:port` if the
+    /// router forwards a different port than `awayPort`.
+    var awayAddresses: [String] = []
+    /// Web page in invitation links (`https://...`); empty: the link opens the app directly.
+    var awayPage: String = ""
+    /// Service that checks from outside whether the router lets `awayPort` through (`https://.../v1/check`,
+    /// services/reach-check); asked only on request, empty: no check. The default is run by the makers of Cinevia.
+    var awayCheck: String = "https://reach.juergenkoller.software/v1/check"
+    /// At most this many Mbit/s for everybody on the away port together; 0 = no limit.
+    var awayMbits: Int = 0
     var tls: Bool = true
     var certificate: String?
     var key: String?
@@ -184,7 +198,7 @@ struct Configuration: Codable, Equatable, Sendable {
     }
 
     enum CodingKeys: String, CodingKey, CaseIterable {
-        case sources, address, port, tls, certificate, key, blockKiB, readAheadMiB, ingestAllSeconds, logLevel
+        case sources, address, port, awayPort, awayAddresses, awayPage, awayCheck, awayMbits, tls, certificate, key, blockKiB, readAheadMiB, ingestAllSeconds, logLevel
         case name, pairingOpen, mcpPairing, bonjour, inventoryList, lookup, tmdbKey, lookupContact, sidecars, doubleRepair, doubleRepairProbe, integrityCheck, linksAfterOutside, webFolder, corsOrigins
         case idleSeconds, connectionsPerClient, connectionsTotal, ingestAfterIdleSeconds
         case tokenRuntimeDays, conversionNightWindow, conversionOrder, requestsPerSecond, requestsPeak
@@ -196,6 +210,17 @@ struct Configuration: Codable, Equatable, Sendable {
 
     func check() throws {
         guard (1...65535).contains(port) else { throw ConfigurationError.value("port", "\(port)") }
+        if let a = awayPort {
+            guard (1...65535).contains(a), a != port else { throw ConfigurationError.value("awayPort", "\(a)") }
+            guard tls else { throw ConfigurationError.value("awayPort", "\(a) without tls") }
+        }
+        // Checked even without awayPort: the web interface can switch the access on later
+        do {
+            if let x = awayAddresses.first(where: { AwayPlace.parse($0, standard: 1) == nil }) { throw ConfigurationError.value("awayAddresses", x) }
+            guard awayPage.isEmpty || (awayPage.hasPrefix("https://") && !awayPage.contains("#")) else { throw ConfigurationError.value("awayPage", awayPage) }
+            guard awayCheck.isEmpty || (awayCheck.hasPrefix("https://") && Fetch.parse(awayCheck) != nil) else { throw ConfigurationError.value("awayCheck", awayCheck) }
+            guard (0...10_000).contains(awayMbits) else { throw ConfigurationError.value("awayMbits", "\(awayMbits)") }
+        }
         guard (16...65536).contains(blockKiB) else { throw ConfigurationError.value("blockKiB", "\(blockKiB)") }
         guard (1...1024).contains(readAheadMiB) else { throw ConfigurationError.value("readAheadMiB", "\(readAheadMiB)") }
         if (certificate == nil) != (key == nil) {
@@ -249,6 +274,11 @@ struct PartialConfiguration: Codable {
     var sources: [String]?
     var address: String?
     var port: Int?
+    var awayPort: Int?
+    var awayAddresses: [String]?
+    var awayPage: String?
+    var awayCheck: String?
+    var awayMbits: Int?
     var tls: Bool?
     var certificate: String?
     var key: String?
@@ -314,6 +344,11 @@ struct PartialConfiguration: Codable {
         if let sources { k.sources = sources }
         if let address { k.address = address }
         if let port { k.port = port }
+        if let awayPort { k.awayPort = awayPort }
+        if let awayAddresses { k.awayAddresses = awayAddresses }
+        if let awayPage { k.awayPage = awayPage.withoutBorder(" ") }
+        if let awayCheck { k.awayCheck = awayCheck.withoutBorder(" ") }
+        if let awayMbits { k.awayMbits = awayMbits }
         if let tls { k.tls = tls }
         if let certificate { k.certificate = certificate }
         if let key { k.key = key }

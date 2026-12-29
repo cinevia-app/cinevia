@@ -55,7 +55,9 @@ struct PermissionMatrixTests {
             let now = Posix.now
             var tokens: [(String, Set<Permission>?, String?)] = [("no token", nil, nil)]
             for r in PermissionMatrix.allPermissions {
-                let (_, hidden) = try z.create(name: "only \(r.rawValue)", permissions: [r], now: now)
+                // `invite` only counts for a device paired at home
+                let device = r == .invite ? try z.deviceCreate(name: "Inviting", kind: "tv", platform: "tvos", client: "", now: now).number : nil
+                let (_, hidden) = try z.create(name: "only \(r.rawValue)", permissions: [r], device: device, now: now)
                 tokens.append((r.rawValue, [r], hidden))
             }
             // foreign objects for the paths with "own or manage"

@@ -30,10 +30,13 @@ final class MediaStream {
     /// The server has sent the headers; the subscription already exists then (it is created right after).
     var connected: Bool { ((try? String(contentsOfFile: file + ".head", encoding: .utf8)) ?? "").contains(" 200") }
 
+    static func text(_ file: String) -> String { (try? String(contentsOfFile: file, encoding: .utf8)) ?? "" }
     var text: String { (try? String(contentsOfFile: file, encoding: .utf8)) ?? "" }
 
     /// (id, event, data) per block.
-    var events: [(id: String?, type: String?, data: [String: Any])] {
+    var events: [(id: String?, type: String?, data: [String: Any])] { Self.events(text) }
+
+    static func events(_ text: String) -> [(id: String?, type: String?, data: [String: Any])] {
         text.components(separatedBy: "\n\n").compactMap { block in
             var id: String?, type: String?, data: [String: Any] = [:]
             for z in block.split(separator: "\n") {

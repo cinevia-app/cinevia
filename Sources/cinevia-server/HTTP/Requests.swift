@@ -69,6 +69,19 @@ struct Services: Sendable {
     var connections = Connections()
     /// Failed attempts and requests per source address during pairing.
     var attemptLimit = AttemptLimit()
+    /// Invitations for devices away from home (Requests+Invitations.swift).
+    var invitations = Invitations()
+    /// Access from the internet, switched at runtime (AwayAccess.swift).
+    let away = AwayAccess()
+    /// Addresses for invitations; nil = away port off.
+    var awayPlace: AwayPlace? { get { away.place } nonmutating set { away.place = newValue } }
+    /// Check from outside whether the router lets the away port through (Requests+Away.swift).
+    var awayCheck: AwayChecker { get { away.checker } nonmutating set { away.checker = newValue } }
+    /// Limit for the away port; nil = none, always nil at home.
+    var uploadLimit: UploadLimit?
+    /// Connections per token, for revocation.
+    let openChannels = OpenChannels()
+    let strangerLog = StrangerLog()
     /// Audit log (file `audit.jsonl` in the data directory, `GET /audit`).
     var audit = Audit()
     /// Lifetime of new tokens after pairing and renewal (seconds); nil = no expiry.
@@ -122,6 +135,15 @@ enum Target: Equatable {
     case pairingProcess(String)
     case pairingConfirm(String)
     case pairingApprove(String)
+    /// `GET`/`POST /invitations`, `DELETE /invitations/{id}`, `POST /invitations/challenge` and `/redeem`
+    case invitations
+    case invitation(String)
+    case invitationApprove(String)
+    case invitationChallenge
+    case invitationRedeem
+    /// `GET`, `PATCH /away`, `POST /away/check`
+    case away
+    case awayCheck
     case tokens
     case token(String)
     case titleList
@@ -183,6 +205,8 @@ enum Target: Equatable {
     case me
     /// `POST /me/renew`
     case meRenew
+    /// `POST /me/away`
+    case meAway
     /// `GET`/`POST /profiles`
     case profiles
     /// `GET`/`PATCH`/`DELETE /profiles/{id}`
@@ -242,6 +266,13 @@ enum Target: Equatable {
         case (2, "pairing"): self = .pairingProcess(t[1])
         case (3, "pairing") where t[2] == "confirm": self = .pairingConfirm(t[1])
         case (3, "pairing") where t[2] == "approve": self = .pairingApprove(t[1])
+        case (1, "away"): self = .away
+        case (2, "away") where t[1] == "check": self = .awayCheck
+        case (1, "invitations"): self = .invitations
+        case (2, "invitations") where t[1] == "challenge": self = .invitationChallenge
+        case (2, "invitations") where t[1] == "redeem": self = .invitationRedeem
+        case (2, "invitations"): self = .invitation(t[1])
+        case (3, "invitations") where t[2] == "approve": self = .invitationApprove(t[1])
         case (1, "tokens"): self = .tokens
         case (2, "tokens"): self = .token(t[1])
         case (1, "titles"): self = .titleList
@@ -295,6 +326,7 @@ enum Target: Equatable {
         case (2, "review") where t[1] == "duplicates": self = .duplicates
         case (1, "me"): self = .me
         case (2, "me") where t[1] == "renew": self = .meRenew
+        case (2, "me") where t[1] == "away": self = .meAway
         case (1, "profiles"): self = .profiles
         case (2, "profiles"): self = .profile(t[1])
         case (1, "audit"): self = .audit
@@ -344,6 +376,13 @@ enum Target: Equatable {
         case .pairingProcess: "/pairing/{pairing_id}"
         case .pairingConfirm: "/pairing/{pairing_id}/confirm"
         case .pairingApprove: "/pairing/{pairing_id}/approve"
+        case .away: "/away"
+        case .awayCheck: "/away/check"
+        case .invitations: "/invitations"
+        case .invitation: "/invitations/{invitation_id}"
+        case .invitationApprove: "/invitations/{invitation_id}/approve"
+        case .invitationChallenge: "/invitations/challenge"
+        case .invitationRedeem: "/invitations/redeem"
         case .tokens: "/tokens"
         case .token: "/tokens/{token_id}"
         case .titleList: "/titles"
@@ -389,6 +428,7 @@ enum Target: Equatable {
         case .duplicates: "/review/duplicates"
         case .me: "/me"
         case .meRenew: "/me/renew"
+        case .meAway: "/me/away"
         case .profiles: "/profiles"
         case .profile: "/profiles/{profile_id}"
         case .audit: "/audit"
@@ -443,7 +483,7 @@ enum Target: Equatable {
         switch self {
         case .server, .pairingProcess, .titleList, .genres, .series, .seriesEpisodes, .seriesImage, .title, .variants, .image, .candidateImage, .file, .stream, .hls, .devices: [.GET, .HEAD]
         case .content, .titleStream, .chapters, .subtitles, .subtitleTrack, .subtitleImage: [.GET, .HEAD]
-        case .pairingConfirm, .pairingApprove, .claim, .batch, .enqueue, .sourceCleanUp, .sourceScan, .jobRetry, .devicePlayback, .deviceCommands, .negotiate, .duplicates, .meRenew, .setup, .checkForUpdate, .installUpdate: [.POST]
+        case .pairingConfirm, .pairingApprove, .claim, .batch, .enqueue, .sourceCleanUp, .sourceScan, .jobRetry, .devicePlayback, .deviceCommands, .negotiate, .duplicates, .meRenew, .meAway, .setup, .checkForUpdate, .installUpdate: [.POST]
         case .pairing, .sources: [.GET, .HEAD, .POST]
         case .source: [.GET, .HEAD, .DELETE]
         case .device: [.GET, .HEAD, .PATCH, .DELETE]
@@ -460,7 +500,10 @@ enum Target: Equatable {
         case .titleProgress, .listItem: [.GET, .HEAD, .PUT, .DELETE]
         case .list: [.GET, .HEAD]
         case .offset: [.GET, .HEAD, .PUT]
-        case .tokens, .jobs: [.GET, .HEAD, .POST]
+        case .invitationChallenge, .invitationRedeem, .invitationApprove, .awayCheck: [.POST]
+        case .invitation: [.DELETE]
+        case .tokens, .jobs, .invitations: [.GET, .HEAD, .POST]
+        case .away: [.GET, .HEAD, .PATCH]
         case .token: [.DELETE]
         case .identity, .checkReports: [.GET, .HEAD, .PUT]
         case .events: [.GET]
@@ -475,11 +518,16 @@ enum Target: Equatable {
         /// Valid token, the endpoint checks the permission itself.
         case token
         case permission(Permission)
+        /// One of the two is enough; the first one, the narrow one, only counts for a device paired at home.
+        case either(Permission, Permission)
     }
 
     func registration(_ m: HTTPMethod) -> Login {
         switch self {
-        case .server, .health, .pairingProcess, .pairingConfirm, .setup: .none
+        case .server, .health, .pairingProcess, .pairingConfirm, .setup, .invitationChallenge, .invitationRedeem: .none
+        case .invitations, .invitation: .either(.invite, .manage)
+        case .invitationApprove, .away, .awayCheck: .permission(.manage)
+        case .meAway: .permission(.play)
         case .pairing: m == .POST ? .none : .permission(.manage)
         case .pairingApprove: .permission(.manage)
         case .setupDrives, .update, .checkForUpdate, .installUpdate, .updateChannelCertificate,
@@ -577,7 +625,9 @@ final class RequestHandler: ChannelInboundHandler, RemovableChannelHandler {
     /// The running request came in as `/api/v1` (LegacyV1): JSON answers are written back in v1 names.
     var legacyV1 = false
 
-    init(services: Services) { self.services = services }
+    let entrance: Entrance
+
+    init(services: Services, entrance: Entrance = .home) { self.services = services; self.entrance = entrance }
 
     static func connectionKey(_ h: RequestHandler) -> String { "connection:\(UInt(bitPattern: ObjectIdentifier(h).hashValue))" }
 
@@ -588,9 +638,12 @@ final class RequestHandler: ChannelInboundHandler, RemovableChannelHandler {
         guard let limit = services.requestLimit,
               case let .refused(waitFor, report, previously) = limit.check(key, weight: weight) else { return false }
         services.measuredValues.refused()
-        if report {
+        let stranger = entrance == .away && token == nil
+        if report, let left = stranger ? services.strangerLog.due() : 0 {
             let who = token.map { "\($0.id) (\($0.name))" } ?? "connection from \(Self.source(context))"
-            let path = k.uri.split(separator: "?", maxSplits: 1).first.map(String.init) ?? k.uri
+            // A stranger's path stays out of the log, it can be anything
+            let path = stranger ? route : String((k.uri.split(separator: "?", maxSplits: 1).first.map(String.init) ?? k.uri).prefix(200))
+            let previously = previously + left
             services.logger.warning("Request limit: \(who) over \(Int(limit.perSecond)) per second (\(k.method.rawValue) \(path))\(previously > 0 ? ", \(previously) refused before" : "")")
             services.audit.writeFile("request_limit", from: token.map { "token:" + $0.id } ?? "address:" + Self.source(context),
                                     "\(k.method.rawValue) \(path): over \(Int(limit.perSecond)) requests per second\(previously > 0 ? ", \(previously) refused before" : "")")
@@ -610,7 +663,7 @@ final class RequestHandler: ChannelInboundHandler, RemovableChannelHandler {
             header = h; body = nil; tooLarge = false; limit = Self.atMostBody
             // Result as a stream, except as a JSON reference to a file the converter wrote into the source
             // itself, or as a thumbnail (JPEG, in memory up to 2 MiB)
-            if h.method == .PUT, case let .result(id)? = Target(uri: h.uri) {
+            if entrance == .home, h.method == .PUT, case let .result(id)? = Target(uri: h.uri) {
                 if Self.isJPEG(h.headers) { limit = Self.atMostImage }
                 else if Self.isWebVTT(h.headers) { limit = Catalog.detectedAtMost }
                 else if !Self.isJSON(h.headers) { beginUpload(context, h, id) }
@@ -644,6 +697,7 @@ final class RequestHandler: ChannelInboundHandler, RemovableChannelHandler {
 
     func channelInactive(context: ChannelHandlerContext) {
         services.requestLimit?.forget(Self.connectionKey(self))
+        services.openChannels.forget(context.channel)
         delivery?.cancel()
         delivery = nil
         upload?.cancel()
@@ -666,6 +720,11 @@ final class RequestHandler: ChannelInboundHandler, RemovableChannelHandler {
         weight = nil
         fromConverter = false
         route = "unknown"
+        if entrance == .away, LegacyV1.isV1(k.uri) || Target(uri: k.uri)?.reachableAway(k.method) != true {
+            route = "away_refused"
+            if limited(context, k, Self.connectionKey(self), weight: 1) { return }
+            return failure(context, k, .notFound, "not_found", Message("path_unknown", ["path": .text(k.uri.split(separator: "?", maxSplits: 1, omittingEmptySubsequences: false).first.map(String.init) ?? "")]))
+        }
         legacyV1 = LegacyV1.isV1(k.uri)
         var k = k, content = content
         if legacyV1 {
@@ -698,7 +757,8 @@ final class RequestHandler: ChannelInboundHandler, RemovableChannelHandler {
             weight = RequestLimit.weight(limit: Query(k.uri).earliest("limit").flatMap { Int($0) })
             if limited(context, k, Self.connectionKey(self), weight: weight!) { return }
         }
-        if target.registration(k.method) == .none { return runFrom(context, k, target, content, token: nil) }
+        // On the away port nothing answers without a token, not even the self-description
+        if entrance == .home || target.isInvitation, target.registration(k.method) == .none { return runFrom(context, k, target, content, token: nil) }
 
         guard let secret = Self.bearer(k.headers) else {
             if let z = Query(k.uri).earliest("access"), let file = target.mediaFile {
@@ -708,7 +768,7 @@ final class RequestHandler: ChannelInboundHandler, RemovableChannelHandler {
             }
             return notRegistered(context, k, Message("token_missing"))
         }
-        if secret.hasPrefix(PlaceKey.prefix) { return placeRegister(context, k, target, secret, content) }
+        if entrance == .home, secret.hasPrefix(PlaceKey.prefix) { return placeRegister(context, k, target, secret, content) }
         register(context, k, target, secret) { token in
             guard let reference = target.approvalReference else { return self.runFrom(context, k, target, content, token: token) }
             self.approved(context, k, reference, token) { self.runFrom(context, k, target, content, token: token) }
@@ -738,10 +798,17 @@ final class RequestHandler: ChannelInboundHandler, RemovableChannelHandler {
                   _ next: @escaping (AccessGrant.Token) -> Void) {
         let access = services.access
         inPool(context, k, { try access.check(secret, now: Posix.now) }) { token in
-            guard let token else { return self.notRegistered(context, k, Message("token_invalid")) }
+            guard let token = token?.at(self.entrance) else { return self.notRegistered(context, k, Message("token_invalid")) }
+            // Before anything else: neither a place among the known connections nor an answer about the library
+            guard !token.waiting else { return self.failure(context, k, .forbidden, "approval_pending", Message("approval_pending")) }
             if case let .permission(r) = target.registration(k.method), !token.may(r) {
                 return self.failure(context, k, .forbidden, "permission_missing", Message("permission_needed", ["permission": .text(r.rawValue)]))
             }
+            if case let .either(a, b) = target.registration(k.method), !token.may(b), !token.may(a) || token.device == nil || token.away {
+                return self.failure(context, k, .forbidden, "permission_missing", Message("permission_needed", ["permission": .text(a.rawValue)]))
+            }
+            self.services.connections.known(context.channel)
+            self.services.openChannels.note(context.channel, token)
             if let g = self.weight, self.limited(context, k, token.id, weight: g, token: token) { return }
             next(token)
         }
@@ -768,9 +835,11 @@ final class RequestHandler: ChannelInboundHandler, RemovableChannelHandler {
             return notRegistered(context, k, Message("access_invalid"))
         }
         inPool(context, k, { try access.token(number: number) }) { token in
-            guard let token, token.validUntil.map({ $0 > Posix.now }) ?? true, token.may(.play) else {
+            guard let token = token?.at(self.entrance), !token.waiting, token.validUntil.map({ $0 > Posix.now }) ?? true, token.may(.play) else {
                 return self.notRegistered(context, k, Message("access_revoked"))
             }
+            self.services.connections.known(context.channel)
+            self.services.openChannels.note(context.channel, token)
             next(token)
         }
     }
@@ -795,6 +864,16 @@ final class RequestHandler: ChannelInboundHandler, RemovableChannelHandler {
         case let (.pairingProcess(id), _): pairingStatus(context, k, id)
         case let (.pairingConfirm(id), _): pairingConfirm(context, k, id, content)
         case let (.pairingApprove(id), _): pairingApprove(context, k, id, token!)
+        case (.away, .PATCH): awayChange(context, k, content, token!)
+        case (.away, _): awayInfo(context, k)
+        case (.awayCheck, _): awayCheck(context, k, token!)
+        case (.invitations, .POST): invitationCreate(context, k, content, token!)
+        case (.invitations, _): invitationsList(context, k, token!)
+        case let (.invitationApprove(id), _): invitationApprove(context, k, id, token!)
+        case (.meAway, _): ownAccess(context, k, token!)
+        case let (.invitation(id), _): invitationRemove(context, k, id, token!)
+        case (.invitationChallenge, _): invitationChallenge(context, k)
+        case (.invitationRedeem, _): invitationRedeem(context, k, content)
         case (.tokens, .POST): tokenCreate(context, k, content, token!)
         case (.tokens, _): tokensList(context, k)
         case let (.token(id), _): tokenRevoke(context, k, id, token!)
@@ -946,14 +1025,17 @@ final class RequestHandler: ChannelInboundHandler, RemovableChannelHandler {
 
     private func server(_ context: ChannelHandlerContext, _ k: HTTPRequestHead) {
         // Highest version per major version served: /api/v1 (LegacyV1) and /api/v2
-        let a = ServerDetails(name: services.name, serverId: services.access.serverId,
+        var a = ServerDetails(name: services.name, serverId: services.access.serverId,
                                protocolVersions: [LegacyV1.protocolVersion, WireProtocol.version],
                                software: Program(name: "\(Product.identifier)-server", version: Product.version),
-                               fingerprint: services.fingerprint, extensions: [.hlsRemux, .discImageContent, .subtitleImages] + Extension.since020,
+                               fingerprint: services.fingerprint, extensions: [.hlsRemux, .discImageContent, .subtitleImages] + Extension.since020
+                                   + (services.awayPlace?.addresses.isEmpty == false ? [.invitations] : []),
                                mcpPath: services.mcp == nil ? nil : MCPIntegration.path, pairingOpen: services.pairingOpen,
                                last: lastInfo(), setup: setupStatus(),
                                updateAvailable: services.updater?.available,
                                backupChecked: services.settings?.backupChecked.withLockedValue { $0 })
+        // Away only what a client needs to play, nothing about the machine and its maintenance
+        if entrance == .away { a.mcpPath = nil; a.last = nil; a.updateAvailable = nil; a.backupChecked = nil }
         json(context, k, .ok, JSON.encode(withKey(a)))
     }
 
@@ -1194,11 +1276,14 @@ final class RequestHandler: ChannelInboundHandler, RemovableChannelHandler {
             return failure(context, k, .forbidden, "permission_missing", Message("permission_needed", ["permission": .text("manage")]))
         }
         let access = services.access
-        inPool(context, k, { try access.revoke(number: n) }) { gave in
-            guard gave else { return self.failure(context, k, .notFound, "not_found", Message("token_unknown", ["token_id": .text(id)])) }
+        inPool(context, k, { try access.revokeChain(number: n) }) { gone in
+            guard !gone.isEmpty else { return self.failure(context, k, .notFound, "not_found", Message("token_unknown", ["token_id": .text(id)])) }
             self.services.logger.notice("Token \(id) revoked (by \(own.id))")
             self.services.audit.writeFile("token_revoked", from: own.id, target: id, "revoke")
-            self.services.events.closeNow(token: n)
+            for g in gone {
+                self.services.events.closeNow(token: g)
+                self.services.openChannels.closeNow(token: g, except: context.channel)
+            }
             self.respond(context, k, .noContent, HTTPHeaders(), body: [])
         }
     }

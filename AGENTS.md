@@ -44,8 +44,9 @@ Ground rules while installing:
 - **Show each command before you run it** and explain in one line what it does.
 - **Ask before** anything that changes disks or mounts (`/etc/fstab`, `mkfs`, `mount`), firewall rules,
   users or existing services. **Never** format, repartition or delete anything on a disk with films.
-- **Never expose the server to the internet**: no port forwarding, no tunnels, no `0.0.0.0` exposure on a
-  router. Cinevia is made for the home network.
+- **Never forward the normal port (8443) to the internet**, no "exposed host", no DMZ, no tunnel to it. Watching away from
+  home has its own way since 2.2.0: a separate port that only plays films, switched on by the user in the browser, never by
+  you. Follow [docs/remote-access.md](docs/remote-access.md) (tool `help`, topic `remote_access`); a VPN works too.
 - Verify downloads with `SHA256SUMS` before running them.
 
 ## 3. Connecting an assistant (MCP)
@@ -55,7 +56,7 @@ Codex and other clients: [docs/mcp-clients.md](docs/mcp-clients.md). Short versi
 
 ```bash
 # on the server: a token with only the permissions you need (shown once)
-sudo -u cinevia cinevia-server token create --data /var/lib/cinevia --name claude --permissions read,maintain,manage
+sudo -u cinevia cinevia-server token create --data /var/lib/cinevia --name claude --permissions read,control,maintain,manage
 # on your computer: trust the server's certificate, then add the server
 export NODE_EXTRA_CA_CERTS=~/.cinevia/certificate.pem
 claude mcp add --transport http cinevia https://<server>:8443/mcp --header "Authorization: Bearer mh1_..."
@@ -63,9 +64,9 @@ claude mcp add --transport http cinevia https://<server>:8443/mcp --header "Auth
 
 **First call after connecting:** the prompt `cinevia_introduction` (what Cinevia is, the next steps for this
 server: setup pending, no source, devices to pair, audio) or the tool `status` (version, setup, sources,
-number of titles, waiting pairings, open hints, next steps). Both need only `read`. Help texts for the user are
-resources `cinevia://help/{topic}` (`pairing`, `sources`, `companion_audio`, `backup`, `update`, `privacy`),
-English or German (`?language=en|de`).
+number of titles, waiting pairings, open hints, next steps). Both need only `read`. **Before you answer a how-to question, call
+the tool `help`** (topics `installation`, `apps`, `pairing`, `remote_access`, `discs`, `sources`, `converter`, `companion_audio`, `backup`, `moving`, `update`, `privacy`;
+`language` en or de): its texts fit the server version. The same texts are resources `cinevia://help/{topic}`.
 
 Permissions: `read`, `play`, `control` (remote control), `maintain` (edit catalog, jobs), `convert` (converter),
 `manage` (tokens, devices, settings, updates), `measure` (metrics). Give an assistant the least it needs.
@@ -85,7 +86,10 @@ as needed:
 | Which titles need checking? | `open_matches`, then `set_match` / `confirm_match` with the user |
 | A source shows nothing | `get_source_findings`, `list_source_content`, `scan_source` |
 | A disc is read wrongly | `check_title`, `get_check_reports`; on the server `cinevia-server disc-image <image> --strict` |
-| Converter queue | `jobs_overview`, `retry_job`, `cancel_job` |
+| Converter queue | `jobs_overview`, `list_jobs`, `retry_job`, `cancel_job` |
+| What is playing? Start a film in the living room | `list_devices`, `start_playback`, `control_playback` (the app must be open there) |
+| How do I back up a DVD, Blu-ray, 4K UHD or HD DVD? | `help` topic `discs`; guide and tools: [cinevia-sichern](https://github.com/cinevia-app/cinevia-sichern) |
+| Watching away from home | `help` topic `remote_access` |
 | Pairing a device: where is the code? | web `https://<server>:8443/web/#/pairing`, `sudo cinevia-server pairing show` (`pairing confirm <code>` to approve, `web-link` for a one-time browser link); MCP `pending_pairings` only if the user enabled it (`"mcpPairing": true`) |
 | Update available? | `check_update` (installing it: `install_update`, **only after the user agrees**) |
 

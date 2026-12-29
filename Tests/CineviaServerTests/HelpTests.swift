@@ -19,7 +19,8 @@ struct HelpTests {
     }
 
     @Test func allTopicsBilingual() {
-        #expect(Help.topics.map(\.name) == ["pairing", "sources", "companion_audio", "backup", "update", "privacy"])
+        #expect(Help.topics.map(\.name) == ["installation", "apps", "pairing", "remote_access", "discs", "sources", "converter", "companion_audio",
+                                               "backup", "moving", "update", "privacy"])
         for t in Help.topics {
             #expect(t.text("de").hasPrefix("# ") && t.text("en").hasPrefix("# "), "\(t.name)")
             #expect(t.text("de") != t.text("en") && t.title("de") != t.title("en"), "\(t.name)")
@@ -28,6 +29,16 @@ struct HelpTests {
             let tools = Set(ToolData.Name.all + ToolData.Name.onlyServer)
             let de = Self.codes(t.text("de")).filter { tools.contains($0) }, en = Self.codes(t.text("en")).filter { tools.contains($0) }
             #expect(de == en, "\(t.name): \(de.symmetricDifference(en))")
+        }
+    }
+
+    /// Mistakes that would do harm or lead nowhere: the normal port never belongs in the router, the HD DVD needs its name.
+    @Test func whatMustBeThere() throws {
+        for s in ["de", "en"] {
+            let away = try #require(Help.topic("remote_access")).text(s)
+            #expect(away.contains(s == "de" ? "Nie den normalen Port 8443 freigeben" : "Never forward the normal port 8443"))   // language-check: german-data
+            let discs = try #require(Help.topic("discs")).text(s)
+            for w in ["HD DVD.mkv", "HVDVD_TS", "Xbox 360", "LibreDrive", "1.0.1", "cinevia-app/cinevia-sichern"] { #expect(discs.contains(w), "\(s): \(w)") }
         }
     }
 
@@ -43,9 +54,9 @@ struct HelpTests {
     /// every word in backticks that looks like a tool (a_b) is a tool or a known setting.
     @Test func likeInTheDocs() throws {
         let docs = try Self.docs("docs/installation.de.md") + Self.docs("docs/installation.md") + Self.docs("docs/operations.md")
-            + Self.docs("docs/server.md") + Self.docs("SECURITY.md")
+            + Self.docs("docs/server.md") + Self.docs("SECURITY.md") + Self.docs("docs/remote-access.md")
         let tools = Set(ToolData.Name.all + ToolData.Name.onlyServer)
-        let otherwise: Set<String> = ["companion_audio_automatic", "convert_audio", "network_mode: host"]
+        let otherwise: Set<String> = ["companion_audio_automatic", "convert_audio", "network_mode: host", "backup_daily", "remote_access"]
         for t in Help.topics {
             for s in ["de", "en"] {
                 let text = t.text(s)

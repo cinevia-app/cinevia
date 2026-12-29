@@ -520,7 +520,7 @@ daily backup live on the disk.
 | Tokens, devices | `access.sqlite` | Pairing, revocation, connecting a device; "last used" at most once per hour and token | a few tens of KB |
 | Responses from Wikidata and TMDB | `lookup.sqlite`, `images/` | once per new title, posters on first fetch | about 30 KB per title and one or two images |
 | Audit log | `audit.jsonl`, `audit-<time>-<lines>.jsonl` | one line per event (pairing, token, match, backup, settings); append-only | `auditDays` (90) and `auditMegabyte` (50): the oldest section is dropped as a whole |
-| Update state, settings, crash marker | `update/snapshot.json`, `settings.json`, `running` | once per night (checking the channel), on changes, at start | each below 1 KB |
+| Update state, settings, crash marker | `update/snapshot.json`, `settings.json`, `away.json`, `running` | once per night (checking the channel), on changes, at start | each below 1 KB |
 | Image subtitles from the stream | `subtitles/` | on the first fetch of a track (PGS, VobSub) | 512 MB, oldest removed first |
 | Log | journald | a few lines per hour in operation; more only on warnings | `journald.conf` (`SystemMaxUse`) |
 | Backup | `/srv/cinevia/<disk>/.cinevia-backup` (without a disk, `backups/` on the card) | once a day, if `backup_daily` is set | `backupKeep` snapshots (7) |
@@ -1026,7 +1026,7 @@ with its `-wal`), `settings.json` (settings from the browser), `sources.json`, `
 devices and the converter recognize the server again (same key ID), as long as the host name and port stay the
 same.
 
-What stays behind: `running`, `server.lock`, `web/` (the web client comes from the archive), `backups/` and the
+What stays behind: `running`, `away.json` (access from the internet stays off until it is switched on here), `server.lock`, `web/` (the web client comes from the archive), `backups/` and the
 `configuration.json` of the hand start. It is kept for reference as `/etc/cinevia/configuration.manual-start.json`; the
 new `/etc/cinevia/configuration.json` built from `--source`, `--port`, `--backup-to` and `--snapshots` applies.
 Carry over your own values (such as `lookup`, `subtitleAutomatic`) from there by hand, but not `webFolder` and no paths
@@ -1569,10 +1569,36 @@ in two ways and is a single title with two locations in the catalog, not a dupli
   it answers this address for 15 minutes with 429 and `Retry-After`; the log says
   `Pairing: <address> locked for 900 s (...)`. The lock only lives in memory; a restart lifts
   it. Once all devices are paired: `"pairingOpen": false`.
+- **Away port:** the web interface ("Pairing", `PATCH /api/v2/away`, saved in `away.json`, takes precedence) or `"awayPort": 48443` opens a second port with
+  its own connection limits, off by default and only with TLS. It only knows catalog, playback, playback position and lists;
+  every other path answers 404. Step by step with the router: [remote-access.md](remote-access.md). Without a token only the redeeming of an invitation answers. A token counts there only if it
+  was released for it (invitation or `token create --away`), and then with `read` and `play` at most. Never forward
+  `port` in the router.
+  - `"awayAddresses": ["name.of-the-router.example"]`: under which names or addresses the line is reachable, with `:port`
+    if the router forwards a different port. Needed for invitations.
+  - `"awayMbits": 30`: limit for everybody on this port together (0 = none). About 80 % of the upload leaves room for
+    the rest of the house.
+  - `"awayCheck"`: service that checks from outside whether the router lets the port through (`https://.../v1/check`, source in
+    `services/reach-check`). Asked only when somebody presses "Test access" (`POST /api/v2/away/check`); it learns the address of
+    the line, the port number and the public key. Default: `https://reach.juergenkoller.software/v1/check`, run by the makers of Cinevia; `""` switches the test off.
+  - `"awayPage"`: web page in the invitation link; without it the link opens the app directly (`cinevia://connect`).
+- **Invitations:** `POST /api/v2/invitations` (permission `manage`, only at home) returns a link and codes for
+  exactly one device. The link is valid for 7 days (`valid_days`), and so is the code of 20 characters in it (`long_code`); the one of 16 characters for
+  reading out for 10 minutes. Codes exist only with a public IPv4
+  address and one of the ports 48443, 48444, 443, 8443, 50443, 52443, 54443, 58443. The database holds only
+  derived keys, but they are enough to redeem an open invitation: treat backups like an access, and after restoring one, withdraw
+  the open invitations (a redeemed one can be open again). After 100 wrong attempts in total the short codes are void. Without
+  `profile_id` the device gets a profile of its own, so that a guest does not see or change what you have watched. `DELETE /api/v2/devices/{id}` ends an access at once, also a running movie.
+  Whoever has the link gets in: send it only to the person it is for.
+- **Devices that may more** (`PATCH /api/v2/devices/{id}`, permission `manage`, only for devices paired at home): `"may_invite": true` lets a
+  device create invitations (one day, 5 open at most, age rating of the device at most); `"away_allowed": true` lets it fetch an access for
+  outside by itself (`POST /api/v2/me/away`). `false` also ends what came from it. Both are in the audit log (`device_released`).
+- **Approval:** `PATCH /api/v2/away` with `"approval": true`: devices that redeem an invitation wait for `POST /api/v2/invitations/{id}/approve`.
+  Without it the access ends after 7 days; the invitation is used up then and a new one is needed.
 - **Token lifetime:** `"tokenRuntimeDays": 180` gives tokens from pairing and renewal an expiry
   (`valid_until` in `GET /api/v2/me`). Without the entry they do not expire. Clients renew with
   `POST /api/v2/me/renew`: a new token with the same permissions; the old one remains valid for 10 minutes and does not renew a second time
-  (`409 token_renewed`); revoking the new one also revokes the old one.
+  (`409 token_renewed`); revoking one of them also revokes the other.
 - **Audit log:** `audit.jsonl` in the data directory (one JSON line per event, readable only by the
   service user). What is kept is what is younger than `auditDays` (default 90) and fits together into
   `auditMegabyte` (default 50); older sections are called `audit-<time>-<lines>.jsonl` and are dropped

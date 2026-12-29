@@ -84,8 +84,29 @@ The server is meant for a home or office network. What it protects and how:
   `FuzzRequestsTests`).
 - **Responses:** every response carries `X-Content-Type-Options: nosniff`; `PATCH /settings`
   rejects unknown fields instead of ignoring them.
+- **Access from the internet (away port):** off until somebody with `manage` switches it on at home (web interface, `PATCH /away`, in the audit log) or sets `"awayPort"`, and only with
+  TLS. Switching off closes the port and every connection through it at once. The setting (`away.json`) is not part of a backup, and if it is damaged the port stays closed. A separate port with a fixed list of
+  routes: catalog, playback, own playback positions and lists. Setup, pairing, tokens, sources, settings, update, MCP, web client and
+  the v1 API do not exist there (`404`), tested against every operation of the specification. A token counts there only if it was released
+  for it, and then with `read` and `play` at most. Without a token, only redeeming an invitation answers.
+  - *Invitations* set up exactly one device. The secret (link 256 bits; code 60 bits, valid as long as the link; short code 40 bits for 10 minutes) is never sent; both sides prove
+    that they know it, bound to the server's TLS key, so someone in the middle with another key fails. 10 wrong attempts per network
+    (IPv6: /64) lock it for 15 minutes, 100 in total void the short codes. Whoever has the link and is first gets in.
+  - *Remaining risk of the code:* someone who controls the network path at that moment can record one proof and try all secrets offline. PBKDF2 with 600,000
+    rounds makes 40 bits far too slow for the 10 minutes and 60 bits for the 30 days a link can last at most; the link is still the stronger way.
+  - *Approval* (`approval`, off by default) covers the case that a link reaches the wrong person: a new device gets `403` for everything until somebody
+    with `manage` lets it in.
+  - *Inviting from a device* needs the permission `invite`, which only `manage` grants and only a device paired at home can use. It can create
+    invitations for one day, at most 5 open, and see and withdraw its own; the guest never sees more than the inviting device's age rating
+    allows. Whoever holds the remote control of such a device can invite.
+  - *Own devices* (`away_allowed`, off by default, per device) fetch a second token over the pinned connection at home. It has `read` and `play`, and it ends
+    with the release, the device, or when the device's token from home is revoked.
+  - *Strangers* hold at most 64 connections for 20 seconds each and cannot use up the connections at home. Revoking an access also ends
+    a running movie.
+  - *Check from outside* (`"awayCheck"`, by default `reach.juergenkoller.software`, `""` switches it off): only on request, the service learns address, port and public key. It connects only to the address that asks
+    and keeps no record. Its answer is not trusted: it can at worst claim a wrong result, never open anything.
 - **Outgoing connections:** only for matching with Wikidata (and TMDB with your own key);
-  `"lookup": false` switches them off. Once a day the server reads the release list of its update
+  `"lookup": false` switches them off. The check from outside only runs on request. Once a day the server reads the release list of its update
   channel (`updateChannel`; `""` switches it off). No telemetry.
 - **Self-update:** the server only reports a newer release; installing it needs a token with
   `manage`. Every archive in the release list carries an Ed25519 signature over version, platform,
@@ -151,5 +172,5 @@ The server is meant for a home or office network. What it protects and how:
     `force user`), they can make the server list and hand out any other folder the server's user can read, to
     clients holding a token. Where that matters, set `"linksAfterOutside": false`; then a link counts only if its
     target lies inside a source.
-- **Not in scope:** exposing the server directly to the internet. Put a VPN (e.g. WireGuard) or a
-  reverse proxy with its own authentication in front if you need remote access.
+- **Not in scope:** forwarding the normal port (`port`) to the internet. For access from outside, forward only the away port above, or use a
+  VPN (e.g. WireGuard).

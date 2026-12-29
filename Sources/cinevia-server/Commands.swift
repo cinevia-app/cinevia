@@ -315,7 +315,7 @@ struct Start: AsyncParsableCommand {
         services.mcp = MCPIntegration.transport(catalog: catalog, access: access, pool: pool, events: events, logger: logger,
                                              settings: settings, audit: services.audit, updater: updater,
                                              diagnosisSituation: diagnosisSituation, pairings: k.mcpPairing ? pairings : nil,
-                                             fingerprint: fingerprint)
+                                             fingerprint: fingerprint, control: services.control)
         Backup.dailyStart(data: dataDirectory, folder: backupFolder, configuration: filePath, keep: k.backupKeep, settings: settings,
                                   catalog: catalog, audit: services.audit, logger: logger, space: spaceWatch,
                                   streamRunning: { streams.streamRunning() }, lastHigh: lastHighBackup,
@@ -384,6 +384,13 @@ struct Start: AsyncParsableCommand {
             }
         }
         group.next().scheduleRepeatedTask(initialDelay: .hours(1), delay: .hours(1)) { _ in pool.submit { _ in auditSpace.cleanup() } }
+        // Tokens revoked by another process (`token revoke`): end their running connections too
+        let openChannels = services.openChannels
+        group.next().scheduleRepeatedTask(initialDelay: .seconds(10), delay: .seconds(10)) { _ in
+            pool.submit { _ in
+                do { try openChannels.closeRevoked { try access.existing($0) } } catch { logger.warning("Checking open connections: \(error)") }
+            }
+        }
         // Adopt the WAL of the three databases hourly (Database.walAdopt): keeps it small even if a
         // writer misses the automatic checkpoint
         let walDatabases = [catalog.db, access.db] + (services.store.map { [$0.db] } ?? [])
@@ -411,6 +418,19 @@ struct Start: AsyncParsableCommand {
         }
         let channel = try await Server.start(address: k.address, port: k.port, services: services, tls: tls?.context, group: group,
                                              tlsCurrent: tlsCurrent)
+        // Access from the internet: own port, own connection limits; a failure here does not stop the server at home
+        var away = services
+        away.connections = .awayDefault()
+        if k.awayMbits > 0 { away.uploadLimit = UploadLimit(mbits: k.awayMbits) }
+        let awayServices = away, awayAddress = k.address
+        var awayOpen: AwayAccess.Open?
+        if let context = tls?.context {
+            awayOpen = { port, door in
+                try await Server.start(address: awayAddress, port: port, services: awayServices, tls: context, group: group,
+                                       tlsCurrent: tlsCurrent, entrance: .away, door: door)
+            }
+        }
+        await services.away.start(configuration: k, path: dataDirectory + "/away.json", logger: logger, open: awayOpen)
         // Certificate in operation: check twice a day, renew the self-signed one with the same key
         // (30 days before expiry), only warn for own certificates
         if let tlsCurrent {
@@ -563,6 +583,7 @@ struct TokenCommand: AsyncParsableCommand {
         @Option(help: "Name, e.g. \"Claude Code\".") var name: String
         @Option(help: "Permissions, comma-separated: \(Permission.allCases.map(\.rawValue).joined(separator: ",")).") var permissions: String
         @Option(help: "Valid until (RFC 3339), otherwise unlimited.") var validUntil: String?
+        @Flag(help: "Also valid on the away port (from the internet), there with read and play at most.") var away = false
 
         func run() async throws {
             guard let r = Permission.list(permissions), !r.isEmpty else { throw ValidationError("Unknown permission in \"\(permissions)\"") }
@@ -571,8 +592,8 @@ struct TokenCommand: AsyncParsableCommand {
                 guard let z = TimeFormat.fromISO(validUntil), z > Posix.now else { throw ValidationError("--valid-until: a point in time in the future per RFC 3339") }
                 to = z
             }
-            let (t, secret) = try place.access().create(name: name, permissions: r, validUntil: to, now: Posix.now)
-            print("\(t.id) \(t.name): \(t.permissions.map(\.rawValue).joined(separator: ","))")
+            let (t, secret) = try place.access().create(name: name, permissions: r, validUntil: to, away: away, now: Posix.now)
+            print("\(t.id) \(t.name): \(t.permissions.map(\.rawValue).joined(separator: ","))\(away ? ", also away" : "")")
             print(secret)
         }
     }
@@ -584,7 +605,7 @@ struct TokenCommand: AsyncParsableCommand {
         func run() async throws {
             for t in try place.access().tokens() {
                 let rest = [t.device.map { "ger-\($0)" }, t.lastUsed.map { "last " + TimeFormat.iso($0) },
-                            t.validUntil.map { "until " + TimeFormat.iso($0) }].compactMap { $0 }
+                            t.validUntil.map { "until " + TimeFormat.iso($0) }, t.away ? "also away" : nil].compactMap { $0 }
                 print("\(t.id)\t\(t.name)\t\(t.permissions.map(\.rawValue).joined(separator: ","))\t\(rest.joined(separator: ", "))")
             }
         }
@@ -599,7 +620,7 @@ struct TokenCommand: AsyncParsableCommand {
             guard let n = AccessGrant.number(id, prefix: "tok-"), try place.access().revoke(number: n) else {
                 throw ValidationError("Token \(id) does not exist")
             }
-            print("\(id) revoked")
+            print("\(id) revoked; a running server ends its connections within 10 seconds")
         }
     }
 }

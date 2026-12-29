@@ -18,7 +18,7 @@ it does the steps below as tools.
 
 > Help me connect you to my Cinevia server via MCP. Follow
 > https://github.com/cinevia-app/cinevia/blob/main/docs/mcp-clients.md
-> and give the token only the permissions `read,maintain,manage` (`manage` for `diagnose` and `create_report`).
+> and give the token only the permissions `read,control,maintain,manage` (`control` to start films on your devices, `manage` for `diagnose` and `create_report`).
 
 ## Get started on my server
 

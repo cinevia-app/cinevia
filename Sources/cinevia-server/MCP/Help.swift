@@ -37,7 +37,8 @@ enum Help {
         return (t, language)
     }
 
-    static let topics: [Topic] = [pair, sources, companionAudio, backup, update, privacy]
+    static let topics: [Topic] = [installation, apps, pair, remoteAccess, discs, sources, converter, companionAudio, backup, moving,
+                                  update, privacy]
 
     static let pair = Topic(
         name: "pairing",
@@ -140,7 +141,7 @@ enum Help {
                 + "E-AC-3 (5.1 bleibt 5.1) und legt sie neben das Original. Das Bild wird nie kopiert, das Original bleibt "   // language-check: german-data
                 + "unveraendert. Die App bekommt die Begleitton-Spur dann von selbst angeboten.\n"   // language-check: german-data
                 + "\n"
-                + "- **Fuer einen Titel:** MCP `create_job` mit `kind: convert_audio` und `parameter.companion_audio`.\n"   // language-check: german-data
+                + "- **Fuer einen Titel:** MCP `create_job` mit `kind: convert_audio` und `parameter.companion_audio: true`.\n"   // language-check: german-data
                 + "- **Fuer alle betroffenen Titel:** Einstellung `companion_audio_automatic` (MCP `set_settings`, Vorgabe "   // language-check: german-data
                 + "aus). Der Server reiht dann je Fassung einen Auftrag ein, nicht waehrend ein Film laeuft.\n"   // language-check: german-data
                 + "- **Stand:** `jobs_overview` (Abschnitt companion_audio: with, affected, waiting, running, error) oder "   // language-check: german-data
@@ -157,7 +158,7 @@ enum Help {
             (5.1 stays 5.1) and puts it next to the original. The picture is never copied and the original stays \
             untouched. The app is then offered the companion track automatically.
 
-            - **For one title:** MCP `create_job` with `kind: convert_audio` and `parameter.companion_audio`.
+            - **For one title:** MCP `create_job` with `kind: convert_audio` and `parameter.companion_audio: true`.
             - **For all affected titles:** setting `companion_audio_automatic` (MCP `set_settings`, off by default). \
             The server then queues one job per variant, never while a film is playing.
             - **Status:** `jobs_overview` (section companion_audio: with, affected, waiting, running, error) or `status`.
@@ -178,7 +179,7 @@ enum Help {
                 + "Fortschritt und Merkliste, Einstellungen, die gewaehlten Ordner und das Zertifikat (damit gekoppelte Geraete "   // language-check: german-data
                 + "nach einer Wiederherstellung nicht neu koppeln muessen). Die Filme selbst sichert Cinevia nicht.\n"   // language-check: german-data
                 + "\n"
-                + "- **Uhrzeit** aendern oder ausschalten: im Browser unter Einstellungen, \"Sicherung taeglich\" (leer = aus).\n"   // language-check: german-data
+                + "- **Uhrzeit** aendern oder ausschalten: im Browser unter Einstellungen, \"Sicherung taeglich\" (leer = aus), oder MCP `set_settings` mit `backup_daily` (null = aus).\n"   // language-check: german-data
                 + "- **Von Hand:** `sudo -u \(k) \(k)-server backup --data /var/lib/\(k) --after <ordner> --keep 7`.\n"   // language-check: german-data
                 + "- **Wiederherstellen:** Dienst anhalten (`sudo systemctl stop \(k)-server`), erst mit `--probe` pruefen, dann "   // language-check: german-data
                 + "`sudo -u \(k) \(k)-server restore --data /var/lib/\(k) --from <ordner>`, Dienst starten. Jede "   // language-check: german-data
@@ -195,7 +196,8 @@ enum Help {
             progress and watchlist, settings, the chosen folders and the certificate (so paired devices need not pair \
             again after a restore). Cinevia does not back up the films themselves.
 
-            - **Change the time** or switch it off: in the browser under Settings, "Daily backup" (empty = off).
+            - **Change the time** or switch it off: in the browser under Settings, "Daily backup" (empty = off), or MCP \
+            `set_settings` with `backup_daily` (null = off).
             - **Manually:** `sudo -u \(k) \(k)-server backup --data /var/lib/\(k) --after <folder> --keep 7`.
             - **Restore:** stop the service (`sudo systemctl stop \(k)-server`), check with `--probe` first, then \
             `sudo -u \(k) \(k)-server restore --data /var/lib/\(k) --from <folder>`, start the service. Every \
@@ -257,6 +259,11 @@ enum Help {
                 + "`/etc/\(k)/configuration.json`.\n"   // language-check: german-data
                 + "- **Aktualisierung:** einmal am Tag liest der Server die Freigabeliste seines Kanals "   // language-check: german-data
                 + "(`updateChannel`; `\"\"` schaltet ab). Eingespielt wird nur auf Anfrage.\n"   // language-check: german-data
+                + "- **Zugriff testen** (nur, wenn du den Zugriff aus dem Internet einrichtest und den Knopf drueckst): ein Dienst der "   // language-check: german-data
+                + "Cinevia-Macher prueft von aussen die Verbindung und erfaehrt Adresse, Port und oeffentlichen Schluessel. "   // language-check: german-data
+                + "Abschalten: `\"awayCheck\": \"\"`.\n"   // language-check: german-data
+                + "\n"
+                + "Von aussen erreichbar ist der Server nur, wenn du den Zugriff aus dem Internet einschaltest (Thema remote_access, ab Werk aus).\n"   // language-check: german-data
                 + "\n"
                 + "Fuer KI-Assistenten (MCP): Werkzeuge sehen nur, was das Token darf (read, maintain, manage). `status`, "   // language-check: german-data
                 + "`diagnose` und `create_report` geben keine Tokens, Schluessel oder Kopplungscodes heraus; der "   // language-check: german-data
@@ -278,6 +285,12 @@ enum Help {
             and year, never files. Switch off: `"lookup": false` in `/etc/\(k)/configuration.json`.
             - **Updates:** once a day the server reads the release list of its channel (`updateChannel`; `""` \
             switches it off). Installing happens only on request.
+            - **Test access** (only when you set up access from the internet and press the button): a service run by the \
+            makers of Cinevia checks the connection from outside and learns address, port and public key. Switch off: \
+            `"awayCheck": ""`.
+
+            The server can only be reached from outside if you switch on access from the internet (topic remote_access, \
+            off by default).
 
             For AI assistants (MCP): tools only see what the token allows (read, maintain, manage). `status`, \
             `diagnose` and `create_report` never return tokens, keys or pairing codes; the bug report also shortens \

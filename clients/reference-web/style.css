@@ -194,3 +194,18 @@ main:focus { outline: none; }
 .pairings-large .identifier { font-family: ui-monospace, monospace; }
 .pairings-large .buttons { grid-column: 1 / -1; display: flex; gap: .5rem; flex-wrap: wrap; }
 .ways li { margin: .4rem 0; }
+
+/* Invitation for a device away from home: 16 characters, readable from a distance */
+.choice, .pairings label { display: inline-flex; gap: .4rem; align-items: baseline; }
+.invite-code { font-size: clamp(1.4rem, 6vw, 2.4rem); font-family: ui-monospace, monospace; letter-spacing: .06em; font-weight: 700; margin: .3rem 0; overflow-wrap: anywhere; }
+#invite-link { width: 100%; }
+#invite-result h4 { margin-top: 0; }
+@media (min-width: 40.01rem) { #form-invite > input, #form-invite > select { grid-column: 2 / -1; max-width: 18rem; } }
+
+/* Guided setup of the access from the internet: long addresses wrap on a phone */
+#away { overflow-wrap: anywhere; }
+#away li > strong { display: block; }
+#away .ways > li { margin: 1rem 0; }
+#away input { min-width: 0; }
+#away .form { grid-template-columns: minmax(0, 26rem); gap: .4rem; }
+#away .form p { margin: 0; }

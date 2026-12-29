@@ -37,6 +37,12 @@ final class AccessGrant: @unchecked Sendable {
         var created: Int64
         var lastUsed: Int64?
         var validUntil: Int64?
+        /// Also valid on the away port (AwayEntrance.swift); only if it was released for it explicitly.
+        var away = false
+        /// Redeemed an invitation, but the owner has not approved it yet: good for nothing until then.
+        var waiting = false
+        /// Access for outside of a device that is paired at home (`POST /me/away`).
+        var own = false
 
         var id: String { "tok-\(number)" }
         func may(_ r: Permission) -> Bool { permissions.contains(r) }
@@ -58,6 +64,12 @@ final class AccessGrant: @unchecked Sendable {
         var paired: Bool = true
         /// Chosen profile (nil: default profile).
         var profile: Int64? = nil
+        /// Its token from home has the permission `invite`.
+        var mayInvite = false
+        /// May fetch an access for outside (`POST /me/away`).
+        var awayAllowed = false
+        /// Has an access from an invitation, none from home.
+        var guest = false
         var id: String { "ger-\(number)" }
     }
 
@@ -109,6 +121,7 @@ final class AccessGrant: @unchecked Sendable {
                 );
                 INSERT OR IGNORE INTO meta VALUES ('schema', '1');
                 """)
+            try db.run(Self.invitationTable)
             for (column, type) in [("capabilities", "TEXT"), ("last_connected", "INTEGER"), ("profile", "INTEGER")] {
                 let s = try db.instruction("SELECT count(*) FROM pragma_table_info('device') WHERE name = ?")
                 s.bindTo(1, column)
@@ -126,6 +139,18 @@ final class AccessGrant: @unchecked Sendable {
                 return try n.line() && n.number(0) == 0
             }()
             if withoutProfile { try db.run("ALTER TABLE token ADD COLUMN profile INTEGER") }
+            let withoutAway = try { () throws -> Bool in
+                let n = try db.instruction("SELECT count(*) FROM pragma_table_info('token') WHERE name = 'away'")
+                return try n.line() && n.number(0) == 0
+            }()
+            if withoutAway { try db.run("ALTER TABLE token ADD COLUMN away INTEGER NOT NULL DEFAULT 0") }
+            for (table, column, type) in [("token", "waiting", "INTEGER NOT NULL DEFAULT 0"), ("token", "own", "INTEGER NOT NULL DEFAULT 0"),
+                                          ("device", "away_allowed", "INTEGER NOT NULL DEFAULT 0"), ("invitation", "long_key", "TEXT"),
+                                          ("invitation", "inviter", "TEXT"), ("invitation", "fsk", "INTEGER"), ("invitation", "without_fsk", "INTEGER")] {
+                let s = try db.instruction("SELECT count(*) FROM pragma_table_info(?) WHERE name = ?")
+                s.bindTo(1, table); s.bindTo(2, column)
+                if try s.line(), s.number(0) == 0 { try db.run("ALTER TABLE \(table) ADD COLUMN \(column) \(type)") }
+            }
             // Do not reassign IDs after deletion (protocol/reconciliation.md line 18)
             try db.transaction { for t in ["device", "token"] { try db.withAutoincrement(t) } }
         }
@@ -159,12 +184,17 @@ final class AccessGrant: @unchecked Sendable {
     /// The last column counts the valid tokens; `?1` is the time (seconds, `Posix.now`).
     private static let devicesColumns = """
         id, name, kind, platform, capabilities, last_connected, profile,
-        (SELECT count(*) FROM token t WHERE t.device = device.id AND (t.valid_until IS NULL OR t.valid_until > ?1))
+        (SELECT count(*) FROM token t WHERE t.device = device.id AND (t.valid_until IS NULL OR t.valid_until > ?1)),
+        (SELECT count(*) FROM token t WHERE t.device = device.id AND t.away = 0 AND (t.valid_until IS NULL OR t.valid_until > ?1)
+            AND (',' || t.permissions || ',') LIKE '%,invite,%'),
+        away_allowed,
+        (SELECT count(*) FROM token t WHERE t.device = device.id AND t.away = 1 AND t.own = 0 AND (t.valid_until IS NULL OR t.valid_until > ?1))
         """
 
     private static func device(_ s: Instruction) -> Device {
         Device(number: s.number(0), name: s.text(1), kind: s.text(2), platform: s.text(3), capabilities: s.textOrNil(4),
-               lastConnected: s.numberOrNil(5), paired: s.number(7) > 0, profile: s.numberOrNil(6))
+               lastConnected: s.numberOrNil(5), paired: s.number(7) > 0, profile: s.numberOrNil(6),
+               mayInvite: s.number(8) > 0, awayAllowed: s.number(9) != 0, guest: s.number(10) > 0)
     }
 
     func devices() throws -> [Device] {
@@ -221,6 +251,9 @@ final class AccessGrant: @unchecked Sendable {
                 let w = try db.instruction("DELETE FROM token WHERE device = ?")
                 w.bindTo(1, number)
                 try w.done()
+                let i = try db.instruction("DELETE FROM invitation WHERE device = ?1 OR (inviter = ?2 AND redeemed IS NULL)")
+                i.bindTo(1, number); i.bindTo(2, "ger-\(number)")
+                try i.done()
                 return tokens
             }
         }
@@ -230,16 +263,16 @@ final class AccessGrant: @unchecked Sendable {
 
     /// Creates a token and returns it with the secret (in plain text only here).
     func create(name: String, permissions: [Permission], device: Int64? = nil, validUntil: Int64? = nil,
-                 now: Int64) throws -> (Token, secret: String) {
+                 away: Bool = false, now: Int64) throws -> (Token, secret: String) {
         let secret = try Self.newSecret()
         let permissions = Permission.ordered(permissions)
         return try db.withLock {
-            let s = try db.instruction("INSERT INTO token (name, device, permissions, hash, created, valid_until) VALUES (?, ?, ?, ?, ?, ?)")
+            let s = try db.instruction("INSERT INTO token (name, device, permissions, hash, created, valid_until, away) VALUES (?, ?, ?, ?, ?, ?, ?)")
             s.bindTo(1, name); s.bindTo(2, device); s.bindTo(3, permissions.map(\.rawValue).joined(separator: ","))
-            s.bindTo(4, Self.hash(secret)); s.bindTo(5, now); s.bindTo(6, validUntil)
+            s.bindTo(4, Self.hash(secret)); s.bindTo(5, now); s.bindTo(6, validUntil); s.bindTo(7, away ? 1 : 0)
             try s.done()
             return (Token(number: db.lastLine, name: name, device: device, permissions: permissions, created: now,
-                          lastUsed: nil, validUntil: validUntil), secret)
+                          lastUsed: nil, validUntil: validUntil, away: away), secret)
         }
     }
 
@@ -312,13 +345,14 @@ final class AccessGrant: @unchecked Sendable {
                     return try v.line() && v.numberOrNil(0) == nil
                 }()
                 guard open else { return nil }
-                // the profile choice of a token without a device carries over
-                let s = try db.instruction("INSERT INTO token (name, device, permissions, hash, created, valid_until, profile) VALUES (?, ?, ?, ?, ?, ?, (SELECT profile FROM token WHERE id = ?))")
-                s.bindTo(1, old.name); s.bindTo(2, old.device); s.bindTo(3, old.permissions.map(\.rawValue).joined(separator: ","))
-                s.bindTo(4, Self.hash(secret)); s.bindTo(5, now); s.bindTo(6, validUntil); s.bindTo(7, old.number)
+                // the profile choice of a token without a device carries over, likewise the release for the away port;
+                // the permissions come from the database: on the away port `old` only carries the reduced ones
+                let s = try db.instruction("INSERT INTO token (name, device, permissions, hash, created, valid_until, profile, away, own) SELECT ?, ?, permissions, ?, ?, ?, profile, away, own FROM token WHERE id = ?")
+                s.bindTo(1, old.name); s.bindTo(2, old.device); s.bindTo(3, Self.hash(secret))
+                s.bindTo(4, now); s.bindTo(5, validUntil); s.bindTo(6, old.number)
                 try s.done()
                 let new = Token(number: db.lastLine, name: old.name, device: old.device, permissions: old.permissions, created: now,
-                                lastUsed: nil, validUntil: validUntil)
+                                lastUsed: nil, validUntil: validUntil, away: old.away, own: old.own)
                 let end = min(old.validUntil ?? Int64.max, now + tail)
                 let u = try db.instruction("UPDATE token SET valid_until = ?, successor = ? WHERE id = ?")
                 u.bindTo(1, end); u.bindTo(2, new.number); u.bindTo(3, old.number)
@@ -384,24 +418,46 @@ final class AccessGrant: @unchecked Sendable {
         }
     }
 
-    /// true if the token existed. Predecessors in the tail of a rotation go with it (whoever revokes the new
-    /// one wants to lock the device out, not leave it ten more minutes with the old token).
+    /// true if the token existed.
     @discardableResult
-    func revoke(number: Int64) throws -> Bool {
+    func revoke(number: Int64) throws -> Bool { try !revokeChain(number: number).isEmpty }
+
+    /// Revokes the token with all predecessors and successors of its rotation: whoever revokes one of them wants to lock the
+    /// device out, not leave it ten more minutes with the old token or for good with the new one. Returns all that are gone;
+    /// each of them can have a running connection. Empty if the token did not exist.
+    func revokeChain(number: Int64) throws -> [Int64] {
+        try db.withLock { try db.transaction {
+            let d = try db.instruction("SELECT device FROM token WHERE id = ? AND away = 0")
+            d.bindTo(1, number)
+            let device = try d.line() ? d.numberOrNil(0) : nil
+            d.reset()
+            var successor: [Int64: Int64] = [:], existing: Set<Int64> = []
+            let s = try db.instruction("SELECT id, successor FROM token")
+            while try s.line() { existing.insert(s.number(0)); successor[s.number(0)] = s.numberOrNil(1) }
+            guard existing.contains(number) else { return [] }
+            var chain: Set<Int64> = [number], before = 0
+            while chain.count > before {
+                before = chain.count
+                for (old, new) in successor where chain.contains(old) || chain.contains(new) { chain.formUnion([old, new]) }
+            }
+            let gone = chain.intersection(existing).sorted()
+            for n in gone {
+                let r = try db.instruction("DELETE FROM token WHERE id = ?")
+                r.bindTo(1, n)
+                try r.done()
+            }
+            // Locked out at home means locked out: the second access for outside must not survive the first one
+            return try gone + (device.map { try db.ownAccessEnd(device: $0, unlessPaired: true) } ?? [])
+        } }
+    }
+
+    /// Those of `numbers` that still exist, also expired ones.
+    func existing(_ numbers: Set<Int64>) throws -> Set<Int64> {
         try db.withLock {
-            let gave = try { () throws -> Bool in
-                let g = try db.instruction("SELECT count(*) FROM token WHERE id = ?")
-                g.bindTo(1, number)
-                return try g.line() && g.number(0) > 0
-            }()
-            guard gave else { return false }
-            let s = try db.instruction("""
-                WITH RECURSIVE chain(id) AS (SELECT ? UNION SELECT t.id FROM token t JOIN chain k ON t.successor = k.id)
-                DELETE FROM token WHERE id IN chain
-                """)
-            s.bindTo(1, number)
-            try s.done()
-            return true
+            let s = try db.instruction("SELECT id FROM token")
+            var r: Set<Int64> = []
+            while try s.line() { if numbers.contains(s.number(0)) { r.insert(s.number(0)) } }
+            return r
         }
     }
 
@@ -445,15 +501,34 @@ final class AccessGrant: @unchecked Sendable {
         }
     }
 
-    /// Deleted profile: devices and tokens fall back to the default profile.
-    func profileForget(_ profile: Int64) throws {
-        try db.withLock {
-            for t in ["device", "token"] {
+    /// Deleted profile: devices and tokens fall back to the default profile. Not those of guests (invitation, `away`): they
+    /// would lose the age rating they were invited with, so their access ends. Returns the revoked tokens.
+    @discardableResult
+    func profileForget(_ profile: Int64) throws -> [Int64] {
+        try db.withLock { try db.transaction {
+            let g = try db.instruction("""
+                SELECT t.id FROM token t LEFT JOIN device d ON d.id = t.device
+                WHERE t.away = 1 AND (t.profile = ?1 OR d.profile = ?1)
+                """)
+            g.bindTo(1, profile)
+            var guests: [Int64] = []
+            while try g.line() { guests.append(g.number(0)) }
+            for n in guests {
+                let r = try db.instruction("DELETE FROM token WHERE id = ?")
+                r.bindTo(1, n)
+                try r.done()
+            }
+            // An open invitation would otherwise give access without the age rating it was meant for
+            let d = try db.instruction("DELETE FROM invitation WHERE profile = ? AND redeemed IS NULL")
+            d.bindTo(1, profile)
+            try d.done()
+            for t in ["device", "token", "invitation"] {
                 let s = try db.instruction("UPDATE \(t) SET profile = NULL WHERE profile = ?")
                 s.bindTo(1, profile)
                 try s.done()
             }
-        }
+            return guests
+        } }
     }
 
     /// `tok-12` -> 12; anything else nil.
@@ -463,10 +538,11 @@ final class AccessGrant: @unchecked Sendable {
         return n
     }
 
-    private static let columns = "id, name, device, permissions, created, last_used, valid_until"
+    private static let columns = "id, name, device, permissions, created, last_used, valid_until, away, waiting, own"
 
     private static func token(_ s: Instruction) -> Token {
         Token(number: s.number(0), name: s.text(1), device: s.numberOrNil(2), permissions: Permission.list(s.text(3)) ?? [],
-              created: s.number(4), lastUsed: s.numberOrNil(5), validUntil: s.numberOrNil(6))
+              created: s.number(4), lastUsed: s.numberOrNil(5), validUntil: s.numberOrNil(6), away: s.number(7) != 0,
+              waiting: s.number(8) != 0, own: s.number(9) != 0)
     }
 }

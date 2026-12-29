@@ -108,11 +108,15 @@ FILMS=/srv/films docker compose -f compose.example.yml up -d
 ## Help from your assistant (MCP)
 
 Cinevia speaks the [Model Context Protocol](https://modelcontextprotocol.io) at `https://<server>:8443/mcp`.
-Everything the web interface can do is also an MCP tool. Connect Claude Code, Claude Desktop or any other
+Search and match your films, start them on a device, run the converter, change settings, update and find errors: all of it works
+through MCP tools. A few things stay with you on purpose, such as approving a device, inviting somebody or opening the
+access from the internet; the assistant then tells you where to do it. Connect Claude Code, Claude Desktop or any other
 MCP client and start with the prompt `cinevia_introduction` (what Cinevia is and what to do next on *your*
-server) or the tool `status`; `cinevia_troubleshooting` walks through a diagnosis, and the help texts are
-resources `cinevia://help/{topic}` (pairing, sources, companion audio, backup, update, privacy). Or just ask:
+server) or the tool `status`; `cinevia_troubleshooting` walks through a diagnosis, and the tool `help`
+has instructions from installing to watching away from home and backing up discs. Or just ask:
 
+- *"Start Miami Vice in the living room."* (`start_playback`; the app must be open there)
+- *"How do I get my HD DVDs into Cinevia?"* (`help`)
 - *"Is my archive running? What went wrong last night?"* (`diagnose`)
 - *"Which titles still need checking?"* and fix them together (`open_matches`, `set_match`)
 - *"Write a bug report for this."* (`create_report`: version, platform, redacted logs, no tokens or names,

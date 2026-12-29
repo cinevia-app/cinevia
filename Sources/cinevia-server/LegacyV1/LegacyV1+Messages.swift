@@ -12,6 +12,20 @@ extension LegacyV1 {
         "device_unknown": "Geraet {device_id} gibt es nicht.",   // wire-compat for app build 18, remove after 2.0.0
         "token_unknown": "Token {token_id} gibt es nicht.",   // wire-compat for app build 18, remove after 2.0.0
         "pairing_unknown": "Kopplung {pairing_id} gibt es nicht.",   // wire-compat for app build 18, remove after 2.0.0
+        "invitation_unknown": "Einladung {invitation_id} gibt es nicht.",   // wire-compat for app build 18, remove after 2.0.0
+        "invitation_invalid": "Diese Einladung gilt nicht: falsch, abgelaufen oder schon benutzt. Bitte um eine neue.",   // wire-compat for app build 18, remove after 2.0.0
+        "invitations_full": "Von diesem Geraet duerfen hoechstens {count} Einladungen gleichzeitig offen sein. Zieh eine zurueck oder warte, bis eine benutzt ist.",   // wire-compat for app build 18, remove after 2.0.0
+        "invitation_not_waiting": "Unter der Einladung {invitation_id} wartet kein Geraet auf eine Freigabe.",   // wire-compat for app build 18, remove after 2.0.0
+        "approval_pending": "Dieses Geraet muss noch vom Besitzer des Servers freigegeben werden.",   // wire-compat for app build 18, remove after 2.0.0
+        "device_not_released": "Der Besitzer hat dieses Geraet nicht fuer unterwegs freigegeben.",   // wire-compat for app build 18, remove after 2.0.0
+        "device_not_home": "Das geht nur mit einem zu Hause gekoppelten Geraet. Dieses kam mit einer Einladung oder ist nicht mehr gekoppelt.",   // wire-compat for app build 18, remove after 2.0.0
+        "away_off": "Der Zugriff aus dem Internet ist an diesem Server nicht eingerichtet. Schalte ihn in der Web-Oberflaeche unter Koppeln ein und trage eine Adresse ein.",   // wire-compat for app build 18, remove after 2.0.0
+        "away_check_off": "Der Test von aussen ist an diesem Server nicht eingerichtet (awayCheck).",   // wire-compat for app build 18, remove after 2.0.0
+        "away_no_tls": "Der Zugriff aus dem Internet braucht TLS, und dieser Server laeuft ohne.",   // wire-compat for app build 18, remove after 2.0.0
+        "away_port_busy": "Port {port} liess sich nicht oeffnen, wahrscheinlich benutzt ihn ein anderes Programm. Waehle einen anderen.",   // wire-compat for app build 18, remove after 2.0.0
+        "away_port_range": "Der Port muss zwischen 1024 und 65535 liegen und darf nicht {port} sein, der normale Port dieses Servers.",   // wire-compat for app build 18, remove after 2.0.0
+        "away_address": "Das ist kein Name und keine Adresse. Trage sie ohne https:// und ohne Pfad ein, zum Beispiel zuhause.example.org; hoechstens vier.",   // wire-compat for app build 18, remove after 2.0.0
+        "away_address_local": "Diese Adresse gilt nur im Heimnetz. Gebraucht wird die deines Anschlusses im Internet oder sein DynDNS-Name.",   // wire-compat for app build 18, remove after 2.0.0
         "job_unknown": "Auftrag {job_id} gibt es nicht.",   // wire-compat for app build 18, remove after 2.0.0
         "location_unknown": "Datei {file_id} hat keinen Speicherort {location_id}.",   // wire-compat for app build 18, remove after 2.0.0
         "path_unknown": "Unbekannter Pfad {path}",   // wire-compat for app build 18, remove after 2.0.0

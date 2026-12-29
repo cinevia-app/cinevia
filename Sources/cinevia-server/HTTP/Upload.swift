@@ -54,7 +54,7 @@ final class Upload {
         services.pool.runIfActive(eventLoop: context.eventLoop) { try access.check(secret, now: Posix.now) }
             .assumeIsolated().whenComplete { e in
                 switch e {
-                case let .success(t?) where t.may(.convert):
+                case let .success(t?) where t.may(.convert) && !t.waiting:
                     self.prepare(n, t)
                 case .success(_?):
                     self.fail { self.handler.failure(self.context, self.header, .forbidden, "permission_missing", Message("permission_needed", ["permission": .text("convert")])) }

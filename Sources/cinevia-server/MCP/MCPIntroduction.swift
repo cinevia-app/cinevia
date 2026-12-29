@@ -129,7 +129,7 @@ extension MCPTools {
         var hints: [Diagnosis.Point] = []
         if let situation {
             let e = try await inPool { Diagnosis.raise(situation) }
-            // Without the log excerpt: that belongs in diagnosis (permission manage)
+            // Without the log excerpt: that belongs in diagnose (permission manage)
             hints = e.points.filter { $0.state != .ok && $0.area != "log" }
                 .sorted { ($0.state == .problem ? 0 : 1) < ($1.state == .problem ? 0 : 1) }
                 .map { p in
@@ -148,10 +148,11 @@ extension MCPTools {
     }
 }
 
-/// Language of the response: argument `language`, otherwise the Accept-Language of the request (`MCPCaller.acceptLanguage`), otherwise de.
+/// Language of the response: argument `language`, otherwise the Accept-Language of the request (`MCPCaller.acceptLanguage`), otherwise en:
+/// a client without Accept-Language says nothing about its user, and the model answers in the user's language anyway.
 enum MCPLanguage {
     static func choose(_ argument: String?) -> String {
-        Catalog.textLanguage(parameter: argument, acceptLanguage: MCPCaller.acceptLanguage)
+        Catalog.textLanguage(parameter: argument ?? "", acceptLanguage: MCPCaller.acceptLanguage ?? "en")
     }
 }
 
@@ -162,7 +163,7 @@ struct MCPPrompts: PromptSource {
 
     static let introduction = "cinevia_introduction"
     static let troubleshooting = "cinevia_troubleshooting"
-    static let languageArgument = PromptArgument(name: "language", description: "de or en (default: Accept-Language, otherwise de)")
+    static let languageArgument = PromptArgument(name: "language", description: "de or en (default: Accept-Language, otherwise en)")
 
     func prompts() async -> [Prompt] {
         [
@@ -201,14 +202,14 @@ struct MCPPrompts: PromptSource {
         if language == "de" {
             return "Bitte fuehre mich in Cinevia ein, den Medienserver, zu dem diese MCP-Verbindung gehoert, und hilf mir bei den naechsten Schritten. Antworte auf Deutsch, kurz und in einfachen Worten.\n"   // language-check: german-data
                 + "\n"
-                + "Was Cinevia ist: ein offener Mediathek-Server fuer den Raspberry Pi und Linux im Heimnetz. Er katalogisiert Filme, Serien, Blu-ray- und DVD-Sicherungen als Dateien, gleicht sie mit Wikidata ab (TMDB optional) und liefert sie unveraendert an die Cinevia-App auf Apple TV, iPhone, iPad und Mac. Der Server rechnet nie um; ein optionaler Umwandler rechnet Begleitton fuer DTS/TrueHD und wandelt DVDs. Kein Konto, keine Telemetrie.\n"   // language-check: german-data
+                + "Was Cinevia ist: ein offener Mediathek-Server fuer den Raspberry Pi und Linux im Heimnetz. Er katalogisiert Filme, Serien, DVD-, Blu-ray-, 4K- und HD-DVD-Sicherungen als Dateien, gleicht sie mit Wikidata ab (TMDB optional) und liefert sie unveraendert an die Cinevia-App auf Apple TV, iPhone, iPad und Mac. Der Server rechnet nie um; ein optionaler Umwandler rechnet Begleitton fuer DTS/TrueHD und wandelt DVDs. Kein Konto, keine Telemetrie.\n"   // language-check: german-data
                 + "\n"
-                + "Was du (der Assistent) hier kannst, je nach Rechten des Tokens: im Katalog suchen (search_titles, list_series), Zuordnungen pruefen und bestaetigen (open_matches, check_title, set_match, confirm_match, nur wenn ich es will), Auftraege des Umwandlers verwalten (jobs_overview, create_job), Einstellungen lesen und aendern, nach Aktualisierungen sehen und Probleme untersuchen (diagnosis, create_report).\n"   // language-check: german-data
+                + "Was du (der Assistent) hier kannst, je nach Rechten des Tokens: im Katalog suchen (search_titles, list_series), sehen und steuern, was auf den Geraeten laeuft (list_devices, start_playback, control_playback), Zuordnungen pruefen und bestaetigen (open_matches, check_title, set_match, confirm_match, nur wenn ich es will), Auftraege des Umwandlers verwalten (jobs_overview, create_job), Einstellungen lesen und aendern, nach Aktualisierungen sehen und Probleme untersuchen (diagnose, create_report).\n"   // language-check: german-data
                 + "\n"
                 + "So gehst du vor:\n"   // language-check: german-data
                 + "1. Nimm den Zustand unten (oder rufe das Werkzeug status) und erklaere ihn mir in zwei, drei Saetzen.\n"   // language-check: german-data
                 + "2. Schlage die naechsten Schritte aus next_steps vor, einen nach dem anderen, beginnend mit dem ersten. Frag, bevor du etwas aenderst.\n"   // language-check: german-data
-                + "3. Fuer Erklaerungen lies die Hilfe-Ressourcen:\n"   // language-check: german-data
+                + "3. Fuer Erklaerungen rufe das Werkzeug help (oder lies die gleichnamigen Ressourcen):\n"   // language-check: german-data
                 + "\(topicsList(language))\n"
                 + "4. Geht etwas nicht, wechsle zum Prompt cinevia_troubleshooting.\n"   // language-check: german-data
                 + "Zeig nie Tokens oder Schluessel. Kopplungscodes nur, wenn ich danach frage und das Werkzeug pending_pairings eingeschaltet ist."   // language-check: german-data
@@ -216,14 +217,14 @@ struct MCPPrompts: PromptSource {
         return """
             Please introduce me to Cinevia, the media server this MCP connection belongs to, and help me with the next steps. Answer in English, briefly and in plain words.
 
-            What Cinevia is: an open media library server for the Raspberry Pi and Linux in the home network. It catalogs films, series, Blu-ray and DVD backups stored as files, matches them with Wikidata (TMDB optional), and delivers them unchanged to the Cinevia app on Apple TV, iPhone, iPad and Mac. It never transcodes on the server; an optional converter computes companion audio for DTS/TrueHD and converts DVDs. No account, no telemetry.
+            What Cinevia is: an open media library server for the Raspberry Pi and Linux in the home network. It catalogs films, series, DVD, Blu-ray, 4K and HD DVD backups stored as files, matches them with Wikidata (TMDB optional), and delivers them unchanged to the Cinevia app on Apple TV, iPhone, iPad and Mac. It never transcodes on the server; an optional converter computes companion audio for DTS/TrueHD and converts DVDs. No account, no telemetry.
 
-            What you (the assistant) can do here, depending on the token's permissions: search the catalog (search_titles, list_series), review and confirm matches (open_matches, check_title, set_match, confirm_match, only when I want it), manage converter jobs (jobs_overview, create_job), read and change settings, check for updates, and diagnose problems (diagnosis, create_report).
+            What you (the assistant) can do here, depending on the token's permissions: search the catalog (search_titles, list_series), see what is playing and control it (list_devices, start_playback, control_playback), review and confirm matches (open_matches, check_title, set_match, confirm_match, only when I want it), manage converter jobs (jobs_overview, create_job), read and change settings, check for updates, and diagnose problems (diagnose, create_report).
 
             How to proceed:
             1. Use the state below (or call the tool status) and explain it to me in two or three sentences.
             2. Suggest the next steps from next_steps, one at a time, starting with the first. Ask before changing anything.
-            3. For explanations read the help resources:
+            3. For explanations call the tool help (or read the resources of the same name):
             \(topicsList(language))
             4. If something does not work, switch to the prompt cinevia_troubleshooting.
             Never show tokens or keys. Pairing codes only if I ask for them and the tool pending_pairings is switched on.
@@ -236,9 +237,9 @@ struct MCPPrompts: PromptSource {
             return "Bitte hilf mir, ein Problem mit meinem Cinevia-Server zu finden und zu beheben. Antworte auf Deutsch, Schritt fuer Schritt.\n"   // language-check: german-data
                 + "\(b.map { "\nWas passiert: \($0)\n" } ?? "\nFrag mich zuerst, was ich getan habe, was ich erwartet habe und was passiert ist.\n")\n"   // language-check: german-data
                 + "So gehst du vor:\n"   // language-check: german-data
-                + "1. Rufe das Werkzeug diagnosis (braucht das Recht manage\(manage ? "" : "; dieses Token hat es nicht: dann bitte mich, am Server sudo cinevia-server diagnose auszufuehren und die Ausgabe einzufuegen")). Es prueft System, Dienst, Ordner und Rechte, Netz, Bonjour, Speicher und die letzten Warnungen im Log.\n"   // language-check: german-data
+                + "1. Rufe das Werkzeug diagnose (braucht das Recht manage\(manage ? "" : "; dieses Token hat es nicht: dann bitte mich, am Server sudo cinevia-server diagnose auszufuehren und die Ausgabe einzufuegen")). Es prueft System, Dienst, Ordner und Rechte, Netz, Bonjour, Speicher und die letzten Warnungen im Log.\n"   // language-check: german-data
                 + "2. Geh zuerst die Punkte mit state problem durch, dann hint. Erklaere je Punkt die Ursache in einem Satz und nenne den next_step als konkreten Befehl oder Klick. Warte auf meine Antwort vor dem naechsten Punkt; nach einer Behebung diagnose erneut rufen.\n"   // language-check: german-data
-                + "3. Nutze die Hilfe-Ressourcen, wo es passt (etwa cinevia://help/pairing, wenn ein Geraet nicht koppelt, cinevia://help/sources, wenn Titel fehlen).\n"   // language-check: german-data
+                + "3. Nutze die Hilfe (Werkzeug help), wo es passt (etwa cinevia://help/pairing, wenn ein Geraet nicht koppelt, cinevia://help/sources, wenn Titel fehlen).\n"   // language-check: german-data
                 + "4. Bleibt das Problem, rufe create_report mit meiner Beschreibung, zeig mir den ganzen Text und den Titelvorschlag und lass mich ihn selbst unter https://github.com/cinevia-app/cinevia/issues einreichen. Sende nichts selbst.\n"   // language-check: german-data
                 + "Zeig nie Tokens, Schluessel oder Kopplungscodes. Aendere keine Einstellungen und spiele keine Aktualisierung ein ohne mein ausdrueckliches Ja."   // language-check: german-data
         }
@@ -246,9 +247,9 @@ struct MCPPrompts: PromptSource {
             Please help me find and fix a problem with my Cinevia server. Answer in English, step by step.
             \(b.map { "\nWhat happens: \($0)\n" } ?? "\nAsk me first what I did, what I expected and what happened.\n")
             How to proceed:
-            1. Call the tool diagnosis (needs the permission manage\(manage ? "" : "; this token does not have it: then ask me to run sudo cinevia-server diagnose on the server and paste the output")). It checks system, service, folders and permissions, network, Bonjour, storage and the latest log warnings.
+            1. Call the tool diagnose (needs the permission manage\(manage ? "" : "; this token does not have it: then ask me to run sudo cinevia-server diagnose on the server and paste the output")). It checks system, service, folders and permissions, network, Bonjour, storage and the latest log warnings.
             2. Go through the points with state problem first, then hint. For each, explain the cause in one sentence and give the next_step as a concrete command or click. Wait for my answer before the next point; call diagnose again after a fix.
-            3. Use the help resources when useful (e.g. cinevia://help/pairing if a device does not pair, cinevia://help/sources if titles are missing).
+            3. Use the help (tool help) when useful (e.g. cinevia://help/pairing if a device does not pair, cinevia://help/sources if titles are missing).
             4. If the problem remains, call create_report with my description, show me the full text and the suggested title, and let me submit it myself at https://github.com/cinevia-app/cinevia/issues. Do not send anything yourself.
             Never show tokens, keys or pairing codes. Do not change settings or install updates without my explicit yes.
             """

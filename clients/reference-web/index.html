@@ -104,6 +104,102 @@
           <li data-t="pairing.gone_device">Or open this page on a device that manages the server (such as the browser it was set up with).</li>
         </ol>
       </div>
+      <!-- Access from the internet: switch, router, address, test -->
+      <div id="away" hidden>
+        <h3 id="away-header" tabindex="-1" data-t="away.header">Access from the internet</h3>
+        <div id="away-off" hidden>
+          <p class="muted" data-t="away.help"></p>
+          <div class="buttons"><button id="away-enable" type="button" data-t="away.enable">Switch on</button></div>
+        </div>
+        <div id="away-on" hidden>
+          <ol class="ways">
+            <li>
+              <strong data-t="away.step_router">Set up the router</strong>
+              <p id="away-router"></p>
+              <p id="away-container" data-t="away.container" hidden></p>
+              <details>
+                <summary data-t="away.where">Where do I find that?</summary>
+                <ul>
+                  <li data-t="away.fritzbox"></li>
+                  <li data-t="away.speedport"></li>
+                  <li data-t="away.unifi"></li>
+                  <li data-t="away.other_router"></li>
+                </ul>
+                <p data-t="away.fixed_address"></p>
+              </details>
+            </li>
+            <li>
+              <strong data-t="away.step_address">Enter the address</strong>
+              <form id="form-away-address" class="form">
+                <label for="away-address" data-t="away.address">Internet address or DynDNS name of your router</label>
+                <input id="away-address" name="address" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="600" aria-describedby="away-address-help">
+                <p id="away-address-help" class="muted" data-t="away.address_help"></p>
+                <div class="buttons"><button type="submit" data-t="away.save">Save</button></div>
+              </form>
+            </li>
+            <li>
+              <strong data-t="away.step_test">Test</strong>
+              <p id="away-privacy" class="muted" hidden></p>
+              <p id="away-by-hand" class="muted" data-t="away.by_hand" hidden></p>
+              <div class="buttons"><button id="away-check" type="button" data-t="away.check" hidden>Test access</button></div>
+              <p id="away-result" role="status"></p>
+              <div class="buttons"><button id="away-use" type="button" hidden></button></div>
+            </li>
+          </ol>
+          <details>
+            <summary data-t="away.port_header">Another port</summary>
+            <form id="form-away-port" class="form">
+              <label for="away-port" data-t="away.port">Port of this server for access from the internet</label>
+              <input id="away-port" name="port" type="number" inputmode="numeric" min="1024" max="65535" required aria-describedby="away-port-help">
+              <p id="away-port-help" class="muted" data-t="away.port_help"></p>
+              <div class="buttons"><button type="submit" data-t="away.port_save">Change port</button></div>
+            </form>
+          </details>
+          <p class="choice"><input id="away-approval" type="checkbox" aria-describedby="away-approval-help"> <label for="away-approval" data-t="away.approval">New devices wait for my approval</label></p>
+          <p id="away-approval-help" class="muted" data-t="away.approval_help"></p>
+          <div class="buttons"><button id="away-disable" type="button" class="quiet" data-t="away.disable">Switch off</button></div>
+        </div>
+      </div>
+      <!-- Devices paired at home: which of them also work away, which may invite -->
+      <div id="own" hidden>
+        <h3 data-t="own.header">My devices</h3>
+        <p class="muted" data-t="own.help"></p>
+        <ul id="own-list" class="pairings" aria-label="My devices" data-t-aria-label="own.header"></ul>
+      </div>
+      <!-- Devices away from home: link and code for exactly one device -->
+      <div id="invite" hidden>
+        <h3 data-t="invite.header">Invite a device away from home</h3>
+        <p id="invite-off" class="muted" data-t="invite.off" hidden>First switch on access from the internet above and enter the address.</p>
+        <div id="invite-on" hidden>
+          <p class="muted" data-t="invite.help">An invitation connects exactly one device. It may only browse and play. Send the link only to the person it is for: whoever has it gets in.</p>
+          <form id="form-invite" class="form">
+            <label for="invite-name" data-t="invite.name">For whom?</label>
+            <input id="invite-name" name="name" maxlength="64" required autocomplete="off">
+            <label for="invite-profile" data-t="invite.profile">Profile (age rating, playback positions)</label>
+            <select id="invite-profile"></select>
+            <label for="invite-days" data-t="invite.days">Link valid for</label>
+            <select id="invite-days"></select>
+            <div class="buttons"><button type="submit" data-t="invite.create">Create invitation</button></div>
+          </form>
+          <div id="invite-result" class="pairing-hint" tabindex="-1" role="group" aria-labelledby="invite-result-header" hidden>
+            <h4 id="invite-result-header"></h4>
+            <p data-t="invite.link_help">Send this link. It opens the app on iPhone and iPad; on the Mac, a page with a button appears first.</p>
+            <label for="invite-link" data-t="invite.link">Link</label>
+            <input id="invite-link" type="text" readonly>
+            <div class="buttons"><button id="invite-copy" type="button" data-t="invite.copy">Copy link</button><button id="invite-share" type="button" class="quiet" data-t="invite.share" hidden>Share …</button></div>
+            <p id="invite-long" class="muted" data-t="invite.long_help" hidden></p>
+            <p class="muted" data-t="invite.share_privacy"></p>
+            <div id="invite-code-part">
+              <p data-t="invite.code_help">Or enter this code in the app, for example on the Apple TV:</p>
+              <p id="invite-code" class="invite-code"></p>
+              <p id="invite-code-until" class="muted"></p>
+            </div>
+            <p id="invite-no-code" class="muted" data-t="invite.no_code" hidden>There is no code: it needs a public IPv4 address and one of the known ports.</p>
+            <p class="muted" data-t="invite.once">Link and code are shown only now.</p>
+          </div>
+          <ul id="invite-list" class="pairings" aria-label="Invitations" data-t-aria-label="invite.list"></ul>
+        </div>
+      </div>
     </section>
 
     <!-- Setup of a fresh server (setup: open), afterwards under #/setup -->

@@ -29,7 +29,7 @@ d = YAML.safe_load(read('protocol/openapi.yaml'), permitted_classes: [Date, Time
 findings = []
 METHODS = %w[get put post delete patch head].freeze
 PERMISSIONS = %w[read play control maintain convert manage measure].freeze
-SPECIAL = ['token', 'none', 'token, own or manage', 'read, own or manage', 'token, only the device itself'].freeze
+SPECIAL = ['token', 'none', 'token, own or manage', 'read, own or manage', 'token, only the device itself', 'invite or manage'].freeze
 
 def resolve(d, x)
   x.is_a?(Hash) && x['$ref'] ? d.dig(*x['$ref'].sub('#/', '').split('/')) : x

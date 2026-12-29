@@ -12,7 +12,13 @@ final class Connections: Sendable {
     /// Open this long without reads or writes, then closed; nil = no limit. The event stream writes
     /// a keepalive every 20 seconds, `claim` waits at most 30 seconds: both stay open.
     let idle: TimeAmount?
+    /// IPv6 counts per /64 instead of per address (away port): one line has practically unlimited addresses.
+    let byNetwork: Bool
+    /// Connections that have not shown a valid token yet: at most this many at once, each for this long in total, whatever it
+    /// sends (away port). When there are more, the oldest one goes, so that nobody can hold the places. nil = no difference.
+    let strangers: (atMost: Int, time: TimeAmount)?
     private let snapshot = NIOLockedValueBox(Status())
+    private let unknown = NIOLockedValueBox<[any Channel]>([])
 
     struct Status {
         var per: [String: Int] = [:]
@@ -25,14 +31,31 @@ final class Connections: Sendable {
         var refusedTotal = 0
     }
 
-    init(perClient: Int = 32, total: Int = 512, idle: TimeAmount? = .seconds(300)) {
+    init(perClient: Int = 32, total: Int = 512, idle: TimeAmount? = .seconds(300), byNetwork: Bool = false,
+         strangers: (atMost: Int, time: TimeAmount)? = nil) {
         self.perClient = perClient
         self.total = total
         self.idle = idle
+        self.byNetwork = byNetwork
+        self.strangers = strangers
     }
 
     /// Address without port; nil if unknown (then only the total limit counts).
     static func key(_ a: SocketAddress?) -> String { a?.ipAddress ?? "?" }
+
+    /// Key this connection counts under (`byNetwork`: IPv6 without the lower 64 bits; IPv4, also mapped, per address).
+    func client(_ a: SocketAddress?) -> String {
+        byNetwork ? Self.network(a) : Self.key(a)
+    }
+
+    static func network(_ a: SocketAddress?) -> String {
+        guard case let .v6(v6)? = a else { return key(a) }
+        let b = withUnsafeBytes(of: v6.address.sin6_addr) { Array($0) }
+        if b.prefix(10).allSatisfy({ $0 == 0 }), b[10] == 0xff, b[11] == 0xff {
+            return b.suffix(4).map(String.init).joined(separator: ".")
+        }
+        return hex(b.prefix(8).map { $0 }) + "::/64"
+    }
 
     /// true if the connection may stay (then `leave` on close).
     func enter(_ client: String) -> (Bool, message: String?) {
@@ -53,6 +76,28 @@ final class Connections: Sendable {
             s.sum += 1
             s.acceptedTotal += 1
             return (true, nil)
+        }
+    }
+
+    /// New connection: a stranger until `known`.
+    func stranger(_ channel: any Channel) {
+        guard let strangers else { return }
+        let oldest = unknown.withLockedValue { u -> (any Channel)? in
+            u.append(channel)
+            return u.count > strangers.atMost ? u.removeFirst() : nil
+        }
+        oldest?.close(promise: nil)
+        channel.eventLoop.scheduleTask(in: strangers.time) { if self.known(channel) { channel.close(promise: nil) } }
+    }
+
+    /// It showed a valid token, or it is gone. true if it was still a stranger.
+    @discardableResult
+    func known(_ channel: any Channel) -> Bool {
+        guard strangers != nil else { return false }
+        return unknown.withLockedValue { u in
+            guard let i = u.firstIndex(where: { $0 === channel }) else { return false }
+            u.remove(at: i)
+            return true
         }
     }
 
@@ -83,7 +128,7 @@ final class ConnectionGuard: ChannelInboundHandler, Sendable {
     }
 
     func channelActive(context: ChannelHandlerContext) {
-        let client = Connections.key(context.remoteAddress)
+        let client = connections.client(context.remoteAddress)
         let (yes, message) = connections.enter(client)
         if let message { logger.warning("\(message)") }
         guard yes else {
@@ -91,10 +136,12 @@ final class ConnectionGuard: ChannelInboundHandler, Sendable {
             return
         }
         counted.withLockedValue { $0 = client }
+        connections.stranger(context.channel)
         context.fireChannelActive()
     }
 
     func channelInactive(context: ChannelHandlerContext) {
+        connections.known(context.channel)
         if let c = counted.withLockedValue({ w -> String? in defer { w = nil }; return w }) { connections.leave(c) }
         context.fireChannelInactive()
     }

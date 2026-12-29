@@ -12,9 +12,8 @@ enum MCPCaller {
 }
 
 /// The tools from protocol/mcp.md against the real catalog. Schemas as in the sample catalog
-/// (CineviaMCP), inputs and outputs are the types from `ToolData`. Without devices there is no
-/// `start_playback` and `control_playback` yet; `create_job` knows the server's kinds
-/// (`smooth`, `convert_audio`).
+/// (CineviaMCP), inputs and outputs are the types from `ToolData`. `create_job` knows the server's kinds
+/// (`smooth`, `convert_audio`). Devices and playback: MCPPlayback.swift.
 struct MCPTools: Sendable {
     typealias W = ToolData
 
@@ -34,6 +33,9 @@ struct MCPTools: Sendable {
     /// `pending_pairings` (path A): nil = off (default, configuration.json `mcpPairing`).
     var pairings: Pairings? = nil
     var fingerprint: String? = nil
+    /// Event streams and last states of the devices (`list_devices`, `start_playback`, `control_playback`); nil = tool error.
+    var events: Events? = nil
+    var control: Control? = nil
 
     /// Like `GET /pairing`; every read is recorded in the audit (the code is enough to pair a device).
     func pairingsWaiting(from t: AccessGrant.Token) throws -> Listing<PairingWaiting> {
@@ -87,7 +89,7 @@ struct MCPTools: Sendable {
 
     /// The TMDB key is a customer secret and must not pass through a conversation with a model
     /// (server session 65): via MCP only whether one is set is readable.
-    static let tmdbOnlyWithoutMCP = "tmdb_key not via MCP: set your own TMDB key in the web client under Settings or with PATCH /settings"
+    static let tmdbOnlyWithoutMCP = "tmdb_key not via MCP, so that the key does not end up in a conversation: the user enters it in the browser, https://<host>.local:8443/web/, Settings"
 
     /// `set_settings`: like `PATCH /settings` (without `tmdb_key`).
     func settingsSet(_ a: SettingsChange, from: AccessGrant.Token) throws -> (ServerSettings, [String]) {
@@ -660,7 +662,7 @@ struct MCPTools: Sendable {
     /// Catalog errors as text for the model (REST: 404/409).
     static func jobError(_ f: Error, _ id: String) -> Error {
         switch f as? JobError {
-        case .notFound?: ToolError("Job \(id) does not exist (resource cinevia://jobs).")
+        case .notFound?: ToolError("Job \(id) does not exist (IDs from list_jobs).")
         case let .alreadyFinished(a)?: ToolError("Job \(a.id) is already \(a.status.rawValue); canceling only works while waiting or running.")
         case let .notRetryable(a)?: ToolError("Job \(a.id) is \(a.status.rawValue); retrying only works after error or canceled.")
         case let .invalid(field, m)?: ToolError("\(field): \(m.text)")

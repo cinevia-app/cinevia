@@ -28,6 +28,21 @@ extension ToolData {
         public static let statusEnum: JSONValue = ["type": "string", "enum": ["confirmed", "suggestion", "open"]]
         public static let language: JSONValue = ["type": "string", "enum": ["de", "en"], "default": "de",
                                                "description": "Language of the texts (genres, description)"]
+        /// Language of `status` and `help`.
+        public static let answerLanguage: JSONValue = ["type": "string", "enum": ["de", "en"],
+                                               "description": "Language of the answer: the one the user writes in. Default: Accept-Language of the client, otherwise en"]
+        public static let deviceField: JSONValue = ["type": "string", "description": "Device ID or name, e.g. \"Living Room\" (list: list_devices or resource cinevia://devices)"]
+        /// `PlaybackState` (openapi.yaml).
+        public static let playbackState: JSONValue = [
+            "type": "object",
+            "properties": [
+                "status": ["type": "string", "enum": ["empty", "loading", "playing", "paused", "finished", "error"]],
+                "title_id": ["type": "string"], "file_id": ["type": "string"], "position": ["type": "number"],
+                "duration": ["type": "number"], "audio_track": ["type": "integer"], "subtitle_track": ["type": "integer"],
+                "message": ["type": "string"], "volume": ["type": "number"], "time": ["type": "string"],
+            ],
+            "required": ["status", "time"],
+        ]
         public static let limit: JSONValue = ["type": "integer", "minimum": 1, "maximum": 100, "default": 20]
         /// Deprecated since 1.0.0-rc.1, removed with 1.0.0 (`after` wins if both are sent).
         public static let fromPoint: JSONValue = ["type": "integer", "minimum": 0, "default": 0, "deprecated": true,
@@ -307,8 +322,8 @@ extension ToolData {
         readOnly: true, idempotent: true, permission: .manage)
 
     public static let settingsSet = Description(
-        name: Name.settingsSet, title: "Change converter settings",
-        text: "Changes the converter settings immediately and permanently (like PATCH /settings): missing fields stay, null switches off (no night window, no limit); reset true discards all values set via the API (then configuration.json applies). Running conversions finish. Only change when the user wants it. Requires the manage permission.",
+        name: Name.settingsSet, title: "Change settings",
+        text: "Changes the converter settings immediately and permanently (like PATCH /settings): missing fields stay, null switches off (no night window, no limit); reset true discards all values set via the API (then configuration.json applies). Running conversions finish. The own TMDB key (posters) cannot be set here, because it would end up in the conversation: the user enters it in the browser, https://<host>.local:8443/web/, Settings. Only change when the user wants it. Requires the manage permission.",
         input: Schema.object([
             "conversion_night_window": ["type": ["string", "null"], "description": "HH:MM-HH:MM, e.g. 23:00-06:30; null = any time"],
             "conversion_order": ["type": "string", "enum": ["continue_watching", "created"]],
@@ -487,10 +502,87 @@ extension ToolData {
                                 "text": ["type": "string", "description": "Content of the issue (Markdown)"]], required: ["title", "text"]),
         readOnly: true, idempotent: true, permission: .manage)
 
+    // MARK: Playback on a device (example catalog and server)
+
+    public static let playbackStart = Description(
+        name: Name.playbackStart, title: "Start playback",
+        text: "Starts a title on a device (e.g. \"Living Room\"); whatever plays there is replaced, so ask first if something else is running (list_devices). The Cinevia app must be open on the device and paired with this server. The server compares the variants with the device capabilities (original first, never transcoding) and sends the command; the app then plays the variant that suits it best, state.file_id names it. Error if the device is not connected or no variant fits; the result then says why and whether a conversion would help.",
+        input: Schema.object([
+            "title_id": ["type": "string", "description": "Title ID from search_titles, e.g. tit-12"],
+            "device": Schema.deviceField,
+            "position": ["type": ["number", "null"], "minimum": 0, "description": "Seconds; omitted = saved position, 0 = from the start"],
+            "file_id": ["type": "string", "description": "Force a specific variant (check_title lists them), e.g. the Blu-ray instead of the 4K disc"],
+            "audio_language": ["type": "string", "description": "Any form: de, ger, deu or de-DE; responses use ISO 639-2/B (ger)"],
+            "subtitle_language": ["type": "string", "description": "Like audio_language"],
+        ], required: ["title_id", "device"]),
+        output: Schema.output([
+            "command_id": ["type": "string"], "device_id": ["type": "string"], "title": ["type": "string"],
+            "offer": ["type": "object", "description": "Best offer from capability matching (openapi.yaml, schema Offer)"],
+            "state": Schema.playbackState,
+        ], required: ["command_id", "device_id", "offer", "state"]),
+        readOnly: false, idempotent: false, permission: .control)
+
+    public static let playbackControl = Description(
+        name: Name.playbackControl, title: "Control playback",
+        text: "Controls the current playback on a device: pause, next (= play on after a pause; NOT the next episode: for that, list_episodes and start_playback), stop, jump (position in s), relative (seconds, negative = back), chapters (number), audio_track (track), subtitles (track, null = off), volume (value 0..1). Track numbers: check_title, tech.audio and tech.subtitles of the variant that is playing (state.file_id).",
+        input: Schema.object([
+            "device": Schema.deviceField,
+            "command": ["type": "string", "enum": ["pause", "next", "stop", "jump", "relative", "chapters", "audio_track", "subtitles", "volume"]],
+            "position": ["type": "number", "minimum": 0],
+            "seconds": ["type": "number"],
+            "chapters": ["type": "integer", "minimum": 1],
+            "track": ["type": ["integer", "null"], "minimum": 0],
+            "value": ["type": "number", "minimum": 0, "maximum": 1],
+        ], required: ["device", "command"]),
+        output: Schema.output(["command_id": ["type": "string"], "device_id": ["type": "string"], "state": Schema.playbackState],
+                              required: ["command_id", "device_id", "state"]),
+        readOnly: false, idempotent: false, permission: .control)
+
+    // MARK: Only on the server
+
+    public static let devicesList = Description(
+        name: Name.devicesList, title: "Paired devices and what they are playing",
+        text: "All devices of this server (like GET /devices, without the long capabilities): id, name, kind, connected (the Cinevia app is open there right now and can be controlled), last_connected, playing (name of the film or episode) and state (title ID, position, tracks). Use it before start_playback and control_playback and for questions like \"what is playing in the living room\". Changes nothing. Requires the read permission.",
+        input: Schema.object([:]),
+        output: Schema.output(["items": ["type": "array", "items": Schema.output([
+            "id": ["type": "string"], "name": ["type": "string"], "kind": ["type": "string"], "platform": ["type": "string"],
+            "status": ["type": "string", "enum": ["paired", "unpaired"]], "connected": ["type": "boolean"],
+            "last_connected": ["type": "string"], "controllable": ["type": "boolean"], "playing": ["type": "string"],
+            "state": Schema.playbackState,
+            "profile_id": ["type": "string"],
+        ], required: ["id", "name", "kind", "platform", "connected"])]], required: ["items"]),
+        readOnly: true, idempotent: true, permission: .read)
+
+    public static let jobsList = Description(
+        name: Name.jobsList, title: "List jobs",
+        text: "Jobs one by one, newest first (like GET /jobs), with id, kind, status, progress and message: for \"what is the converter doing\" and \"why did it fail\" (status error), and for the IDs that cancel_job and retry_job need. Totals and the expected end: jobs_overview. Changes nothing. Requires the read permission.",
+        input: Schema.object([
+            "status": ["type": "array", "items": ["type": "string", "enum": ["waiting", "running", "done", "error", "canceled"]], "description": "Default: all"],
+            "kind": ["type": "string", "description": "e.g. convert_audio, convert_video, smooth, recognize_subtitles, scan"],
+            "limit": Schema.limit,
+            "after": ["type": "string", "description": "next of the previous page"],
+        ]),
+        output: Schema.output(["items": ["type": "array", "items": Schema.job], "next": ["type": ["string", "null"]]], required: ["items"]),
+        readOnly: true, idempotent: true, permission: .read)
+
+    /// Topics as an enumeration: the server passes its own list (`Help.topics`).
+    public static func help(topics: [String]) -> Description {
+        Description(
+            name: Name.help, title: "Help: how something is done with Cinevia",
+            text: "Instructions written for this server version: installation, apps, pairing, watching away from home (remote access), backing up discs (DVD, Blu-ray, 4K UHD, HD DVD), sources, converter, companion audio, backup, moving to another machine, updating, privacy. Call it before answering a how-to question about Cinevia instead of answering from memory; without topic it lists the topics. Same texts as the resources cinevia://help/{topic}. Changes nothing. Requires the read permission.",
+            input: Schema.object(["topic": ["type": "string", "enum": .list(topics.map { .text($0) })], "language": Schema.answerLanguage]),
+            output: Schema.output([
+                "topic": ["type": "string"], "language": ["type": "string"], "text": ["type": "string", "description": "Markdown"],
+                "topics": ["type": "array", "items": Schema.output(["topic": ["type": "string"], "title": ["type": "string"], "short": ["type": "string"]],
+                                                                   required: ["topic", "title", "short"])],
+            ], required: ["language"]),
+            readOnly: true, idempotent: true, permission: .read)
+    }
+
     public static let state = Description(
         name: Name.state, title: "Server state (starting point)",
-        text: "Short overview as the first step in every conversation about Cinevia: version, whether the server is set up, sources (reachable, files), number of titles, how many titles still need review, how many devices are waiting for pairing (without code), companion audio (on/off, how many variants have it) and open hints from the diagnosis (without log). next_steps names what makes sense next (set up, choose a source, pair a device, companion audio, review matches). Explanations: resources cinevia://help/{topic}, prompt cinevia_introduction. Contains no secrets. Changes nothing. Requires the read permission.",
-        input: Schema.object(["language": Schema.language]),
+        text: "Short overview as the first step in every conversation about Cinevia: version, whether the server is set up, sources (reachable, files), number of titles, how many titles still need review, how many devices are waiting for pairing (without code), companion audio (on/off, how many variants have it) and open hints from the diagnosis (without log). next_steps names what makes sense next (set up, choose a source, pair a device, companion audio, review matches). Explanations: tool help (or resources cinevia://help/{topic}), prompt cinevia_introduction. Contains no secrets. Changes nothing. Requires the read permission.",
+        input: Schema.object(["language": Schema.answerLanguage]),
         output: Schema.output([
             "version": ["type": "string"],
             "setup": ["type": "string", "enum": ["done", "open"], "description": "done as soon as there is an access with the manage permission"],
@@ -574,7 +666,7 @@ extension ToolData {
         ], required: ["title_id", "discarded_seconds"]),
         readOnly: false, idempotent: false, permission: .manage)
 
-    public static let shared = [genresList, seriesList, seriesEpisodes, getOffset, offsetSet, duplicatesDecide,
+    public static let shared = [playbackStart, playbackControl, genresList, seriesList, seriesEpisodes, getOffset, offsetSet, duplicatesDecide,
                                    watchlistRead, watchlistSet, profileList, jobsCreate, enqueueDVDs,
                                    settingsRead, settingsSet, sourceCleanUp, jobsOverview, jobCancel,
                                    jobRetry, sourceContent, getSourceFindings, checkForUpdate, installUpdate,

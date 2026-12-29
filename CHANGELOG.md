@@ -6,6 +6,38 @@ All notable changes to the Cinevia server, converter and protocol. Format:
 
 ## [Unreleased]
 
+## [2.2.0] – 2026-12-29, watch away from home, everything through MCP
+
+### Added
+
+- **Watch away from home by invitation.** A second port for the internet, off by default, offers watching and nothing else: no
+  setup, no administration, no pairing. A device gets in with an invitation (link, code or QR code), once and for one device;
+  "End access" also stops a running movie. Films go straight from your server to the device, without a service in between.
+- **Set up in the browser**: "Pairing", "Access from the internet" leads through switching it on, the router and a test. Guide with
+  common routers: `docs/remote-access.md`.
+- "Test access" asks a small service outside your home whether your line can be reached. Only when you press it; default
+  `reach.juergenkoller.software`, off with `"awayCheck": ""`.
+- **Inviting from the Apple TV or iPhone**: allow a device "May invite" under "My devices". Off by default, one day per invitation, never
+  more than the device may see itself. "Also away" lets your own devices fetch their access for outside at home.
+  With "New devices wait for my approval" nobody gets in before you have approved the device.
+- **Everything important through MCP**: `list_devices`, `start_playback` and `control_playback` start and control films, `help` has the
+  instructions from installing to backing up discs, `list_jobs` shows why a job failed.
+
+### Changed
+
+- Without `Accept-Language`, status, help and prompts of the MCP server are in English instead of German.
+
+### Fixed
+
+- Revoking a token also revokes the ones before and after it in its renewals and stops their running movies at once.
+- Backups made by servers before 2.0 can be restored again.
+- Servers with data from 0.2.0 start again.
+
+### Migration
+
+Nothing to do. Inviting from devices and watching away from home need app 1.0.1 or later. Before going back to 2.1.0, take "May invite"
+away from your devices and end the access of devices that still wait for approval.
+
 ## [2.1.0] – 2026-12-28, damaged files, HD DVD, search in two languages
 
 Recommended for every installation: this version also closes a way to stop the server with a single request.

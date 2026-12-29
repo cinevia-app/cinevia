@@ -25,6 +25,8 @@ import { setupOpen, setUp, getDrives as fetchDrives, driveLine, suggestionList, 
   pendingPairings, pairingLine, converterLines, ingestState, vanishedPairings, pairingEnd,
   isPairingAddress, oneTimeLinkToken, exchangeOneTimeLink, approvePairing, canApprove,
   backupSuggestions, backupChange } from "./core/setup.js";
+import { awayAddresses, awayAddressText, awayInfo, awayResult, awayRouter, changeAway, checkAway } from "./core/away.js";
+import { approveInvitation, canInvite, getInvitations, invite, endInvitation, invitationLine, ownDevices, releaseDevice } from "./core/invitations.js";
 
 const $ = (id) => document.getElementById(id);
 // ISO 639-2 code for an undetermined language
@@ -1949,6 +1951,207 @@ function showPairing() {
   $("pairing-list").dataset.snapshot = "";
   if (pairingWatch.noPermission) report(withoutMarkers(tx("pairing.no_permission")), "warning");
   renderPairings();
+  showAway();
+  showInvitations();
+}
+
+// MARK: Access from the internet (part of #/pairing)
+
+async function showAway() {
+  $("away").hidden = true;
+  if (!state.connection?.token || pairingWatch.noPermission) return;
+  let info;
+  try { info = await awayInfo(state.connection); } catch (e) { return showError(e); }
+  if (info) renderAway(info);
+}
+
+function renderAway(info) {
+  const on = !!info.port;
+  $("away-off").hidden = on;
+  $("away-on").hidden = !on;
+  $("away").hidden = false;
+  $("away-result").textContent = "";
+  $("away-use").hidden = true;
+  $("away-enable").onclick = (e) => switchAway({ enabled: true }, e.currentTarget, "away.switched_on");
+  if (!on) return;
+  const base = new URL(state.connection.base || location.origin, location.href);
+  $("away-router").replaceChildren(...textNode(awayRouter(info, base.port || "443")));
+  $("away-container").hidden = !info.container;
+  $("away-address").value = awayAddressText(info);
+  $("away-port").value = info.port;
+  $("away-privacy").hidden = $("away-check").hidden = !info.check_service;
+  $("away-by-hand").hidden = !!info.check_service;
+  $("away-privacy").textContent = info.check_service ? tx("away.privacy", { service: info.check_service }) : "";
+  $("away-by-hand").replaceChildren(...textNode(tx("away.by_hand", { address: info.addresses[0] || `<${tx("away.your_address")}>:${info.port}` })));
+  $("away-check").onclick = () => testAway(info);
+  $("away-approval").checked = !!info.approval;
+  $("away-approval").onchange = (e) => switchAway({ approval: e.currentTarget.checked }, e.currentTarget, e.currentTarget.checked ? "away.approval_on" : "away.approval_off");
+  $("away-disable").onclick = (e) => {
+    if (window.confirm(tx("away.disable_question"))) switchAway({ enabled: false }, e.currentTarget, "away.switched_off");
+  };
+  $("form-away-address").onsubmit = (e) => {
+    e.preventDefault();
+    switchAway({ addresses: awayAddresses($("away-address").value) }, e.submitter, "away.address_saved");
+  };
+  $("form-away-port").onsubmit = (e) => {
+    e.preventDefault();
+    if (Number($("away-port").value) === info.port || window.confirm(tx("away.port_question"))) switchAway({ port: Number($("away-port").value) }, e.submitter, "away.port_saved");
+  };
+}
+
+async function switchAway(change, button, done) {
+  report("");
+  if (button) lock(button);
+  try {
+    const info = await changeAway(state.connection, change);
+    renderAway(info);
+    report(tx(done, { port: info.port ?? "" }));
+    // The button may be gone now
+    if ("enabled" in change) $("away-header").focus();
+    // Whether invitations are possible is part of the self-description
+    state.info = await state.connection.checkServer();
+    await showInvitations();
+  } catch (e) {
+    showError(e);
+    // The box shows what applies, not what was tried
+    if ("approval" in change) $("away-approval").checked = !change.approval;
+  } finally { if (button) lock(button, false); }
+}
+
+async function testAway(info) {
+  const button = $("away-check"), result = $("away-result"), use = $("away-use");
+  lock(button);
+  use.hidden = true;
+  result.className = "";
+  result.textContent = tx("away.checking");
+  try {
+    const r = awayResult(await checkAway(state.connection), info);
+    result.className = r.good ? "good" : "warning";
+    result.replaceChildren(...textNode(r.text));
+    if (r.use) {
+      use.textContent = tx("away.use", { address: r.use });
+      use.onclick = () => switchAway({ addresses: [r.use] }, use, "away.address_saved");
+      use.hidden = false;
+    }
+  } catch (e) { result.textContent = ""; showError(e); } finally { lock(button, false); }
+}
+
+// MARK: Inviting devices away from home (part of #/pairing)
+
+async function showInvitations() {
+  const on = canInvite(state.info);
+  $("invite").hidden = !state.connection?.token || pairingWatch.noPermission;
+  $("invite-off").hidden = on;
+  $("invite-on").hidden = !on;
+  $("invite-result").hidden = true;
+  $("invite-link").value = "";
+  $("invite-code").textContent = "";
+  $("own").hidden = true;
+  if ($("invite").hidden || !on) return;
+  await showOwnDevices();
+  // Opened directly, the page is faster than the header; without the choice nobody could give a child the right age rating
+  const button = $("form-invite").querySelector("button");
+  lock(button);
+  try { state.profiles ??= await loadProfiles(state.connection); } catch (e) { return showError(e); }
+  lock(button, false);
+  const profiles = state.profiles?.profiles || [];
+  $("invite-profile").replaceChildren(el("option", { value: "", selected: true }, tx("invite.new_profile")), ...profiles.map((p) => el("option", { value: p.id }, profileText(p))));
+  $("invite-days").replaceChildren(...[1, 7, 30].map((n) => el("option", { value: n, selected: n === 7 }, n === 1 ? tx("invite.one_day") : tx("invite.n_days", { count: n }))));
+  await loadInvitations();
+}
+
+async function showOwnDevices() {
+  let list;
+  try { list = await ownDevices(state.connection); } catch (e) { return showError(e); }
+  state.ownDevices = list;
+  const box = (g, field, text) => el("label", {}, el("input", { type: "checkbox", checked: !!g[field], "aria-label": `${tx(text)}: ${g.name}`, onchange: (e) => release(g, field, e.currentTarget) }), tx(text));
+  $("own-list").replaceChildren(...(list.length ? list.map((g) => el("li", {}, el("strong", {}, g.name), box(g, "away_allowed", "own.away"), box(g, "may_invite", "own.invite")))
+    : [el("li", { class: "muted" }, tx("own.none"))]));
+  $("own").hidden = false;
+}
+
+async function release(g, field, box) {
+  const on = box.checked;
+  report("");
+  lock(box);
+  try {
+    await releaseDevice(state.connection, g, { [field]: on });
+    report(tx(`own.${field === "may_invite" ? "invite" : "away"}_${on ? "on" : "off"}`, { name: g.name }));
+    if (field === "may_invite") await loadInvitations();
+  } catch (e) { box.checked = !on; showError(e); } finally { lock(box, false); }
+}
+
+async function loadInvitations() {
+  let list;
+  try { list = await getInvitations(state.connection); } catch (e) {
+    if (e instanceof ProtocolError && e.status === 403) { $("invite").hidden = true; return; }
+    return showError(e);
+  }
+  $("invite-list").replaceChildren(...(list.length ? list.map((i) => {
+    const z = invitationLine(i, state.profiles?.profiles, state.ownDevices);
+    return el("li", {}, el("strong", {}, z.name), el("span", {}, z.state),
+      z.waiting && el("button", { type: "button", "aria-label": `${tx("invite.approve")}: ${z.name}`, onclick: (e) => approveInvite(i, e.currentTarget) }, tx("invite.approve")),
+      el("button", { type: "button", class: "quiet", "aria-label": `${z.action}: ${z.name}`, onclick: (e) => endInvite(i, z, e.currentTarget) }, z.action));
+  }) : [el("li", { class: "muted" }, tx("invite.none"))]));
+}
+
+async function createInvite(e) {
+  e.preventDefault();
+  report("");
+  const button = e.submitter || $("form-invite").querySelector("button");
+  lock(button);
+  try {
+    const r = await invite(state.connection, { name: $("invite-name").value, profileId: $("invite-profile").value, validDays: Number($("invite-days").value) });
+    $("invite-result-header").textContent = tx("invite.for", { name: r.invitation.name });
+    $("invite-link").value = r.link;
+    $("invite-code").textContent = r.code || "";
+    $("invite-code-until").textContent = r.code ? tx("invite.code_until", { to: new Date(r.code_valid_until).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) }) : "";
+    $("invite-code-part").hidden = !r.code;
+    $("invite-no-code").hidden = !!(r.code || r.long_code);
+    $("invite-long").hidden = !r.long_code;
+    $("invite-share").hidden = !navigator.share;
+    $("invite-result").hidden = false;
+    $("invite-name").value = "";
+    $("invite-result").focus();
+    await loadInvitations();
+  } catch (x) { showError(x); } finally { lock(button, false); }
+}
+
+async function copyInvite() {
+  const field = $("invite-link");
+  try { await navigator.clipboard.writeText(field.value); report(tx("invite.copied")); } catch {
+    field.focus();
+    field.select();
+    report(tx("invite.copy_by_hand"), "warning");
+  }
+}
+
+async function shareInvite() {
+  // Closing the system's sheet without choosing is not an error
+  try { await navigator.share({ url: $("invite-link").value }); } catch (e) { if (e.name !== "AbortError") showError(e); }
+}
+
+async function approveInvite(i, button) {
+  report("");
+  lock(button);
+  try {
+    await approveInvitation(state.connection, i);
+    report(tx("invite.approved", { name: i.name }));
+    $("invite-name").focus();
+    await loadInvitations();
+  } catch (e) { showError(e); lock(button, false); }
+}
+
+async function endInvite(i, line, button) {
+  if (line.question && !window.confirm(line.question)) return;
+  report("");
+  lock(button);
+  try {
+    await endInvitation(state.connection, i);
+    report(tx("invite.ended", { name: i.name }));
+    $("invite-name").focus();
+    await loadInvitations();
+  } catch (e) { showError(e); lock(button, false); }
 }
 
 async function approve(k, button) {
@@ -2076,6 +2279,9 @@ function wire() {
   $("form-connect").addEventListener("submit", (e) => { e.preventDefault(); connectTo($("address").value); });
   $("form-request").addEventListener("submit", (e) => { e.preventDefault(); askForPairing(); });
   $("form-confirm").addEventListener("submit", (e) => { e.preventDefault(); submitPairingCode(); });
+  $("form-invite").addEventListener("submit", createInvite);
+  $("invite-copy").addEventListener("click", copyInvite);
+  $("invite-share").addEventListener("click", shareInvite);
   $("form-token").addEventListener("submit", (e) => {
     e.preventDefault();
     const t = $("token").value.trim();

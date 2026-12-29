@@ -62,17 +62,21 @@ extension LegacyV1 {
                 for (old, new) in metaKeys { try update(db, "meta", "key", old, new) }
             }
             let enumMap = values.merging(storedValues) { a, _ in a }
-            for (t, c) in enumColumns where now.contains(t) {
+            // A database from an early version lacks columns that were added later; `Catalog` creates them after this.
+            var have: [String: Set<String>] = [:]
+            for t in now { have[t] = Set(try db.texts("SELECT name FROM pragma_table_info(?)", t)) }
+            func has(_ t: String, _ c: String) -> Bool { have[t]?.contains(c) ?? false }
+            for (t, c) in enumColumns where has(t, c) {
                 for v in try db.texts("SELECT DISTINCT \(c) FROM \(t) WHERE \(c) IS NOT NULL AND \(c) <> ?", "") {
                     let n = v.split(separator: ",", omittingEmptySubsequences: false)
                         .map { enumMap[String($0)] ?? String($0) }.joined(separator: ",")
                     if n != v { try update(db, t, c, v, n) }
                 }
             }
-            if now.contains("job") {
+            if has("job", "message_code") {
                 for (old, new) in messageCodes { try update(db, "job", "message_code", old, new) }
             }
-            for (t, c) in jsonColumns where now.contains(t) {
+            for (t, c) in jsonColumns where has(t, c) {
                 try translateJSONColumn(db, t, c)
             }
         }

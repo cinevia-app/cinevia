@@ -244,6 +244,14 @@ extension Catalog {
         return .ok(p)
     }
 
+    /// New profile for a guest, with the age rating of the default profile.
+    func guestProfile(_ name: String, rating: AccessGrant.Rating? = nil, now: Int64) throws -> Int64 {
+        let standard = try effectiveProfile(nil)
+        let a = ProfileCreation(name: String(name.prefix(40)), fsk: rating.map(\.fsk) ?? standard.fsk, showWithoutFsk: rating?.showWithoutFsk ?? standard.showWithoutFsk)
+        guard case let .ok(p) = try profileCreate(a, now: now) else { throw CatalogError.sqlite("guest profile not created") }
+        return p.number
+    }
+
     func profileChange(_ number: Int64, _ a: ProfileChange, now: Int64) throws -> ProfileResult {
         var name: String?
         if let n = a.name { guard let t = Self.checkName(n) else { return .invalid(field: "name", Message("profile_name")) }; name = t }

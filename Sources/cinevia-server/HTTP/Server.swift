@@ -16,7 +16,8 @@ final class TLSContext: Sendable {
 /// HTTP/1.1 server on SwiftNIO, optionally with TLS.
 enum Server {
     static func start(address: String, port: Int, services: Services, tls: NIOSSLContext?,
-                        group: EventLoopGroup, tlsCurrent: TLSContext? = nil) async throws -> Channel {
+                        group: EventLoopGroup, tlsCurrent: TLSContext? = nil, entrance: Entrance = .home,
+                        door: AwayAccess.Door? = nil) async throws -> Channel {
         let bootstrap = ServerBootstrap(group: group)
             .serverChannelOption(.backlog, value: 256)
             .serverChannelOption(.socketOption(.so_reuseaddr), value: 1)
@@ -24,7 +25,9 @@ enum Server {
             .childChannelOption(.writeBufferWaterMark, value: .init(low: 512 * 1024, high: 2 * 1024 * 1024))
             .childChannelOption(.maxMessagesPerRead, value: 16)
             .childChannelInitializer { channel in
-                channel.eventLoop.makeCompletedFuture {
+                // switched off in this very moment
+                if let door, !door.enter(channel) { return channel.eventLoop.makeFailedFuture(ChannelError.ioOnClosedChannel) }
+                return channel.eventLoop.makeCompletedFuture {
                     let ops = channel.pipeline.syncOperations
                     try ops.addHandler(ConnectionGuard(services.connections, logger: services.logger))
                     if let l = services.connections.idle {
@@ -33,8 +36,9 @@ enum Server {
                     }
                     // after a renewal, new connections get the new certificate
                     if let t = tlsCurrent?.context ?? tls { try ops.addHandler(NIOSSLServerHandler(context: t)) }
+                    if let u = services.uploadLimit { try ops.addHandler(UploadThrottle(u)) }
                     try ops.configureHTTPServerPipeline(withPipeliningAssistance: true, withErrorHandling: true)
-                    try ops.addHandler(RequestHandler(services: services))
+                    try ops.addHandler(RequestHandler(services: services, entrance: entrance))
                 }
             }
         return try await bootstrap.bind(host: address, port: port).get()

@@ -19,11 +19,17 @@ extension RequestHandler {
 
     /// Protocol form with connection and last state.
     func device(_ g: AccessGrant.Device) -> Device {
+        Self.device(g, catalog: services.catalog, events: services.events, control: services.control)
+    }
+
+    /// Also for MCP (`list_devices`, `cinevia://devices`).
+    static func device(_ g: AccessGrant.Device, catalog: Catalog, events: Events, control: Control) -> Device {
         let f = g.capabilities.flatMap { try? JSON.decode(Capabilities.self, Array($0.utf8)) }
         return Device(id: g.id, name: g.name, kind: DeviceKind(rawValue: g.kind), platform: g.platform,
-                      status: g.paired ? .paired : .unpaired, connected: services.events.connected(g.number), lastConnected: g.lastConnected.map(TimeFormat.iso),
-                      controllable: g.paired, capabilities: f, state: services.control.state(g.number),
-                      profileId: (try? services.catalog.effectiveProfile(g.profile))?.id)
+                      status: g.paired ? .paired : .unpaired, connected: events.connected(g.number), lastConnected: g.lastConnected.map(TimeFormat.iso),
+                      controllable: g.paired, capabilities: f, state: control.state(g.number),
+                      profileId: (try? catalog.effectiveProfile(g.profile))?.id,
+                      mayInvite: g.mayInvite ? true : nil, awayAllowed: g.awayAllowed ? true : nil, guest: g.guest ? true : nil)
     }
 
     func devicesList(_ context: ChannelHandlerContext, _ k: HTTPRequestHead) {
@@ -54,6 +60,32 @@ extension RequestHandler {
     func deviceChange(_ context: ChannelHandlerContext, _ k: HTTPRequestHead, _ id: String, _ content: [UInt8], _ t: AccessGrant.Token) {
         guard let n = deviceNumber(context, k, id), ownOrManage(context, k, n, t) else { return }
         guard let a = readInto(DeviceChange.self, context, k, content) else { return }
+        if a.mayInvite != nil || a.awayAllowed != nil {
+            guard t.may(.manage) else { return failure(context, k, .forbidden, "permission_missing", Message("permission_needed", ["permission": .text("manage")])) }
+            return deviceRelease(context, k, id, n, a, t) { self.deviceChange(context, k, id, n, a, t) }
+        }
+        deviceChange(context, k, id, n, a, t)
+    }
+
+    /// What a device may do beyond watching at home, then the rest of the change.
+    private func deviceRelease(_ context: ChannelHandlerContext, _ k: HTTPRequestHead, _ id: String, _ n: Int64, _ a: DeviceChange, _ t: AccessGrant.Token,
+                               _ next: @escaping () -> Void) {
+        let access = services.access
+        inPool(context, k, { try access.deviceRelease(number: n, mayInvite: a.mayInvite, awayAllowed: a.awayAllowed, now: Posix.now) }) { r in
+            switch r {
+            case .unknown: return self.failure(context, k, .notFound, "not_found", Message("device_unknown", ["device_id": .text(id)]))
+            case .guest: return self.failure(context, k, .conflict, "invalid_request", Message("device_not_home"))
+            case let .ok(revoked): self.accessEnded(revoked, except: context.channel)
+            }
+            let text = [a.mayInvite.map { "may invite: \($0)" }, a.awayAllowed.map { "also away: \($0)" }].compactMap { $0 }.joined(separator: ", ")
+            self.services.logger.notice("Device \(id): \(text) (by \(t.id))")
+            self.services.audit.writeFile("device_released", from: t.id, target: id, text)
+            guard a.name == nil, a.capabilities == nil, a.profileId == nil else { return next() }
+            self.deviceRead(context, k, id)
+        }
+    }
+
+    private func deviceChange(_ context: ChannelHandlerContext, _ k: HTTPRequestHead, _ id: String, _ n: Int64, _ a: DeviceChange, _ t: AccessGrant.Token) {
         guard a.name != nil || a.capabilities != nil || a.profileId != nil else { return invalid(context, k, "name", Message("name_or_capabilities")) }
         // Profile choice: permission `control` (like PATCH /me), PIN depends on the profile
         if let choice = a.profileId {
@@ -94,6 +126,7 @@ extension RequestHandler {
             // Response first: if the device unpairs itself, it should still see the 204.
             self.respond(context, k, .noContent, HTTPHeaders(), body: [])
             self.services.events.closeNow(device: n)
+            self.services.openChannels.closeNow(device: n, except: context.channel)
         }
     }
 
@@ -133,20 +166,26 @@ extension RequestHandler {
         }
     }
 
+    /// What is wrong with a command (field and message); nil if it can go out. Also for MCP (`control_playback`).
+    static func commandProblem(_ b: ControlCommand) -> (String, Message)? {
+        func needs(_ field: String) -> (String, Message) { (field, Message("needs", ["command": .text(b.command.rawValue), "field": .text(field)])) }
+        guard b.command.isKnown else {
+            return ("command", Message("value_unknown_known", ["value": .text(b.command.rawValue), "known": .list(DeviceCommand.known.map { .text($0.rawValue) })]))
+        }
+        return switch b.command {
+        case .jump where (b.position ?? -1) < 0: needs("position")
+        case .relative where b.seconds == nil: needs("seconds")
+        case .chapters where (b.chapters ?? 0) < 1: needs("chapters")
+        case .audioTrack where b.track == nil: needs("track")
+        case .volume where !(0...1).contains(b.value ?? -1): needs("value")
+        default: nil
+        }
+    }
+
     func commandSend(_ context: ChannelHandlerContext, _ k: HTTPRequestHead, _ id: String, _ content: [UInt8]) {
         guard let n = deviceNumber(context, k, id) else { return }
         guard let b = readInto(ControlCommand.self, context, k, content) else { return }
-        guard b.command.isKnown else {
-            return invalid(context, k, "command", Message("value_unknown_known", ["value": .text(b.command.rawValue), "known": .list(DeviceCommand.known.map { .text($0.rawValue) })]))
-        }
-        switch b.command {
-        case .jump where (b.position ?? -1) < 0: return invalid(context, k, "position", Message("needs", ["command": .text("jump"), "field": .text("position")]))
-        case .relative where b.seconds == nil: return invalid(context, k, "seconds", Message("needs", ["command": .text("relative"), "field": .text("seconds")]))
-        case .chapters where (b.chapters ?? 0) < 1: return invalid(context, k, "chapters", Message("needs", ["command": .text("chapters"), "field": .text("chapters")]))
-        case .audioTrack where b.track == nil: return invalid(context, k, "track", Message("needs", ["command": .text("audio_track"), "field": .text("track")]))
-        case .volume where !(0...1).contains(b.value ?? -1): return invalid(context, k, "value", Message("needs", ["command": .text("volume"), "field": .text("value")]))
-        default: break
-        }
+        if let (field, m) = Self.commandProblem(b) { return invalid(context, k, field, m) }
         guard let command = try? JSONValue.off(b) else { return failure(context, k, .internalServerError, "internal", Message("internal_encoding", ["what": .text("ControlCommand")])) }
         let access = services.access
         inPool(context, k, { try access.device(number: n) != nil }) { present in

@@ -100,6 +100,20 @@ struct LegacyV1MigrationTests {
         #expect(o["title"] == .text("Das Boot"))
         #expect(o["titel"] == nil)
     }
+
+    /// Servers before 0.3.0 had no `result_target`, `message_code` and `result_info`: the migration stopped there
+    /// ("no such column") and the server did not start.
+    @Test("Database of an early version without the later columns is migrated")
+    func databaseWithoutLaterColumns() throws {
+        let d = NSTemporaryDirectory() + "legacy-db-\(UUID().uuidString)"
+        try FileManager.default.createDirectory(atPath: d, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(atPath: d) }
+        let db = try Database(path: d + "/catalog.sqlite")
+        try db.run("CREATE TABLE auftrag (id INTEGER PRIMARY KEY, art TEXT); INSERT INTO auftrag (art) VALUES ('ton_umwandeln')")
+        #expect(try LegacyV1.migrateDatabase(db))
+        #expect(try db.texts("SELECT kind FROM job WHERE kind <> ?", "") == ["convert_audio"])
+        #expect(try !LegacyV1.migrateDatabase(db))
+    }
 }
 
 /// Snapshots of servers before 2.0 (`sicherung-<time>`) next to new ones (`backup-<time>`): ordered by time,
@@ -122,6 +136,25 @@ struct LegacyV1BackupTests {
             try Backup.save(data: data, after: after, catalog: k, now: 1_762_745_400 + 3 * 86400)
             #expect(try Backup.cleanup(after, keep: 2) == ["sicherung-2025-11-10T033000Z", "sicherung-2025-11-11T033000Z"])
             #expect(Backup.statuses(after) == ["backup-2025-11-12T033000Z", "backup-2025-11-13T033000Z"])
+        }
+    }
+
+    /// A backup of a server before 2.0 lists its files under the old names; the check looked for the new one only and
+    /// refused every such backup ("without catalog.sqlite").
+    @Test func backupWithOldFileNamesIsRestored() async throws {
+        try await withTempDirectory { v in
+            let data = v + "/data", after = v + "/s", card = v + "/new-card", fm = FileManager.default
+            try fm.createDirectory(atPath: data, withIntermediateDirectories: true)
+            let k = try Catalog(path: data + "/catalog.sqlite")
+            try Backup.save(data: data, after: after, catalog: k, now: 1_762_745_400)
+            let b = after + "/" + (try #require(Backup.statuses(after).first))
+            try fm.moveItem(atPath: b + "/catalog.sqlite", toPath: b + "/katalog.sqlite")
+            let s = try String(contentsOfFile: b + "/snapshot.json", encoding: .utf8)
+            try s.replacingOccurrences(of: "\"catalog.sqlite\"", with: "\"katalog.sqlite\"").write(toFile: b + "/stand.json", atomically: true, encoding: .utf8)
+            try fm.removeItem(atPath: b + "/snapshot.json")
+            let r = try Backup.restore(from: b, data: card)
+            #expect(r.files.contains("catalog.sqlite"))
+            #expect(fm.fileExists(atPath: card + "/catalog.sqlite") && !fm.fileExists(atPath: card + "/katalog.sqlite"))
         }
     }
 }

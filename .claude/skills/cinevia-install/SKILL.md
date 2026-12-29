@@ -135,8 +135,8 @@ Only if the user wants it. Create a token with few permissions and add the serve
 [docs/mcp-clients.md](../../../docs/mcp-clients.md):
 
 ```bash
-ssh <user>@<host> 'sudo -u cinevia cinevia-server token create --data /var/lib/cinevia --name assistant --permissions read,manage'
-# manage: needed for diagnose and create_report; add maintain only if the user wants catalog edits
+ssh <user>@<host> 'sudo -u cinevia cinevia-server token create --data /var/lib/cinevia --name assistant --permissions read,control,manage'
+# control: start and pause films on paired devices; manage: diagnose and create_report; add maintain only if the user wants catalog edits
 ```
 
 Do not paste the token into files inside a repository, and do not repeat it in your summary.

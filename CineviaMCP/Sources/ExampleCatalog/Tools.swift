@@ -12,7 +12,6 @@ public enum Tools {
     // MARK: Schema building blocks
 
     static let titleID: JSONValue = ["type": "string", "description": "Title ID from search_titles, e.g. tit-0001"]
-    static let deviceField: JSONValue = ["type": "string", "description": "Device ID or name, e.g. \"Living Room\" (list: resource cinevia://devices)"]
     static let statusEnum: JSONValue = ["type": "string", "enum": ["confirmed", "suggestion", "open"]]
     static let identitySchema: JSONValue = [
         "type": "object",
@@ -57,17 +56,6 @@ public enum Tools {
         ],
         "required": ["file_id", "checked_at", "device", "software", "levels", "result", "deviations", "menus"],
     ]
-    static let stateSchema: JSONValue = [
-        "type": "object",
-        "properties": [
-            "status": ["type": "string", "enum": ["empty", "loading", "playing", "paused", "finished", "error"]],
-            "title_id": ["type": "string"], "file_id": ["type": "string"], "position": ["type": "number"],
-            "duration": ["type": "number"], "audio_track": ["type": "integer"], "subtitle_track": ["type": "integer"],
-            "volume": ["type": "number"], "time": ["type": "string"],
-        ],
-        "required": ["status", "time"],
-    ]
-
     static func object(_ properties: [String: JSONValue], required: [String] = []) -> JSONValue {
         ["type": "object", "properties": .object(properties), "required": .list(required.map { .text($0) }), "additionalProperties": false]
     }
@@ -191,24 +179,7 @@ public enum Tools {
                 return try result(W.JobOutput(job: done), "Scan \(done.id): \(done.message ?? done.status.rawValue).")
             },
 
-            Tool(
-                name: "start_playback", title: "Start playback",
-                description: "Starts a title on a device (e.g. \"Living Room\"). The server negotiates the matching variant with the device capabilities (original first, never transcoding) and sends the command. Error if the device is not connected or no variant fits; the result then says why and whether a conversion would help.",
-                input: object([
-                    "title_id": titleID,
-                    "device": deviceField,
-                    "position": ["type": ["number", "null"], "minimum": 0, "description": "Seconds; omitted = saved position, 0 = from the start"],
-                    "file_id": ["type": "string", "description": "Force a specific variant"],
-                    "audio_language": ["type": "string", "description": "Any form: de, ger, deu or de-DE; responses use ISO 639-2/B (ger)"],
-                    "subtitle_language": ["type": "string", "description": "Like audio_language"],
-                ], required: ["title_id", "device"]),
-                output: output([
-                    "command_id": ["type": "string"], "device_id": ["type": "string"], "title": ["type": "string"],
-                    "offer": ["type": "object", "description": "Chosen offer from capability matching (openapi.yaml, schema Offer)"],
-                    "state": stateSchema,
-                ], required: ["command_id", "device_id", "offer", "state"]),
-                hints: ToolHints()
-            ) { a, _ in
+            Tool(W.playbackStart) { a, _ in
                 do {
                     let e = try await k.startPlayback(try readInto(a, W.PlaybackStartInput.self))
                     let on = e.offer
@@ -221,21 +192,7 @@ public enum Tools {
                 }
             },
 
-            Tool(
-                name: "control_playback", title: "Control playback",
-                description: "Controls the current playback on a device: pause, next, stop, jump (position in s), relative (seconds, negative = back), chapters (number), audio_track (track), subtitles (track, null = off), volume (value 0..1).",
-                input: object([
-                    "device": deviceField,
-                    "command": ["type": "string", "enum": ["pause", "next", "stop", "jump", "relative", "chapters", "audio_track", "subtitles", "volume"]],
-                    "position": ["type": "number", "minimum": 0],
-                    "seconds": ["type": "number"],
-                    "chapters": ["type": "integer", "minimum": 1],
-                    "track": ["type": ["integer", "null"], "minimum": 0],
-                    "value": ["type": "number", "minimum": 0, "maximum": 1],
-                ], required: ["device", "command"]),
-                output: output(["command_id": ["type": "string"], "device_id": ["type": "string"], "state": stateSchema], required: ["command_id", "device_id", "state"]),
-                hints: ToolHints()
-            ) { a, _ in
+            Tool(W.playbackControl) { a, _ in
                 let e = try await k.control(try readInto(a, W.PlaybackControlInput.self))
                 return try result(e, "\(e.deviceId): \(e.state.status) at \(Int(e.state.position ?? 0)) s.")
             },
@@ -517,7 +474,7 @@ public struct CatalogResources: ResourcesSource {
 public enum ExampleServer {
     /// Version of the example server, equal to the repo's (`Sources/cinevia-server/Version.swift`);
     /// appears in `GET /server`, `/health`, `/metrics` and in the MCP `serverInfo`.
-    public static let version = "2.1.0"
+    public static let version = "2.2.0"
     /// `GET /update`, MCP `check_update`: no channel, nothing available.
     public static var update: Update { Update(version: version, channel: nil, state: .none, method: .manual) }
 
