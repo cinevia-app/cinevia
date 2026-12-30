@@ -114,7 +114,7 @@ extension MCPTools {
                 let more = k.entries.filter { $0.section == name }.map { "\($0.id) (\($0.text(language).title))" }
                 return answer(t.name, t.text(language) + (more.isEmpty ? "" : "\n\nFurther topics (help, topic): " + more.joined(separator: ", ")))
             }
-            if let x = k.entry(name) { return answer(x.id, note(k.render(x, language), language)) }
+            if let x = k.entry(name) { return answer(x.id, k.render(x, language)) }
             guard k.sections.contains(where: { $0.id == name }) else {
                 let near = k.search(name.map { "-_".contains($0) ? " " : String($0) }.joined(), language, limit: 5).map(\.entry.id)
                 throw ToolError("There is no topic \(name)." + (near.isEmpty ? "" : " Close: \(near.joined(separator: ", ")).") + " Topics: \(Help.topics.map(\.name).joined(separator: ", ")). Or ask with question.")
@@ -137,17 +137,11 @@ extension MCPTools {
             var parts = unsure ? ["Perhaps no topic answers this exactly; these come closest. If the answer is not in them, say so openly."] : []
             parts += near.map { k.render($0.entry, language) }
             if !rest.isEmpty { parts.append("Further topics (help, topic): " + rest.map { "\($0.entry.id) (\($0.entry.text(language).title))" }.joined(separator: ", ")) }
-            return answer(best.entry.id, note(parts.joined(separator: "\n\n"), language))
+            return answer(best.entry.id, parts.joined(separator: "\n\n"))
         }
         let l = Help.topics.map { HelpOutput.Entry(topic: $0.name, title: $0.title(language), short: $0.short(language)) }
             + k.sections.filter { Help.topic($0.id) == nil }.map { s in HelpOutput.Entry(topic: s.id, title: language == "de" ? s.de : s.en, short: "\(k.entries.filter { $0.section == s.id }.count) topics") }
         return (HelpOutput(language: language, topics: l), l.map { "- \($0.topic): \($0.title), \($0.short)" }.joined(separator: "\n"))
-    }
-
-    /// The shared texts name tools of the public help that this server does not have.
-    private static func note(_ text: String, _ language: String) -> String {
-        guard ["send_feedback", "recommend_hardware", "setup_guide", "latest_version", "troubleshoot"].contains(where: { text.contains("`\($0)`") }) else { return text }
-        return text + "\n\n(Tools named here that this server does not have, such as send_feedback, belong to the public help server cinevia-help. Updates here: check_update; problems: diagnose, create_report.)"
     }
 }
 
