@@ -77,7 +77,12 @@ extension LegacyV1 {
     static func withoutNew(_ v: JSONValue) -> JSONValue {
         switch v {
         case .object(let o): .object(o.filter { !newKeys.contains($0.key) }.reduce(into: [:]) { r, e in
-                r[e.key] = e.key == "formats" ? knownFormats(e.value) : e.key == "permissions" ? knownPermissions(e.value) : withoutNew(e.value)
+                r[e.key] = switch e.key {
+                case "formats": knownFormats(e.value)
+                case "permissions": knownPermissions(e.value)
+                case "extensions": knownExtensions(e.value)
+                default: withoutNew(e.value)
+                }
             })
         case .list(let l): .list(l.map(withoutNew))
         default: v
@@ -87,6 +92,12 @@ extension LegacyV1 {
     private static func knownPermissions(_ v: JSONValue) -> JSONValue {
         guard case .list(let l) = v else { return withoutNew(v) }
         return .list(l.filter { $0 != .text("invite") })
+    }
+
+    /// The kids area came after v1 was frozen
+    private static func knownExtensions(_ v: JSONValue) -> JSONValue {
+        guard case .list(let l) = v else { return v }
+        return .list(l.filter { $0 != .text(Extension.kidsArea.rawValue) })
     }
 
     private static func knownFormats(_ v: JSONValue) -> JSONValue {

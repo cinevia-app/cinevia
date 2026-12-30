@@ -128,7 +128,7 @@ everyday use these are enough:
   also applies when **other programs** keep the computer busy (for example a checksum over a backup): under high
   load, background work steps back even further and runs at low priority (docs/server.md
   "Stream precedence against other programs' load too"; in the log "Load high ...").
-- **Films moved or deleted:** the title stays in the list but cannot be played ("File missing"), because
+- **Films moved or deleted:** the title stays in the list but cannot be played, because
   next to the missing file there is still its description (`<film>.cinevia.json`) with everything you set for the title.
   If the file comes back to the same place, the title is back. Under "Sources", choose the source,
   **"Show findings"** shows for each missing file whether an identical one is elsewhere and what could be done; this

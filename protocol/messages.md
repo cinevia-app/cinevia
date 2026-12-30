@@ -88,6 +88,11 @@ and `result_not_written` are error texts of the system and stay untranslated.
 | `profile_pin` | PIN: 4 to 8 digits. |  |
 | `profile_default` | The default profile cannot be deleted; make another profile the default first. |  |
 | `profile_default_switch` | To give up the default, make another profile the default. |  |
+| `child_not_default` | A child profile cannot be the default profile. |  |
+| `kids_area_off` | The kids area is switched off; it starts with a parent PIN. |  |
+| `parent_pin_needed` | This needs the parent PIN. |  |
+| `parent_pin_wrong` | Wrong parent PIN. |  |
+| `release_rule` | rule: released, hidden or null. |  |
 | `pin_wrong` | Wrong PIN for the profile {profile}. | `profile` |
 | `pin_locked` | Too many wrong PINs; try again in {seconds} seconds. | `seconds` |
 | `already_set_up` | The server is already set up; further access via pairing or POST /tokens. |  |

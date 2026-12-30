@@ -81,7 +81,10 @@ Claude Code 2.1.319 starts with `server/discover` and then works in `2026-07-28`
 | `control_playback` | `POST /devices/{id}/commands` | control | modifying |
 | `list_devices` | `GET /devices` (without capabilities) | read | read-only |
 | `list_jobs` | `GET /jobs` (status, kind, limit, after) | read | read-only |
-| `help` | none: the topics of `cinevia://help/{topic}` as a tool | read | read-only |
+| `help` | none: answers a question or returns a topic, `cinevia://help/{topic}` and the shared help | read | read-only |
+| `continue_watching` | `GET /progress?watched=false`, with the titles | read | read-only |
+| `read_log` | none: the last log lines from memory, redacted | manage | read-only |
+| `prepare_action` | none: link to the page `#/confirm` of the web interface, where the user confirms | read | read-only |
 | `open_matches` | `GET /review` | read | read-only |
 | `create_job` | `POST /jobs` | maintain | modifying |
 | `create_jobs` | `POST /jobs/batch` | maintain | modifying, idempotent |
@@ -114,7 +117,7 @@ use only the English names.
 docs/converter.md 11) is part of the server's `kind` enumeration of `create_job` (input `file_id`,
 `parameter.track`, `parameter.language`); the example server does not know this kind and does not offer it.
 
-The server (`/mcp` on the real catalog) offers all tools of the table. In addition it has `help`, `list_devices`,
+The server (`/mcp` on the real catalog) offers all tools of the table. In addition it has `help`, `continue_watching`, `read_log`, `prepare_action`, `list_devices`,
 `list_jobs`, `status`, `diagnose`, `create_report` and `pending_pairings`, which the example server does not offer.
 `start_playback` and `control_playback` send `device.command` to the event stream of the paired app and wait a moment
 (12 s and 3 s) for the state it reports; if the app does not carry the command out in that time, the result is an error. `create_jobs` creates jobs per title of a
@@ -166,8 +169,8 @@ tokens, and profiles with PIN and age rating stay with the human at the device; 
 programs (converter, test device, health check, Prometheus, event stream) have their own counterpart.
 
 <!-- parity:start (generated: ruby scripts/protocol-reconciliation.rb --write; source x-mcp/x-mcp-exception in openapi.yaml) -->
-108 operations: 48 with a tool, 2 with a resource only, 58 justified exceptions, 0 gaps.
-41 tools (41 on the server), 8 resources and templates.
+121 operations: 48 with a tool, 2 with a resource only, 71 justified exceptions, 0 gaps.
+44 tools (44 on the server), 8 resources and templates.
 
 | Operation | Permission | MCP counterpart or exception |
 |---|---|---|
@@ -203,6 +206,19 @@ programs (converter, test device, health check, Prometheus, event stream) have t
 | `GET /profiles/{profile_id}` | read | `list_profiles` |
 | `PATCH /profiles/{profile_id}` | maintain | Exception: profiles with age rating and PIN are changed by the user on the device; a model should not change any rating |
 | `DELETE /profiles/{profile_id}` | maintain | Exception: deleting a profile also removes its progress and watchlist; only the user on the device |
+| `GET /kids` | read | Exception: releases and the parent PIN are decided by parents on the device; a model should neither know the PIN nor release anything |
+| `PATCH /kids` | control | Exception: releases and the parent PIN are decided by parents on the device; a model should neither know the PIN nor release anything |
+| `POST /kids/unlock` | control | Exception: releases and the parent PIN are decided by parents on the device; a model should neither know the PIN nor release anything |
+| `DELETE /kids/unlock` | control | Exception: releases and the parent PIN are decided by parents on the device; a model should neither know the PIN nor release anything |
+| `GET /kids/unrated` | control | Exception: releases and the parent PIN are decided by parents on the device; a model should neither know the PIN nor release anything |
+| `POST /kids/profiles` | control | Exception: releases and the parent PIN are decided by parents on the device; a model should neither know the PIN nor release anything |
+| `PATCH /kids/profiles/{profile_id}` | control | Exception: releases and the parent PIN are decided by parents on the device; a model should neither know the PIN nor release anything |
+| `DELETE /kids/profiles/{profile_id}` | control | Exception: releases and the parent PIN are decided by parents on the device; a model should neither know the PIN nor release anything |
+| `GET /kids/profiles/{profile_id}/releases` | control | Exception: releases and the parent PIN are decided by parents on the device; a model should neither know the PIN nor release anything |
+| `GET /kids/releases/titles/{title_id}` | control | Exception: releases and the parent PIN are decided by parents on the device; a model should neither know the PIN nor release anything |
+| `PUT /kids/releases/titles/{title_id}` | control | Exception: releases and the parent PIN are decided by parents on the device; a model should neither know the PIN nor release anything |
+| `GET /kids/releases/series/{series_id}` | control | Exception: releases and the parent PIN are decided by parents on the device; a model should neither know the PIN nor release anything |
+| `PUT /kids/releases/series/{series_id}` | control | Exception: releases and the parent PIN are decided by parents on the device; a model should neither know the PIN nor release anything |
 | `POST /me/away` | play | Exception: the token belongs to the device that asks; it must not end up in a model's history |
 | `POST /me/renew` | token | Exception: renews the caller's token; the client does this itself before expiry, not the model |
 | `GET /audit` | manage | Exception: security log with addresses and token names; stays out of a model's history, even with manage |

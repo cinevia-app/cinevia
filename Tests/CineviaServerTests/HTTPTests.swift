@@ -135,7 +135,7 @@ struct HTTPTests {
             #expect(a.name == "Testserver" && a.protocolVersion == WireProtocol.version && a.protocolVersions == [LegacyV1.protocolVersion, WireProtocol.version])
             #expect(a.software == .init(name: "\(Product.identifier)-server", version: Product.version))
             #expect(a.serverId.hasPrefix("srv-") && a.serverId == u.services.access.serverId)
-            #expect(a.fingerprint?.split(separator: ":").count == 32 && a.pairingOpen == true && a.extensions == [.hlsRemux, .discImageContent, .subtitleImages] + Extension.since020)
+            #expect(a.fingerprint?.split(separator: ":").count == 32 && a.pairingOpen == true && a.extensions == [.hlsRemux, .discImageContent, .subtitleImages] + Extension.since020 + [.kidsArea])
             #expect(text.contains("\"key_fingerprint\":\"\(u.pin)\""))   // the same value curl pins
 
             // The file list outside the protocol was dropped together with the titles.

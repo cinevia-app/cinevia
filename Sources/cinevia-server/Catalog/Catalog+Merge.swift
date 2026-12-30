@@ -337,6 +337,7 @@ extension Catalog {
             report.reset(); report.bindTo(1, target.id); report.bindTo(2, x.id); try report.done()
             list.reset(); list.bindTo(1, target.id); list.bindTo(2, x.id); try list.done()
             progress.reset(); progress.bindTo(1, target.id); progress.bindTo(2, x.id); try progress.done()
+            try releasesMove(from: x.id, to: target.id)
             delete.reset(); delete.bindTo(1, x.id); try delete.done()
             method.append(x.id)
         }

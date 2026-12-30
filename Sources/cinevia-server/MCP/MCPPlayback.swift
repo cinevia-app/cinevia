@@ -206,4 +206,4 @@ struct HelpOutput: Encodable {
     var topics: [Entry]?
 }
 
-struct HelpInput: Decodable { var topic: String?; var language: String? }
+struct HelpInput: Decodable { var question: String?; var topic: String?; var language: String? }

@@ -59,7 +59,11 @@ public enum ToolData {
         public static let help = "help"
         public static let devicesList = "list_devices"
         public static let jobsList = "list_jobs"
-        public static let onlyServer = [diagnosis, reportCreate, pairingsWaiting, state, help, devicesList, jobsList]
+        /// Everyday questions: started titles, recent log lines, changes the user confirms in the browser.
+        public static let continueWatching = "continue_watching"
+        public static let logRead = "read_log"
+        public static let prepareAction = "prepare_action"
+        public static let onlyServer = [diagnosis, reportCreate, pairingsWaiting, state, help, devicesList, jobsList, continueWatching, logRead, prepareAction]
 
         public static let all = [titleSearch, titleCheck, matchSet, matchConfirm, sourceScan,
                                   playbackStart, playbackControl, openMatches, jobCreate,
@@ -111,6 +115,10 @@ public enum ToolData {
         public var hdr: Bool?
         /// `true`: only titles with a damaged file (read the disc again), like `GET /titles?damaged=`.
         public var damaged: Bool?
+        /// Only titles with an audio track in this language (any form: de, ger, deu).
+        public var audioLanguage: String?
+        /// Only titles whose audio tracks have known languages, but not this one.
+        public var withoutAudioLanguage: String?
 
         public init(search: String? = nil, status: [MatchStatus]? = nil, kind: TitleKind? = nil, genre: String? = nil,
                     yearFrom: Int? = nil, yearTo: Int? = nil, fsk: Int? = nil, sort: String? = nil, descending: Bool? = nil,
@@ -135,6 +143,7 @@ public enum ToolData {
 
         enum CodingKeys: String, CodingKey, CaseIterable {
             case search, status, kind, genre, yearFrom = "year_from", yearTo = "year_to", fsk, sort, descending, language, limit, fromPoint = "from", after, conversion, available, format, hdr, damaged
+            case audioLanguage = "audio_language", withoutAudioLanguage = "without_audio_language"
         }
     }
 

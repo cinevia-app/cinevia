@@ -53,6 +53,8 @@ struct FormatFeature: Sendable, Equatable {
     var hddvd = false
     var width = 0, height = 0
     var hdr = Set<String>()
+    /// Languages of the audio tracks (ISO 639-2/B) over all variants
+    var audio = Set<String>()
 
     static func level(width: Int, height: Int) -> Int? {
         guard width > 0, height > 0 else { return nil }
@@ -124,6 +126,9 @@ struct TitleFilter: Sendable, Equatable {
     var hdr: Bool?
     /// Only titles with (true) or without (false) a damaged variant (`?damaged=`).
     var damaged: Bool?
+    /// Only titles with an audio track in this language, only titles without one (ISO 639-2/B; MCP search_titles).
+    var audio: String?
+    var withoutAudio: String?
 
     var empty: Bool { genre == nil && yearFrom == nil && yearTo == nil && fsk == nil }
 }
@@ -160,7 +165,7 @@ extension Catalog {
         var features: [Int64: VariantFeature] = [:]
         var formats: [Int64: FormatFeature] = [:]
         var missing = Set<Int64>(), copied = Set<Int64>()
-        let q = try db.instruction("SELECT f.title, d.source, f.kind, f.role, json_extract(f.tech, '$.video.codec'), f.label, d.missing, d.id, d.path, json_extract(f.tech, '$.video.width'), json_extract(f.tech, '$.video.height'), json_extract(f.tech, '$.video.hdr') FROM variant f JOIN file d ON d.id = f.place")
+        let q = try db.instruction("SELECT f.title, d.source, f.kind, f.role, json_extract(f.tech, '$.video.codec'), f.label, d.missing, d.id, d.path, json_extract(f.tech, '$.video.width'), json_extract(f.tech, '$.video.height'), json_extract(f.tech, '$.video.hdr'), (SELECT group_concat(json_extract(value, '$.language')) FROM json_each(f.tech, '$.audio')) FROM variant f JOIN file d ON d.id = f.place")
         while try q.line() {
             // Variant on a missing file: neither available nor convertible
             if q.numberOrNil(6) != nil { missing.insert(q.number(0)); continue }
@@ -171,6 +176,7 @@ extension Catalog {
             sources[q.number(0), default: []].insert(q.text(1))
             features[q.number(0), default: VariantFeature()].take(kind: q.text(2), role: q.text(3), videoCodec: q.textOrNil(4), label: q.textOrNil(5))
             formats[q.number(0), default: FormatFeature()].take(width: q.numberOrNil(9).map(Int.init), height: q.numberOrNil(10).map(Int.init), hdrJSON: q.textOrNil(11), path: q.text(8))
+            for l in (q.textOrNil(12) ?? "").split(separator: ",") { formats[q.number(0), default: FormatFeature()].audio.insert(LanguageCode.normalize(String(l)) ?? String(l)) }
         }
         // Poster from the lookup, else a thumbnail (server session 22), else the candidate's image (session 60)
         var origin: [Int64: String] = [:]
@@ -446,6 +452,13 @@ extension Catalog {
         return GenreList(items: e, language: LanguageCode.normalize(s) ?? "ger")
     }
 
+    /// Short forms of single titles by their ID (`tit-3`), for lists that only know numbers.
+    func summaries(_ numbers: [Int64], language: String) throws -> [String: TitleSummary] {
+        let wanted = Set(numbers), (all, jobs) = try db.withLock { (try lines(), try openVideoJobs()) }, reachable = reachability()
+        return Dictionary(all.filter { wanted.contains($0.id) }.map { (Self.titleId($0.id), Self.short($0, reachable: reachable, language: language, jobs: jobs)) },
+                          uniquingKeysWith: { a, _ in a })
+    }
+
     /// `GET /titles`. `fromPoint` is the position from the cursor.
     func titleSearch(search: String?, status: [MatchStatus], kind: TitleKind?, series: Int?, seriesId: String? = nil,
                      filter: TitleFilter = TitleFilter(), profile: ProfileLine? = nil, limit: Int, fromPoint: Int, reachable: [String: Bool]) throws -> SearchResult {
@@ -462,11 +475,14 @@ extension Catalog {
             if !filter.format.isEmpty, !(z.format.formats ?? []).contains(where: filter.format.contains) { continue }
             if let h = filter.hdr, z.format.hdr.isEmpty == h { continue }
             if let b = filter.damaged, z.damaged != b { continue }
+            if let l = filter.audio, !z.format.audio.contains(l) { continue }
+            // Without any known language nothing can be said about it
+            if let l = filter.withoutAudio, z.format.audio.isEmpty || z.format.audio.contains(l) { continue }
             if !filter.conversion.isEmpty {
                 guard let u = Self.conversion(z, job: jobs[z.id]), filter.conversion.contains(u) else { continue }
             }
             // Age rating of the profile (server session 14): like a filter, before paging
-            if let p = profile, !p.seesEverything, !p.sees(fsk: z.fsk) { continue }
+            if let p = profile, !p.seesEverything, !p.sees(z) { continue }
             if request.empty { hit.append((z, nil)); continue }
             if let r = TitleSearch.hit(request, z.target) { hit.append((z, r)) }
         }

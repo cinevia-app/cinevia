@@ -6,6 +6,22 @@ All notable changes to the Cinevia server, converter and protocol. Format:
 
 ## [Unreleased]
 
+## [2.3.0] – 2026-12-30, kids area, answers from the assistant
+
+### Added
+
+- **Kids area.** Off until parents set a PIN. Each child gets its own view with films for its age, or only what the parents release; single films and
+  series can be released or hidden. A device in a child's profile has no administration and leaves it only with the parent PIN. Set up in the app (from 1.1.0);
+  a forgotten PIN is replaced in the web interface or with `cinevia-server kids pin`.
+- **Ask your assistant**: the MCP tool `help` answers questions from about 240 topics in English and German, without internet.
+- **Prepared changes**: with `prepare_action` the assistant prepares adding a folder, creating a profile or inviting somebody, and gives you a link. Only your
+  click in the browser carries it out.
+- MCP: `continue_watching`, `read_log` (redacted, permission `manage`), and `search_titles` by audio language.
+
+### Security
+
+- The web interface can no longer be shown in a frame of another site.
+
 ## [2.2.0] – 2026-12-29, watch away from home, everything through MCP
 
 ### Added

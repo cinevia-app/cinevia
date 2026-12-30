@@ -16,7 +16,7 @@ struct MainCommand: AsyncParsableCommand {
         version: Product.version,
         subcommands: [Start.self, TokenCommand.self, ExportCommand.self, ImportCommand.self, FollowUpCommand.self, SaveCommand.self, RestoreCommand.self,
                       DiscImageCommand.self, Measure.self, HLSMeasure.self, HealthCommand.self, UpdateCommand.self, SubtitleCommand.self, DiagnosisCommand.self,
-                      PairingCommand.self, WebLinkCommand.self],
+                      PairingCommand.self, WebLinkCommand.self, KidsCommand.self],
         defaultSubcommand: Start.self
     )
 

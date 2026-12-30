@@ -52,10 +52,11 @@ enum PlaceKey {
     /// The token under which requests with the key run (not in the database; audit and log name it).
     static let token = AccessGrant.Token(number: 0, name: "Command line on the server", device: nil, permissions: [.manage], created: 0)
 
-    /// What the command line may do: read and approve waiting pairings, create a token for the one-time link.
+    /// What the command line may do: read and approve waiting pairings, create a token for the one-time link, replace a
+    /// forgotten parent PIN.
     static func allowed(_ target: Target, _ m: HTTPMethodName) -> Bool {
         switch (target, m) {
-        case (.pairing, "GET"), (.pairingApprove, "POST"), (.tokens, "POST"): true
+        case (.pairing, "GET"), (.pairingApprove, "POST"), (.tokens, "POST"), (.kids, "GET"), (.kids, "PATCH"): true
         default: false
         }
     }

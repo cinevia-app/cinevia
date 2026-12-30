@@ -85,11 +85,13 @@ final class Catalog: @unchecked Sendable {
     let receipt = ReceiptConfirmation()
     /// Short forms of all titles for list and search; nil after every change.
     var titleMemory: [TitleLine]? { didSet { fskMemory = nil } }
-    /// FSK rating per title from `titleMemory` for the media lock (per request, for HLS per segment); dropped with
-    /// every change of the memory (list 15 item 3). Value `nil`: title without an FSK rating.
-    var fskMemory: [Int64: Int?]?
+    /// FSK rating and series per title from `titleMemory` for the media lock (per request, for HLS per segment); dropped with
+    /// every change of the memory (list 15 item 3).
+    var fskMemory: [Int64: TitleAccess]?
     /// Profiles (few), nil after every change (Catalog+Profile.swift).
     var profileMemory: [ProfileLine]?
+    /// Hash of the parent PIN, nil inside: kids area off; nil outside: not read yet (Catalog+Kids.swift).
+    var kidsPinMemory: String??
     /// Configuration `conversionNightWindow` and `conversionOrder` (Catalog+VideoJob.swift).
     var conversionNightWindow: NightWindow?
     var conversionOrder = "continue_watching"
@@ -325,6 +327,7 @@ final class Catalog: @unchecked Sendable {
             try integrityTable()
             try metadataTable()
             try profileTable()
+            try kidsTable()
             try storeTables()
             try languageCodesRewrite()
             // Schema 1 -> 2: tech status per file

@@ -63,6 +63,11 @@ extension LegacyV1 {
         "profile_pin": "PIN: 4 bis 8 Ziffern.",   // wire-compat for app build 18, remove after 2.0.0
         "profile_default": "Das Standardprofil laesst sich nicht loeschen; erst ein anderes zum Standard machen.",   // wire-compat for app build 18, remove after 2.0.0
         "profile_default_switch": "Standard gibt man ab, indem man ein anderes Profil zum Standard macht.",   // wire-compat for app build 18, remove after 2.0.0
+        "child_not_default": "Ein Kinderprofil kann nicht das Standardprofil sein.",   // wire-compat for app build 18, remove after 2.0.0
+        "kids_area_off": "Der Kinderbereich ist ausgeschaltet; er beginnt mit einer Eltern-PIN.",   // wire-compat for app build 18, remove after 2.0.0
+        "parent_pin_needed": "Dafuer ist die Eltern-PIN noetig.",   // wire-compat for app build 18, remove after 2.0.0
+        "parent_pin_wrong": "Die Eltern-PIN ist falsch.",   // wire-compat for app build 18, remove after 2.0.0
+        "release_rule": "rule: released, hidden oder null.",   // wire-compat for app build 18, remove after 2.0.0
         "pin_wrong": "PIN fuer das Profil {profile} ist falsch.",   // wire-compat for app build 18, remove after 2.0.0
         "pin_locked": "Zu viele falsche PINs; in {seconds} Sekunden wieder versuchen.",   // wire-compat for app build 18, remove after 2.0.0
         "already_set_up": "Der Server ist schon eingerichtet; weitere Zugaenge ueber Kopplung oder POST /tokens.",   // wire-compat for app build 18, remove after 2.0.0

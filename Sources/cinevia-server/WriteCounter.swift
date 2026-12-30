@@ -123,6 +123,7 @@ struct CountingLogHandler: LogHandler {
              file: String, function: String, line: UInt) {
         WriteCounter.shared.count(.log, bytes: message.description.utf8.count + label.utf8.count + source.utf8.count + 45)
         if level >= .warning { Diagnosis.remember(level.rawValue, message.description) }
+        if level >= .info { Diagnosis.rememberLine(level.rawValue, message.description) }
         inner.log(level: level, message: message, metadata: metadata, source: source, file: file, function: function, line: line)
     }
 }

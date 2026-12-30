@@ -17,6 +17,8 @@ import NIOPosix
 struct Services: Sendable {
     /// Failed attempts when switching profiles with a PIN (Requests+Profile.swift).
     var pinLock = PinLock()
+    /// Kids area: tokens unlocked with the parent PIN (Requests+Kids.swift).
+    let kidsUnlocks = KidsUnlocks()
     let catalog: Catalog
     let access: AccessGrant
     let pairings: Pairings
@@ -211,6 +213,22 @@ enum Target: Equatable {
     case profiles
     /// `GET`/`PATCH`/`DELETE /profiles/{id}`
     case profile(String)
+    /// `GET`/`PATCH /kids`
+    case kids
+    /// `POST`/`DELETE /kids/unlock`
+    case kidsUnlock
+    /// `GET /kids/unrated`
+    case kidsUnrated
+    /// `POST /kids/profiles`
+    case childProfiles
+    /// `PATCH`/`DELETE /kids/profiles/{id}`
+    case childProfile(String)
+    /// `GET /kids/profiles/{id}/releases`
+    case childReleases(String)
+    /// `GET`/`PUT /kids/releases/titles/{id}`
+    case titleRelease(String)
+    /// `GET`/`PUT /kids/releases/series/{id}`
+    case seriesRelease(String)
     /// `GET /audit`
     case audit
     case negotiate
@@ -329,6 +347,14 @@ enum Target: Equatable {
         case (2, "me") where t[1] == "away": self = .meAway
         case (1, "profiles"): self = .profiles
         case (2, "profiles"): self = .profile(t[1])
+        case (1, "kids"): self = .kids
+        case (2, "kids") where t[1] == "unlock": self = .kidsUnlock
+        case (2, "kids") where t[1] == "unrated": self = .kidsUnrated
+        case (2, "kids") where t[1] == "profiles": self = .childProfiles
+        case (3, "kids") where t[1] == "profiles": self = .childProfile(t[2])
+        case (4, "kids") where t[1] == "profiles" && t[3] == "releases": self = .childReleases(t[2])
+        case (4, "kids") where t[1] == "releases" && t[2] == "titles": self = .titleRelease(t[3])
+        case (4, "kids") where t[1] == "releases" && t[2] == "series": self = .seriesRelease(t[3])
         case (1, "audit"): self = .audit
         case (2, "playback") where t[1] == "negotiate": self = .negotiate
         default: return nil
@@ -431,6 +457,14 @@ enum Target: Equatable {
         case .meAway: "/me/away"
         case .profiles: "/profiles"
         case .profile: "/profiles/{profile_id}"
+        case .kids: "/kids"
+        case .kidsUnlock: "/kids/unlock"
+        case .kidsUnrated: "/kids/unrated"
+        case .childProfiles: "/kids/profiles"
+        case .childProfile: "/kids/profiles/{profile_id}"
+        case .childReleases: "/kids/profiles/{profile_id}/releases"
+        case .titleRelease: "/kids/releases/titles/{title_id}"
+        case .seriesRelease: "/kids/releases/series/{series_id}"
         case .audit: "/audit"
         case .negotiate: "/playback/negotiate"
         case .export: "/export"
@@ -497,6 +531,12 @@ enum Target: Equatable {
         case .me: [.GET, .HEAD, .PATCH]
         case .profiles: [.GET, .HEAD, .POST]
         case .profile: [.GET, .HEAD, .PATCH, .DELETE]
+        case .kids: [.GET, .HEAD, .PATCH]
+        case .kidsUnlock: [.POST, .DELETE]
+        case .kidsUnrated, .childReleases: [.GET, .HEAD]
+        case .childProfiles: [.POST]
+        case .childProfile: [.PATCH, .DELETE]
+        case .titleRelease, .seriesRelease: [.GET, .HEAD, .PUT]
         case .titleProgress, .listItem: [.GET, .HEAD, .PUT, .DELETE]
         case .list: [.GET, .HEAD]
         case .offset: [.GET, .HEAD, .PUT]
@@ -550,6 +590,9 @@ enum Target: Equatable {
         case .deviceState, .meRenew: .token
         case .me: m == .PATCH ? .permission(.control) : .token
         case .profiles, .profile: m == .GET || m == .HEAD ? .permission(.read) : .permission(.maintain)
+        case .kids: m == .PATCH ? .permission(.control) : .permission(.read)
+        // plus the unlock with the parent PIN, checked by the endpoint
+        case .kidsUnlock, .kidsUnrated, .childProfiles, .childProfile, .childReleases, .titleRelease, .seriesRelease: .permission(.control)
         case .continueWatching, .check: .permission(.read)
         case .sources, .source: m == .GET || m == .HEAD ? .permission(.read) : .permission(.manage)
         case .duplicates: .permission(.maintain)
@@ -796,8 +839,8 @@ final class RequestHandler: ChannelInboundHandler, RemovableChannelHandler {
     /// Check the token (in the pool), permission for target and method; on error the response is written.
     func register(_ context: ChannelHandlerContext, _ k: HTTPRequestHead, _ target: Target, _ secret: String,
                   _ next: @escaping (AccessGrant.Token) -> Void) {
-        let access = services.access
-        inPool(context, k, { try access.check(secret, now: Posix.now) }) { token in
+        let access = services.access, d = services
+        inPool(context, k, { try access.check(secret, now: Posix.now)?.inKidsArea(d) }) { token in
             guard let token = token?.at(self.entrance) else { return self.notRegistered(context, k, Message("token_invalid")) }
             // Before anything else: neither a place among the known connections nor an answer about the library
             guard !token.waiting else { return self.failure(context, k, .forbidden, "approval_pending", Message("approval_pending")) }
@@ -963,6 +1006,19 @@ final class RequestHandler: ChannelInboundHandler, RemovableChannelHandler {
         case let (.profile(id), .PATCH): profileChange(context, k, id, content, token!)
         case let (.profile(id), .DELETE): profileDelete(context, k, id, token!)
         case let (.profile(id), _): profileRead(context, k, id)
+        case (.kids, .PATCH): kidsChange(context, k, content, token!)
+        case (.kids, _): kidsRead(context, k, token!)
+        case (.kidsUnlock, .DELETE): kidsLock(context, k, token!)
+        case (.kidsUnlock, _): kidsUnlock(context, k, content, token!)
+        case (.kidsUnrated, _): kidsUnrated(context, k, token!)
+        case (.childProfiles, _): childCreate(context, k, content, token!)
+        case let (.childProfile(id), .DELETE): childDelete(context, k, id, token!)
+        case let (.childProfile(id), _): childChange(context, k, id, content, token!)
+        case let (.childReleases(id), _): childReleases(context, k, id, token!)
+        case let (.titleRelease(id), .PUT): releaseChange(context, k, id, series: false, content, token!)
+        case let (.titleRelease(id), _): releaseRead(context, k, id, series: false, token!)
+        case let (.seriesRelease(id), .PUT): releaseChange(context, k, id, series: true, content, token!)
+        case let (.seriesRelease(id), _): releaseRead(context, k, id, series: true, token!)
         case let (.image(id, kind), _): image(context, k, id, kind)
         case let (.candidateImage(id, candidate), _): candidateImage(context, k, id, candidate)
         case let (.seriesImage(id, kind), _): seriesImage(context, k, id, kind)
@@ -1028,7 +1084,7 @@ final class RequestHandler: ChannelInboundHandler, RemovableChannelHandler {
         var a = ServerDetails(name: services.name, serverId: services.access.serverId,
                                protocolVersions: [LegacyV1.protocolVersion, WireProtocol.version],
                                software: Program(name: "\(Product.identifier)-server", version: Product.version),
-                               fingerprint: services.fingerprint, extensions: [.hlsRemux, .discImageContent, .subtitleImages] + Extension.since020
+                               fingerprint: services.fingerprint, extensions: [.hlsRemux, .discImageContent, .subtitleImages] + Extension.since020 + [.kidsArea]
                                    + (services.awayPlace?.addresses.isEmpty == false ? [.invitations] : []),
                                mcpPath: services.mcp == nil ? nil : MCPIntegration.path, pairingOpen: services.pairingOpen,
                                last: lastInfo(), setup: setupStatus(),
@@ -1219,13 +1275,15 @@ final class RequestHandler: ChannelInboundHandler, RemovableChannelHandler {
             services.logger.warning("Pairing \(id): wrong code, \(remaining) attempts left")
             failure(context, k, .badRequest, "code_wrong", Message("code_wrong", ["attempts": .whole(remaining)]))
         case let .correct(v):
-            let access = services.access
+            let access = services.access, catalog = services.catalog
             let runtime = services.tokenRuntime
             inPool(context, k, { () throws -> (AccessGrant.Device, AccessGrant.Token, String, Bool) in
                 let now = Posix.now
                 let g = try access.deviceCreate(name: v.deviceName, kind: v.deviceKind, platform: v.platform,
                                                   client: v.client, capabilities: v.capabilities, now: now)
                 let (t, secret, first) = try access.createAfterPairing(name: v.deviceName, device: g.number, validUntil: runtime.map { now + $0 }, now: now)
+                // With the kids area on, a new device starts as the strictest child until a parent says whose it is
+                if try catalog.kidsPin() != nil, let c = try catalog.strictestChild() { try access.profileChoose(device: g.number, c.number) }
                 return (g, t, secret, first)
             }) { (g, t, secret, first) in
                 self.services.logger.notice("Pairing \(v.id): \(g.id) \"\(g.name)\" paired, \(t.id) with \(t.permissions.map(\.rawValue).joined(separator: ","))\(first ? " (first pairing: manage)" : "")")

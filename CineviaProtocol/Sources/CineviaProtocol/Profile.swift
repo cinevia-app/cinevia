@@ -20,9 +20,16 @@ public struct Profile: Codable, Sendable, Equatable {
     public var standard: Bool
     public var createdAt: Timestamp
     public var changedAt: Timestamp?
+    /// Child profile of the kids area (Kids.swift); missing: an ordinary profile.
+    public var child: Bool?
+    /// Age in years, only with `child`.
+    public var age: Int?
+    /// Only with `child`: sees only released titles, regardless of the age rating.
+    public var onlyReleased: Bool?
 
     public init(id: String, name: String, color: String? = nil, symbol: String? = nil, fsk: Int? = nil, showWithoutFsk: Bool? = nil,
-                pinSet: Bool = false, standard: Bool = false, createdAt: Timestamp, changedAt: Timestamp? = nil) {
+                pinSet: Bool = false, standard: Bool = false, createdAt: Timestamp, changedAt: Timestamp? = nil,
+                child: Bool? = nil, age: Int? = nil, onlyReleased: Bool? = nil) {
         self.id = id
         self.name = name
         self.color = color
@@ -33,9 +40,13 @@ public struct Profile: Codable, Sendable, Equatable {
         self.standard = standard
         self.createdAt = createdAt
         self.changedAt = changedAt
+        self.child = child
+        self.age = age
+        self.onlyReleased = onlyReleased
     }
 
-    /// Does this profile see a title with this FSK rating (nil: unknown)?
+    /// Does this profile see a title with this FSK rating (nil: unknown)? For a child profile only the server knows
+    /// the full answer, because releases per title and series count too.
     public func sees(fsk titleFsk: Int?) -> Bool {
         guard let limit = fsk else { return true }
         guard let f = titleFsk else { return showWithoutFsk == true }
@@ -50,6 +61,7 @@ public struct Profile: Codable, Sendable, Equatable {
     enum CodingKeys: String, CodingKey, CaseIterable {
         case id, name, color, symbol, fsk, showWithoutFsk = "show_without_fsk", pinSet = "pin_set", standard
         case createdAt = "created_at", changedAt = "changed_at"
+        case child, age, onlyReleased = "only_released"
     }
 }
 
@@ -160,6 +172,7 @@ public struct ProfileChange: Codable, Sendable, Equatable {
 /// `PATCH /me` (permission `control`): select the token's active profile; for a device token the
 /// selection applies to the device. `profile_id: null` resets to the default profile. If the profile has a
 /// PIN, `pin` must match (otherwise `403 pin_wrong`, after 5 failed attempts `429` for 15 minutes).
+/// Leaving a child profile needs the parent PIN of the kids area, or an unlock (Kids.swift).
 public struct ProfileSelection: Codable, Sendable, Equatable {
     public var profileId: String?
     public var pin: String?

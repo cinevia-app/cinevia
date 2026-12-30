@@ -148,6 +148,8 @@ extension RequestHandler {
             h.add(name: "etag", value: etag)
             h.add(name: "last-modified", value: TimeFormat.http(info.changed))
             h.add(name: "x-content-type-options", value: "nosniff")
+            // The page has buttons that change things: no other site may show it in a frame
+            h.add(name: "content-security-policy", value: "frame-ancestors 'self'")
             h.add(name: "referrer-policy", value: "no-referrer")
             h.add(name: "x-frame-options", value: "DENY")
             self.respond(context, k, .ok, h, body: content)

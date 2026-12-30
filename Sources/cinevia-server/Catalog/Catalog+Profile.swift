@@ -17,6 +17,11 @@ struct ProfileLine: Sendable, Equatable {
     var standard: Bool
     var created: Int64
     var changed: Int64?
+    /// Child of the kids area (Catalog+Kids.swift), its age and what the parents decided.
+    var child = false
+    var age: Int? = nil
+    var onlyReleased = false
+    var rules = ReleaseRules()
 
     var id: String { "pro-\(number)" }
     /// Account identifier for `list_item`.
@@ -24,18 +29,9 @@ struct ProfileLine: Sendable, Equatable {
 
     var proto: Profile {
         Profile(id: id, name: name, color: color, symbol: symbol, fsk: fsk, showWithoutFsk: fsk == nil ? nil : showWithoutFsk,
-               pinSet: pin != nil, standard: standard, createdAt: TimeFormat.iso(created), changedAt: changed.map(TimeFormat.iso))
+               pinSet: pin != nil, standard: standard, createdAt: TimeFormat.iso(created), changedAt: changed.map(TimeFormat.iso),
+               child: child ? true : nil, age: child ? age : nil, onlyReleased: child ? onlyReleased : nil)
     }
-
-    /// Like `Profile.sees(fsk:)`, but without building the protocol form (that formats timestamps; too
-    /// expensive per title row, list 15 item 3).
-    func sees(fsk titleFsk: Int?) -> Bool {
-        guard let limit = fsk else { return true }
-        guard let f = titleFsk else { return showWithoutFsk }
-        return f <= limit
-    }
-    /// Without an age rating limit the profile sees everything (most profiles; saves the filtering).
-    var seesEverything: Bool { fsk == nil }
 }
 
 enum ProfileResult: Sendable, Equatable {
@@ -130,12 +126,13 @@ extension Catalog {
         return try s.line() ? s.number(0) : nil
     }
 
-    private static let profileColumns = "id, name, color, symbol, fsk, show_without_fsk, pin, standard, created, changed"
+    private static let profileColumns = "id, name, color, symbol, fsk, show_without_fsk, pin, standard, created, changed, child, age, only_released"
 
     private static func profileLine(_ s: Instruction) -> ProfileLine {
         ProfileLine(number: s.number(0), name: s.text(1), color: s.textOrNil(2), symbol: s.textOrNil(3),
                     fsk: s.numberOrNil(4).map(Int.init), showWithoutFsk: s.number(5) != 0, pin: s.textOrNil(6),
-                    standard: s.number(7) != 0, created: s.number(8), changed: s.numberOrNil(9))
+                    standard: s.number(7) != 0, created: s.number(8), changed: s.numberOrNil(9),
+                    child: s.number(10) != 0, age: s.numberOrNil(11).map(Int.init), onlyReleased: s.number(12) != 0)
     }
 
     func profileRaw() throws -> [ProfileLine] {
@@ -143,6 +140,8 @@ extension Catalog {
         let s = try db.instruction("SELECT \(Self.profileColumns) FROM profile ORDER BY id")
         var r: [ProfileLine] = []
         while try s.line() { r.append(Self.profileLine(s)) }
+        let rules = try releaseRules()
+        for i in r.indices where r[i].child { r[i].rules = rules[r[i].number] ?? ReleaseRules() }
         profileMemory = r
         return r
     }
@@ -181,7 +180,7 @@ extension Catalog {
         (1...32).contains(s.utf8.count) && s.utf8.allSatisfy { ($0 >= 0x61 && $0 <= 0x7A) || ($0 >= 0x30 && $0 <= 0x39) || $0 == 0x2D || $0 == 0x5F }
     }
 
-    private static func checkPin(_ p: String) -> Bool {
+    static func checkPin(_ p: String) -> Bool {
         Profile.pinLengths.contains(p.utf8.count) && p.utf8.allSatisfy { $0 >= 0x30 && $0 <= 0x39 }
     }
 
@@ -220,7 +219,8 @@ extension Catalog {
 
     // MARK: Create, change, delete
 
-    func profileCreate(_ a: ProfileCreation, now: Int64) throws -> ProfileResult {
+    /// `childAge`: a child of the kids area with this age.
+    func profileCreate(_ a: ProfileCreation, childAge: Int? = nil, now: Int64) throws -> ProfileResult {
         guard let name = Self.checkName(a.name) else { return .invalid(field: "name", Message("profile_name")) }
         if let f = a.color, !Self.checkColor(f) { return .invalid(field: "color", Message("profile_color")) }
         if let s = a.symbol, !Self.checkSymbol(s) { return .invalid(field: "symbol", Message("profile_symbol")) }
@@ -230,9 +230,10 @@ extension Catalog {
         let p: ProfileLine = try db.withLock {
             try db.transaction {
                 if a.standard == true { try db.run("UPDATE profile SET standard = 0") }
-                let s = try db.instruction("INSERT INTO profile (name, color, symbol, fsk, show_without_fsk, pin, standard, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+                let s = try db.instruction("INSERT INTO profile (name, color, symbol, fsk, show_without_fsk, pin, standard, created, child, age) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
                 s.bindTo(1, name); s.bindTo(2, a.color); s.bindTo(3, a.symbol); s.bindTo(4, a.fsk.map(Int64.init))
                 s.bindTo(5, Int64(a.showWithoutFsk == true ? 1 : 0)); s.bindTo(6, hash); s.bindTo(7, Int64(a.standard == true ? 1 : 0)); s.bindTo(8, now)
+                s.bindTo(9, Int64(childAge == nil ? 0 : 1)); s.bindTo(10, childAge.map(Int64.init))
                 try s.done()
                 let n = db.lastLine
                 profileMemory = nil
@@ -252,7 +253,7 @@ extension Catalog {
         return p.number
     }
 
-    func profileChange(_ number: Int64, _ a: ProfileChange, now: Int64) throws -> ProfileResult {
+    func profileChange(_ number: Int64, _ a: ProfileChange, age: Int? = nil, onlyReleased: Bool? = nil, now: Int64) throws -> ProfileResult {
         var name: String?
         if let n = a.name { guard let t = Self.checkName(n) else { return .invalid(field: "name", Message("profile_name")) }; name = t }
         if let f = a.color.value, !Self.checkColor(f) { return .invalid(field: "color", Message("profile_color")) }
@@ -260,6 +261,8 @@ extension Catalog {
         if let f = a.fsk.value, let u = Self.fskInvalid(f) { return u }
         if let p = a.pin.value, !Self.checkPin(p) { return .invalid(field: "pin", Message("profile_pin")) }
         if a.standard == false { return .invalid(field: "standard", Message("profile_default_switch")) }
+        // The default profile is what every new or orphaned device uses
+        if a.standard == true, try profile(number)?.child == true { return .invalid(field: "standard", Message("child_not_default")) }
         let pinNew: String?? = switch a.pin { case .remains: .none; case .delete: .some(nil); case let .set(p): .some(try Self.newPinHash(p)) }
         let p: ProfileLine? = try db.withLock {
             try db.transaction {
@@ -270,14 +273,17 @@ extension Catalog {
                 switch a.fsk { case .remains: break; case .delete: p.fsk = nil; case let .set(f): p.fsk = f }
                 if let o = a.showWithoutFsk { p.showWithoutFsk = o }
                 if let new = pinNew { p.pin = new }
+                if let age { p.age = age }
+                if let onlyReleased { p.onlyReleased = onlyReleased }
                 if a.standard == true, !p.standard {
                     try db.run("UPDATE profile SET standard = 0")
                     p.standard = true
                 }
                 p.changed = now
-                let s = try db.instruction("UPDATE profile SET name = ?, color = ?, symbol = ?, fsk = ?, show_without_fsk = ?, pin = ?, standard = ?, changed = ? WHERE id = ?")
+                let s = try db.instruction("UPDATE profile SET name = ?, color = ?, symbol = ?, fsk = ?, show_without_fsk = ?, pin = ?, standard = ?, changed = ?, age = ?, only_released = ? WHERE id = ?")
                 s.bindTo(1, p.name); s.bindTo(2, p.color); s.bindTo(3, p.symbol); s.bindTo(4, p.fsk.map(Int64.init))
-                s.bindTo(5, Int64(p.showWithoutFsk ? 1 : 0)); s.bindTo(6, p.pin); s.bindTo(7, Int64(p.standard ? 1 : 0)); s.bindTo(8, now); s.bindTo(9, number)
+                s.bindTo(5, Int64(p.showWithoutFsk ? 1 : 0)); s.bindTo(6, p.pin); s.bindTo(7, Int64(p.standard ? 1 : 0)); s.bindTo(8, now)
+                s.bindTo(9, p.age.map(Int64.init)); s.bindTo(10, Int64(p.onlyReleased ? 1 : 0)); s.bindTo(11, number)
                 try s.done()
                 profileMemory = nil
                 return p
@@ -297,7 +303,7 @@ extension Catalog {
                 guard !p.standard else { return .standard }
                 let s = try db.instruction("DELETE FROM profile WHERE id = ?")
                 s.bindTo(1, number); try s.done()
-                for t in ["progress", "offset"] {
+                for t in ["progress", "offset", "kids_title", "kids_series"] {
                     let d = try db.instruction("DELETE FROM \(t) WHERE profile = ?")
                     d.bindTo(1, number); try d.done()
                 }
@@ -311,7 +317,7 @@ extension Catalog {
         return p
     }
 
-    private func profileReported(_ id: String, _ kind: ProfileChanged.Kind, _ p: ProfileLine?) {
+    func profileReported(_ id: String, _ kind: ProfileChanged.Kind, _ p: ProfileLine?) {
         if let d = try? JSONValue.off(ProfileChanged(profileId: id, kind: kind, profile: p?.proto)).object {
             events?.sendMessage(.profileChanged, d)
         }
@@ -322,7 +328,7 @@ extension Catalog {
     /// Without lock. Title numbers this profile does not see (empty without an age rating limit).
     func lockedTitleWithoutLock(_ p: ProfileLine) throws -> Set<Int64> {
         guard !p.seesEverything else { return [] }
-        return Set(try lines().filter { !p.sees(fsk: $0.fsk) }.map(\.id))
+        return Set(try lines().filter { !p.sees($0) }.map(\.id))
     }
 
     func lockedTitle(_ p: ProfileLine) throws -> Set<Int64> {
@@ -330,13 +336,13 @@ extension Catalog {
         return try db.withLock { try lockedTitleWithoutLock(p) }
     }
 
-    /// Under the lock. FSK per title (from the title list, built once per state).
-    func fskPerTitle() throws -> [Int64: Int?] {
+    /// Under the lock. Age rating and series per title (from the title list, built once per state).
+    func accessPerTitle() throws -> [Int64: TitleAccess] {
         if let f = fskMemory, titleMemory != nil { return f }
         let z = try lines()
-        var f: [Int64: Int?] = [:]
+        var f: [Int64: TitleAccess] = [:]
         f.reserveCapacity(z.count)
-        for line in z { f[line.id] = line.fsk }
+        for line in z { f[line.id] = TitleAccess(fsk: line.fsk, series: line.identity.series?.id) }
         fskMemory = f
         return f
     }
@@ -345,8 +351,8 @@ extension Catalog {
     func sees(_ p: ProfileLine, title: Int64) throws -> Bool {
         guard !p.seesEverything else { return true }
         return try db.withLock {
-            guard let f = try fskPerTitle()[title] else { return true }
-            return p.sees(fsk: f)
+            guard let f = try accessPerTitle()[title] else { return true }
+            return p.sees(title: title, fsk: f.fsk, series: f.series)
         }
     }
 
@@ -358,7 +364,7 @@ extension Catalog {
             var known = false
             for z in try lines() {
                 guard let s = z.identity.series, Self.seriesId(s) == identifier else { continue }
-                if p.sees(fsk: z.fsk) { return true }
+                if p.sees(z) { return true }
                 known = true
             }
             return !known
@@ -378,9 +384,9 @@ extension Catalog {
                 return r
             }()
             guard !title.isEmpty else { return true }
-            // look up only the FSK of these titles instead of the set of all locked ones (list 15 item 3)
-            let fsk = try fskPerTitle()
-            return title.contains { n in fsk[n].map { p.sees(fsk: $0) } ?? true }   // without a row: do not lock
+            // look up only these titles instead of the set of all locked ones (list 15 item 3)
+            let all = try accessPerTitle()
+            return title.contains { n in all[n].map { p.sees(title: n, fsk: $0.fsk, series: $0.series) } ?? true }   // without a row: do not lock
         }
     }
 }

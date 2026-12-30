@@ -26,7 +26,9 @@ import { setupOpen, setUp, getDrives as fetchDrives, driveLine, suggestionList, 
   isPairingAddress, oneTimeLinkToken, exchangeOneTimeLink, approvePairing, canApprove,
   backupSuggestions, backupChange } from "./core/setup.js";
 import { awayAddresses, awayAddressText, awayInfo, awayResult, awayRouter, changeAway, checkAway } from "./core/away.js";
+import { isPreparedAddress, preparedAction, preparedDevice, preparedText, runPrepared } from "./core/prepared.js";
 import { approveInvitation, canInvite, getInvitations, invite, endInvitation, invitationLine, ownDevices, releaseDevice } from "./core/invitations.js";
+import { kidsArea, needsParentPin, setParentPin, switchKidsOff } from "./core/kids.js";
 
 const $ = (id) => document.getElementById(id);
 // ISO 639-2 code for an undetermined language
@@ -246,8 +248,9 @@ async function profileSelected() {
   const target = p?.profiles.find((x) => x.id === $("profile").value);
   if (!target || target.id === p.active) return;
   let pin;
-  if (target.pin_set) {
-    pin = window.prompt(tx("profile.pin_for", { name: target.name })) ?? "";
+  const parent = needsParentPin(p.profiles, p.active, target);
+  if (parent || target.pin_set) {
+    pin = window.prompt(parent ? tx("profile.parent_pin") : tx("profile.pin_for", { name: target.name })) ?? "";
     if (!pin) { renderProfile(); return; }
   }
   try {
@@ -1953,6 +1956,40 @@ function showPairing() {
   renderPairings();
   showAway();
   showInvitations();
+  showKids();
+}
+
+// MARK: A change prepared by an assistant: #/confirm?action=...
+
+async function showConfirm() {
+  report("");
+  stopPlayback();
+  show("confirm");
+  markNavigation();
+  const go = $("confirm-go"), result = $("confirm-result"), a = preparedAction(location.hash);
+  result.hidden = true;
+  $("confirm-text").textContent = "";
+  $("confirm-help").hidden = go.hidden = $("confirm-cancel").hidden = true;
+  if (!a) { $("confirm-text").textContent = tx("confirm.invalid"); return; }
+  let device;
+  try { device = await preparedDevice(state.connection, a); } catch (e) { return showError(e); }
+  if (device === null) { $("confirm-text").textContent = tx("confirm.no_device"); return; }
+  $("confirm-text").textContent = preparedText(a, device);
+  $("confirm-help").hidden = go.hidden = $("confirm-cancel").hidden = false;
+  $("confirm-cancel").onclick = () => { location.hash = "#/"; };
+  go.onclick = async () => {
+    lock(go);
+    try {
+      const r = await runPrepared(state.connection, a);
+      $("confirm-help").hidden = go.hidden = $("confirm-cancel").hidden = true;
+      // The change is done: a reload must not offer it again
+      history.replaceState(null, "", "#/");
+      result.replaceChildren(...[tx("confirm.done"), r?.link && tx("confirm.link", { link: r.link }), r?.code && tx("confirm.code", { code: r.code })]
+        .filter(Boolean).map((s) => el("p", {}, s)));
+      result.hidden = false;
+      result.focus();
+    } catch (e) { showError(e); } finally { lock(go, false); }
+  };
 }
 
 // MARK: Access from the internet (part of #/pairing)
@@ -2034,6 +2071,33 @@ async function testAway(info) {
       use.hidden = false;
     }
   } catch (e) { result.textContent = ""; showError(e); } finally { lock(button, false); }
+}
+
+// MARK: Kids area: forgotten parent PIN, switching off (part of #/pairing, permission manage)
+
+async function showKids() {
+  $("kids").hidden = true;
+  if (!state.connection?.token || pairingWatch.noPermission) return;
+  try { $("kids").hidden = !(await kidsArea(state.connection))?.enabled; } catch { /* older server: no kids area */ }
+}
+
+async function saveParentPin(e) {
+  e.preventDefault();
+  try {
+    await setParentPin(state.connection, $("kids-pin").value);
+    report(tx("kids.pin_saved"));
+  } catch (f) { showAdminError(f, "manage"); }
+  $("kids-pin").value = "";
+}
+
+async function kidsOff() {
+  if (!window.confirm(tx("kids.off_question"))) return;
+  try {
+    await switchKidsOff(state.connection);
+    report(tx("kids.is_off"));
+    await showKids();
+    await loadProfile();
+  } catch (f) { showAdminError(f, "manage"); }
 }
 
 // MARK: Inviting devices away from home (part of #/pairing)
@@ -2179,6 +2243,7 @@ function openFromAddress() {
   else if (location.hash === "#/server") showServer();
   else if (location.hash === "#/setup") showSetup();
   else if (isPairingAddress(location.hash)) showPairing();
+  else if (isPreparedAddress(location.hash)) showConfirm();
   else showList();
   observePairings();
 }
@@ -2280,6 +2345,8 @@ function wire() {
   $("form-request").addEventListener("submit", (e) => { e.preventDefault(); askForPairing(); });
   $("form-confirm").addEventListener("submit", (e) => { e.preventDefault(); submitPairingCode(); });
   $("form-invite").addEventListener("submit", createInvite);
+  $("form-kids-pin").addEventListener("submit", saveParentPin);
+  $("kids-off").addEventListener("click", kidsOff);
   $("invite-copy").addEventListener("click", copyInvite);
   $("invite-share").addEventListener("click", shareInvite);
   $("form-token").addEventListener("submit", (e) => {

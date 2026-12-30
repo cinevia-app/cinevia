@@ -180,7 +180,18 @@ struct CatalogExport: Codable, Sendable, Equatable {
         var standard: Bool
         var created: Int64
         var changed: Int64?
-        enum CodingKeys: String, CodingKey { case nr, name, color, symbol, fsk, showWithoutFsk = "show_without_fsk", pin, standard, created, changed }
+        /// Kids area (Catalog+Kids.swift); nil: an ordinary profile
+        var child: Child?
+
+        struct Child: Codable, Sendable, Equatable {
+            var age: Int?
+            var onlyReleased: Bool
+            /// Old title number or series ID; true: released, false: hidden
+            var titles: [Int64: Bool]
+            var series: [String: Bool]
+            enum CodingKeys: String, CodingKey { case age, onlyReleased = "only_released", titles, series }
+        }
+        enum CodingKeys: String, CodingKey { case child, nr, name, color, symbol, fsk, showWithoutFsk = "show_without_fsk", pin, standard, created, changed }
     }
 
     struct Credentials: Codable, Sendable, Equatable {
@@ -222,6 +233,8 @@ struct CatalogExport: Codable, Sendable, Equatable {
     /// From version 4: partial export of this source only (`qu-<name>`), otherwise nil
     var source: String? = nil
     var seriesLookup: [SeriesLookupItem]? = nil
+    /// Salted hash of the parent PIN; nil: kids area off
+    var kidsPin: String? = nil
 }
 
 /// What an import did (or, with `probe`, would have done).
@@ -365,7 +378,8 @@ extension Catalog {
             }
             let profiles = try profileRaw().map {
                 CatalogExport.Profile(nr: $0.number, name: $0.name, color: $0.color, symbol: $0.symbol, fsk: $0.fsk, showWithoutFsk: $0.showWithoutFsk,
-                                     pin: $0.pin, standard: $0.standard, created: $0.created, changed: $0.changed)
+                                     pin: $0.pin, standard: $0.standard, created: $0.created, changed: $0.changed,
+                                     child: $0.child ? .init(age: $0.age, onlyReleased: $0.onlyReleased, titles: $0.rules.title, series: $0.rules.series) : nil)
             }
             let p = try db.instruction("SELECT title, key, checked_at, report FROM check_report ORDER BY id")
             while try p.line() {
@@ -398,7 +412,7 @@ extension Catalog {
                                  separated: try separatePairs().filter { title[$0.a] != nil && title[$0.b] != nil }.map { [$0.a, $0.b] }
                                     .sorted { $0.lexicographicallyPrecedes($1) },
                                  profiles: profiles, access: access, jobs: jobs, source: source?.id,
-                                 seriesLookup: series.isEmpty ? nil : series)
+                                 seriesLookup: series.isEmpty ? nil : series, kidsPin: try kidsPinRaw())
         }
     }
 
@@ -547,6 +561,17 @@ extension Catalog {
                             r.checkReports += 1
                         }
                     }
+                    // Kids area: decisions of the parents and their PIN (an existing PIN stays)
+                    if withProgress {
+                        for p in e.profiles ?? [] {
+                            guard let c = p.child, let n = profiles.numbers[p.nr], n != profiles.standard else { continue }
+                            for (old, released) in c.titles {
+                                if let t = newNumber[old] { try releaseStore(.title(t), released, profile: n, now: now) }
+                            }
+                            for (id, released) in c.series { try releaseStore(.series(id), released, profile: n, now: now) }
+                        }
+                        if let pin = e.kidsPin, try kidsPinRaw() == nil { try kidsPinStore(pin, now: now) }
+                    }
                     // Titles that consisted only of a derivation are dropped (as after the scan)
                     for n in submitted {
                         let rest = try db.instruction("SELECT 1 FROM variant WHERE title = ? LIMIT 1")
@@ -601,17 +626,17 @@ extension Catalog {
                 }
             }
         } catch is ImportProbe {
-            db.withLock { profileMemory = nil }
+            db.withLock { profileMemory = nil; kidsPinMemory = nil }
             return r
         } catch {
-            db.withLock { profileMemory = nil }   // do not keep rolled-back profiles in memory
+            db.withLock { profileMemory = nil; kidsPinMemory = nil }   // do not keep rolled-back profiles in memory
             throw error
         }
         // Variants of one old title now lie in several: like "consolidate duplicate movies"
         for ids in multiple {
             if case .consolidated = try duplicatesDecide(ids, consolidate: true) { r.consolidated += 1 }
         }
-        db.withLock { profileMemory = nil }
+        db.withLock { profileMemory = nil; kidsPinMemory = nil }
         forget()
         for n in Set(changed) { sidecarsWrite(title: n) }
         return r
@@ -640,8 +665,9 @@ extension Catalog {
             } else if let n = present[p.name] {
                 numbers[p.nr] = n
             } else {
-                let s = try db.instruction("INSERT INTO profile (name, color, symbol, fsk, show_without_fsk, pin, created, changed) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+                let s = try db.instruction("INSERT INTO profile (name, color, symbol, fsk, show_without_fsk, pin, created, changed, child, age, only_released) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
                 bindTo(s)
+                s.bindTo(9, Int64(p.child == nil ? 0 : 1)); s.bindTo(10, p.child?.age.map(Int64.init)); s.bindTo(11, Int64(p.child?.onlyReleased == true ? 1 : 0))
                 try s.done()
                 numbers[p.nr] = db.lastLine
             }

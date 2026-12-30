@@ -35,9 +35,9 @@ served by an open media server on a Raspberry&nbsp;Pi or any Linux machine. No a
 ## What is Cinevia
 
 - **Own, don't rent.** No account, no subscription, no region lock, no telemetry. Films stay on your disks.
-- **Full quality.** The server never transcodes: a 4K UHD disc plays with its full bit rate and lossless
-  audio. The client decodes; a Raspberry Pi only delivers bytes.
-- **Disc images just work.** `.iso`/`.img` (UDF 2.50, ISO 9660), Blu-ray and DVD folders, Matroska,
+- **Full quality.** The server never transcodes while you watch: a 4K UHD disc plays with its full bit rate.
+  Only DVDs for Apple TV, iPhone and iPad and some audio formats get a suitable copy once. The client decodes; a Raspberry Pi only delivers bytes.
+- **Disc images just work.** `.iso`/`.img` (UDF 2.50, ISO 9660), of DVD, Blu-ray, 4K UHD and HD DVD, Matroska,
   MPEG-TS, MP4: titles, chapters, audio and subtitle tracks are read directly, without mounting.
 - **Matching you can check.** Every title shows where its identity came from (file name, disc, Wikidata,
   TMDB with your own key) and can be corrected and locked.

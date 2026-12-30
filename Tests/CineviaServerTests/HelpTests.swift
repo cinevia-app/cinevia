@@ -79,4 +79,41 @@ struct HelpTests {
             }
         }
     }
+
+    // MARK: Shared help (KnowledgeData.swift)
+
+    @Test func sharedTopicsComplete() {
+        let k = Knowledge.shared
+        #expect(k.entries.count > 150 && k.sections.count >= 10)
+        for e in k.entries {
+            for l in ["de", "en"] {
+                let t = k.render(e, l)
+                #expect(!t.contains("[[") && !t.contains("{{") && t.count > 80, "\(e.id) \(l)")
+            }
+        }
+    }
+
+    /// Every topic is found by its own first question, in both languages.
+    @Test func searchFindsEveryTopic() {
+        let k = Knowledge.shared
+        var missed: [String] = []
+        for e in k.entries {
+            for l in ["de", "en"] {
+                guard let q = e.text(l).questions.first else { continue }
+                if !k.search(q, l, limit: 3).contains(where: { $0.entry.id == e.id }) { missed.append("\(e.id) \(l)") }
+            }
+        }
+        #expect(missed.isEmpty, "\(missed)")
+    }
+
+    @Test func answers() throws {
+        func ask(_ q: String, _ l: String) throws -> String { try MCPTools.help(HelpInput(question: q, language: l)).1 }
+        #expect(try ask("bash: curl: command not found", "en").contains("apt install -y curl"))
+        #expect(try ask("Handy geklaut, wie sperre ich es aus?", "de").contains("revoke"))
+        #expect(try ask("xqzt vlorp", "en").contains("nothing on this"))
+        #expect(try MCPTools.help(HelpInput(topic: "pairing", language: "en")).0.topic == "pairing")
+        #expect(try MCPTools.help(HelpInput(topic: "change-port", language: "en")).1.contains("9443"))
+        #expect(try MCPTools.help(HelpInput(topic: "playback", language: "en")).0.topics?.isEmpty == false)
+        #expect(throws: (any Error).self) { try MCPTools.help(HelpInput(topic: "nothing_like_it")) }
+    }
 }

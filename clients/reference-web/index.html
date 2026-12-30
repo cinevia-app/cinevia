@@ -90,6 +90,18 @@
       </details>
     </section>
 
+    <!-- A change an assistant has prepared: shown in words, carried out only by the button -->
+    <section id="view-confirm" class="view" hidden>
+      <h2 tabindex="-1" data-t="confirm.header">Confirm a change</h2>
+      <p id="confirm-help" class="muted" data-t="confirm.help">An assistant has prepared this change. Nothing has happened yet. Confirm only what you asked for.</p>
+      <p id="confirm-text"></p>
+      <div class="buttons">
+        <button id="confirm-go" type="button" data-t="confirm.go">Confirm</button>
+        <button id="confirm-cancel" type="button" class="quiet" data-t="confirm.cancel">Do not change anything</button>
+      </div>
+      <div id="confirm-result" tabindex="-1" hidden></div>
+    </section>
+
     <!-- Pending pairings of other devices (server session 86): target of the app's "Open server page" button
          (/web/#/pairing). Without access, the ways in: command line, one-time link, setup -->
     <section id="view-pairing" class="view" hidden>
@@ -199,6 +211,17 @@
           </div>
           <ul id="invite-list" class="pairings" aria-label="Invitations" data-t-aria-label="invite.list"></ul>
         </div>
+      </div>
+      <!-- Kids area: only while it is on; for a forgotten parent PIN -->
+      <div id="kids" hidden>
+        <h3 data-t="kids.header">Kids</h3>
+        <p class="muted" data-t="kids.help">Children and releases are managed in the app. If you forgot the parent PIN, set a new one here.</p>
+        <form id="form-kids-pin" class="form">
+          <label for="kids-pin" data-t="kids.new_pin">New parent PIN (4 to 8 digits)</label>
+          <input id="kids-pin" name="pin" type="password" inputmode="numeric" minlength="4" maxlength="8" pattern="[0-9]{4,8}" required autocomplete="new-password">
+          <div class="buttons"><button type="submit" data-t="kids.save_pin">Set PIN</button></div>
+        </form>
+        <div class="buttons"><button id="kids-off" type="button" class="quiet" data-t="kids.off">Turn off kids</button></div>
       </div>
     </section>
 

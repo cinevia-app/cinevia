@@ -29,7 +29,7 @@ The Cinevia apps have their own MCP endpoint for remote control of the app itsel
 On the server (shown exactly once, keep it like a password):
 
 ```bash
-sudo -u cinevia cinevia-server token create --data /var/lib/cinevia --name assistant --permissions read,control,maintain,manage
+sudo -u cinevia cinevia-server token create --data /var/lib/cinevia --name assistant --permissions read,play,control,maintain,manage
 ```
 
 Pick the permissions the assistant needs, no more:
@@ -37,12 +37,12 @@ Pick the permissions the assistant needs, no more:
 | Permission | Allows |
 |---|---|
 | `read` | search, read the catalog, `status`, prompts and help |
-| `play` | start playback on a device |
-| `control` | remote control (pause, seek, tracks) |
+| `play` | fetch films, change progress, watchlist and sound offset |
+| `control` | start films on a paired device and control them (pause, seek, tracks) |
 | `maintain` | correct and confirm matches, scan sources, converter jobs |
 | `manage` | `diagnose`, `create_report`, settings, tokens, devices, updates |
 
-Revoke it any time: `cinevia-server token revoke` or in the web interface under tokens.
+Revoke it any time: `sudo -u cinevia cinevia-server token revoke` on the server.
 
 ## 2. Trust the server's certificate
 
@@ -131,5 +131,5 @@ All tools with parameters: [protocol/mcp.md](../protocol/mcp.md).
 - Keep the server in your home network. Do not forward port 8443 on your router.
 - Destructive or far-reaching actions (installing updates, cleaning up sidecars, revoking tokens) should
   always be confirmed by you. Good clients ask before every tool call; keep that switched on.
-- `create_report` leaves out tokens, user names, the host name and addresses. Read the report anyway before
-  you share it.
+- `create_report` leaves out tokens, user names, the host name and addresses; film titles or folders can be in it. Read the
+  report before you share it.

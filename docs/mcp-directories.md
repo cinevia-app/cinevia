@@ -1,5 +1,8 @@
 # MCP directories: listings for Cinevia (as of 2026-12-17, server job 87)
 
+The public help for everybody, without a server of one's own, is a separate entry: `cinevia-help`, with its own texts in
+`docs/directories.md` there. This page is about the home server only.
+
 Ready-made texts, so the owner's deputy only has to submit them after the public launch (GitHub repository
 `cinevia-app/cinevia` public, release 2.0.1 with image `ghcr.io/cinevia-app/cinevia-server:2.0.1`). **None of this
 has been submitted yet**; this session sent nothing outside. Formats were checked on the directories' pages on

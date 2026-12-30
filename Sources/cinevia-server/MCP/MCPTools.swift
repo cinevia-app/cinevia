@@ -9,6 +9,8 @@ enum MCPCaller {
     @TaskLocal static var token: AccessGrant.Token?
     /// Accept-Language of the HTTP request (language of status, prompts and help, task 87).
     @TaskLocal static var acceptLanguage: String?
+    /// Host header: the address under which the assistant reaches this server (links of prepare_action).
+    @TaskLocal static var host: String?
 }
 
 /// The tools from protocol/mcp.md against the real catalog. Schemas as in the sample catalog
@@ -188,6 +190,11 @@ struct MCPTools: Sendable {
         }
         f.hdr = e.hdr
         f.damaged = e.damaged
+        for (value, field) in [(e.audioLanguage, "audio_language"), (e.withoutAudioLanguage, "without_audio_language")] {
+            guard let value else { continue }
+            guard let l = LanguageCode.normalize(value), l.count == 3 else { throw ToolError("\(field): a language code such as de, ger or eng, not \(value).") }
+            if field == "audio_language" { f.audio = l } else { f.withoutAudio = l }
+        }
         return f
     }
 

@@ -15,7 +15,7 @@ extension Catalog {
         var groups: [String: [TitleLine]] = [:]
         for z in try lines() {
             guard let s = z.identity.series else { continue }
-            if let profile, !profile.sees(fsk: z.fsk) { continue }
+            if let profile, !profile.sees(z) { continue }
             groups[Self.seriesId(s), default: []].append(z)
         }
         return groups.map { k, f in

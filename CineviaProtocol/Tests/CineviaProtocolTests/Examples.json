@@ -1,5 +1,5 @@
 {
-  "source_sha256": "eae14000bceef57ea2bdc0ac55ca1152d29a8e332f8aa7889a72039432869cd4",
+  "source_sha256": "bac1d9a242b07d4efe6ee130c9876f2b04ff43c7462b55f5c48720270cc1ca91",
   "schemas": [
     "CatalogExport",
     "Problem",
@@ -10,6 +10,15 @@
     "SourceItem",
     "Me",
     "Profile",
+    "KidsArea",
+    "KidsAreaChange",
+    "KidsUnlock",
+    "ChildCreation",
+    "ChildChange",
+    "ChildRelease",
+    "ReleaseChange",
+    "ReleaseEntry",
+    "UnratedEntry",
     "ProfileCreation",
     "ProfileChange",
     "ProfileSelection",
@@ -176,6 +185,18 @@
       "source_unreachable",
       "being_copied"
     ],
+    "ChildRelease.rule": [
+      "released",
+      "hidden"
+    ],
+    "ReleaseChange.rule": [
+      "released",
+      "hidden"
+    ],
+    "ReleaseEntry.rule": [
+      "released",
+      "hidden"
+    ],
     "ProfileChanged.kind": [
       "created",
       "changed",
@@ -203,7 +224,8 @@
       "hls_disc_image",
       "companion_audio",
       "pairing_approval",
-      "invitations"
+      "invitations",
+      "kids_area"
     ],
     "BackupChecked.result": [
       "ok",
@@ -679,16 +701,68 @@
       "valid_until"
     ],
     "Profile": [
+      "age",
       "changed_at",
+      "child",
       "color",
       "created_at",
       "fsk",
       "id",
       "name",
+      "only_released",
       "pin_set",
       "show_without_fsk",
       "standard",
       "symbol"
+    ],
+    "KidsArea": [
+      "enabled",
+      "unlocked_until"
+    ],
+    "KidsAreaChange": [
+      "enabled",
+      "pin"
+    ],
+    "KidsUnlock": [
+      "pin"
+    ],
+    "ChildCreation": [
+      "age",
+      "color",
+      "name",
+      "symbol"
+    ],
+    "ChildChange": [
+      "age",
+      "color",
+      "fsk",
+      "name",
+      "only_released",
+      "symbol"
+    ],
+    "ChildRelease": [
+      "name",
+      "profile_id",
+      "rule",
+      "visible"
+    ],
+    "ReleaseChange": [
+      "profile_ids",
+      "rule"
+    ],
+    "ReleaseEntry": [
+      "name",
+      "rule",
+      "series_id",
+      "title_id"
+    ],
+    "UnratedEntry": [
+      "episodes",
+      "name",
+      "poster",
+      "series_id",
+      "title_id",
+      "year"
     ],
     "ProfileCreation": [
       "color",
@@ -2119,6 +2193,8 @@
     "age_rating",
     "pin_wrong",
     "profile_default",
+    "kids_area_off",
+    "parent_pin_needed",
     "internal"
   ],
   "reasonCodes": [
@@ -3116,6 +3192,250 @@
     },
     {
       "place": "DELETE /profiles/{profile_id} response 404 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "not_found",
+        "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "GET /kids response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "PATCH /kids request example",
+      "type": "KidsAreaChange",
+      "value": {
+        "pin": "1234"
+      }
+    },
+    {
+      "place": "PATCH /kids response 400 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "invalid_request",
+        "detail": "Field tmdb_id: integer expected",
+        "fields": [
+          {
+            "field": "tmdb_id",
+            "message": "integer expected"
+          }
+        ]
+      }
+    },
+    {
+      "place": "POST /kids/unlock request example",
+      "type": "KidsUnlock",
+      "value": {
+        "pin": "1234"
+      }
+    },
+    {
+      "place": "POST /kids/unlock response 400 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "invalid_request",
+        "detail": "Field tmdb_id: integer expected",
+        "fields": [
+          {
+            "field": "tmdb_id",
+            "message": "integer expected"
+          }
+        ]
+      }
+    },
+    {
+      "place": "DELETE /kids/unlock response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "POST /kids/profiles request example",
+      "type": "ChildCreation",
+      "value": {
+        "name": "Mia",
+        "age": 6
+      }
+    },
+    {
+      "place": "POST /kids/profiles response 400 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "invalid_request",
+        "detail": "Field tmdb_id: integer expected",
+        "fields": [
+          {
+            "field": "tmdb_id",
+            "message": "integer expected"
+          }
+        ]
+      }
+    },
+    {
+      "place": "PATCH /kids/profiles/{profile_id} request example",
+      "type": "ChildChange",
+      "value": {
+        "only_released": true
+      }
+    },
+    {
+      "place": "PATCH /kids/profiles/{profile_id} response 400 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "invalid_request",
+        "detail": "Field tmdb_id: integer expected",
+        "fields": [
+          {
+            "field": "tmdb_id",
+            "message": "integer expected"
+          }
+        ]
+      }
+    },
+    {
+      "place": "PATCH /kids/profiles/{profile_id} response 404 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "not_found",
+        "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "DELETE /kids/profiles/{profile_id} response 404 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "not_found",
+        "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "GET /kids/profiles/{profile_id}/releases response 404 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "not_found",
+        "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "GET /kids/releases/titles/{title_id} response 404 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "not_found",
+        "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "PUT /kids/releases/titles/{title_id} request example",
+      "type": "ReleaseChange",
+      "value": {
+        "rule": "released"
+      }
+    },
+    {
+      "place": "PUT /kids/releases/titles/{title_id} response 400 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "invalid_request",
+        "detail": "Field tmdb_id: integer expected",
+        "fields": [
+          {
+            "field": "tmdb_id",
+            "message": "integer expected"
+          }
+        ]
+      }
+    },
+    {
+      "place": "PUT /kids/releases/titles/{title_id} response 404 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "not_found",
+        "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "GET /kids/releases/series/{series_id} response 404 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "not_found",
+        "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "PUT /kids/releases/series/{series_id} request example",
+      "type": "ReleaseChange",
+      "value": {
+        "rule": "released"
+      }
+    },
+    {
+      "place": "PUT /kids/releases/series/{series_id} response 400 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "invalid_request",
+        "detail": "Field tmdb_id: integer expected",
+        "fields": [
+          {
+            "field": "tmdb_id",
+            "message": "integer expected"
+          }
+        ]
+      }
+    },
+    {
+      "place": "PUT /kids/releases/series/{series_id} response 404 example",
       "type": "Problem",
       "value": {
         "type": "about:blank",
@@ -7384,6 +7704,42 @@
         "pin_set": true,
         "standard": false,
         "created_at": "2026-11-09T10:00:00Z"
+      }
+    },
+    {
+      "place": "components/schemas/KidsArea",
+      "type": "KidsArea",
+      "value": {
+        "enabled": true,
+        "unlocked_until": "2026-12-29T18:15:00Z"
+      }
+    },
+    {
+      "place": "components/schemas/ChildRelease",
+      "type": "ChildRelease",
+      "value": {
+        "profile_id": "pro-2",
+        "name": "Mia",
+        "visible": true,
+        "rule": "released"
+      }
+    },
+    {
+      "place": "components/schemas/ReleaseEntry",
+      "type": "ReleaseEntry",
+      "value": {
+        "title_id": "tit-7",
+        "name": "Example",
+        "rule": "released"
+      }
+    },
+    {
+      "place": "components/schemas/UnratedEntry",
+      "type": "UnratedEntry",
+      "value": {
+        "title_id": "tit-7",
+        "name": "Example",
+        "year": 1994
       }
     },
     {

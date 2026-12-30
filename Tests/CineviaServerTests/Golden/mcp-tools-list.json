@@ -15,6 +15,10 @@
           "description" : "Next page: the value of next from the previous response (like after in REST)",
           "type" : "string"
         },
+        "audio_language" : {
+          "description" : "Only titles with an audio track in this language, e.g. de, ger or eng",
+          "type" : "string"
+        },
         "available" : {
           "description" : "true: only playable titles; false: only the others, with available_reason",
           "type" : "boolean"
@@ -128,6 +132,10 @@
             "type" : "string"
           },
           "type" : "array"
+        },
+        "without_audio_language" : {
+          "description" : "Only titles without an audio track in this language, e.g. de for films that have no German sound (titles with unknown languages are left out)",
+          "type" : "string"
         },
         "year_from" : {
           "type" : "integer"
@@ -1784,7 +1792,7 @@
       "readOnlyHint" : true,
       "title" : "Help: how something is done with Cinevia"
     },
-    "description" : "Instructions written for this server version: installation, apps, pairing, watching away from home (remote access), backing up discs (DVD, Blu-ray, 4K UHD, HD DVD), sources, converter, companion audio, backup, moving to another machine, updating, privacy. Call it before answering a how-to question about Cinevia instead of answering from memory; without topic it lists the topics. Same texts as the resources cinevia://help/{topic}. Changes nothing. Requires the read permission.",
+    "description" : "Answers questions about Cinevia from texts that need no internet: installation, apps, pairing, watching away from home, reading discs (DVD, Blu-ray, 4K UHD, HD DVD), files and names, library, playback, sound, subtitles, profiles, converter, backup, moving, updating, privacy, error messages. question searches (best in the user's own words); topic returns one topic; without both it lists topics and sections. Look here before answering a question about Cinevia instead of answering from memory. Topics for exactly this server version: installation, apps, pairing, remote_access, discs, sources, converter, companion_audio, backup, moving, update, privacy (also as resources cinevia://help/{topic}). Sections: about, hardware, app, install, setup, devices, discs, library, playback, operation, away, profiles, privacy, assistant, problems, contact. Changes nothing. Requires the read permission.",
     "inputSchema" : {
       "additionalProperties" : false,
       "properties" : {
@@ -1796,21 +1804,13 @@
           ],
           "type" : "string"
         },
+        "question" : {
+          "description" : "The question, in English or German",
+          "maxLength" : 500,
+          "type" : "string"
+        },
         "topic" : {
-          "enum" : [
-            "installation",
-            "apps",
-            "pairing",
-            "remote_access",
-            "discs",
-            "sources",
-            "converter",
-            "companion_audio",
-            "backup",
-            "moving",
-            "update",
-            "privacy"
-          ],
+          "description" : "A topic or section, also one named in an earlier answer",
           "type" : "string"
         }
       },
@@ -1861,6 +1861,363 @@
       "type" : "object"
     },
     "title" : "Help: how something is done with Cinevia"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : true,
+      "title" : "Continue watching"
+    },
+    "description" : "Films and episodes that were started but not finished, most recent first, in the active profile of this access: with position and minutes left. For \"what did I start last\" and \"continue where we stopped\" (then start_playback without position). Changes nothing. Requires the read permission.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "language" : {
+          "default" : "de",
+          "description" : "Language of the texts (genres, description)",
+          "enum" : [
+            "de",
+            "en"
+          ],
+          "type" : "string"
+        },
+        "limit" : {
+          "default" : 10,
+          "maximum" : 50,
+          "minimum" : 1,
+          "type" : "integer"
+        }
+      },
+      "required" : [
+
+      ],
+      "type" : "object"
+    },
+    "name" : "continue_watching",
+    "outputSchema" : {
+      "properties" : {
+        "items" : {
+          "items" : {
+            "properties" : {
+              "changed_at" : {
+                "type" : "string"
+              },
+              "duration" : {
+                "type" : "number"
+              },
+              "minutes_left" : {
+                "type" : "integer"
+              },
+              "position" : {
+                "description" : "Seconds",
+                "type" : "number"
+              },
+              "title" : {
+                "properties" : {
+                  "available" : {
+                    "type" : "boolean"
+                  },
+                  "available_reason" : {
+                    "description" : "Only when available is false: disc_image_missing (file moved or deleted, sidecar still present), source_unreachable (mount gone), being_copied (file still growing)",
+                    "enum" : [
+                      "disc_image_missing",
+                      "source_unreachable",
+                      "being_copied"
+                    ],
+                    "type" : "string"
+                  },
+                  "backdrop" : {
+                    "description" : "Landscape image (path), for landscape cards",
+                    "type" : "string"
+                  },
+                  "conversion" : {
+                    "description" : "DVD variant (MPEG-2): possible (nothing created yet), waiting/running (job convert_video), done (variant converted to H.264)",
+                    "enum" : [
+                      "possible",
+                      "waiting",
+                      "running",
+                      "done"
+                    ],
+                    "type" : "string"
+                  },
+                  "damaged" : {
+                    "description" : "true: a file has places the disc could not be read (File.integrity names them); missing otherwise",
+                    "type" : "boolean"
+                  },
+                  "formats" : {
+                    "description" : "Formats of the reachable variants by resolution, best first",
+                    "items" : {
+                      "enum" : [
+                        "uhd",
+                        "bluray",
+                        "hddvd",
+                        "dvd"
+                      ],
+                      "type" : "string"
+                    },
+                    "type" : "array"
+                  },
+                  "genres" : {
+                    "items" : {
+                      "type" : "string"
+                    },
+                    "type" : "array"
+                  },
+                  "hdr" : {
+                    "description" : "HDR types of the variants without sdr (hdr10, hdr10plus, hlg, dv5, dv7, dv8)",
+                    "items" : {
+                      "type" : "string"
+                    },
+                    "type" : "array"
+                  },
+                  "id" : {
+                    "type" : "string"
+                  },
+                  "kind" : {
+                    "enum" : [
+                      "movie",
+                      "episode",
+                      "extra"
+                    ],
+                    "type" : "string"
+                  },
+                  "logo" : {
+                    "description" : "Title logo (path, PNG with transparent background)",
+                    "type" : "string"
+                  },
+                  "match_reason" : {
+                    "description" : "Only in searches: what the title was matched on; the list is ordered by it (title before title_start before title_words before title_partial before cast)",
+                    "enum" : [
+                      "title",
+                      "title_start",
+                      "title_words",
+                      "title_partial",
+                      "original_title",
+                      "series",
+                      "cast",
+                      "director",
+                      "typo",
+                      "content",
+                      "year"
+                    ],
+                    "type" : "string"
+                  },
+                  "original_title" : {
+                    "type" : "string"
+                  },
+                  "poster" : {
+                    "type" : "string"
+                  },
+                  "relevance" : {
+                    "type" : "number"
+                  },
+                  "resolution" : {
+                    "description" : "Highest resolution: 2160p, 1080p, 720p, 576p, 480p",
+                    "type" : "string"
+                  },
+                  "runtime" : {
+                    "description" : "Seconds, from the metadata",
+                    "type" : "number"
+                  },
+                  "runtime_expected" : {
+                    "type" : "number"
+                  },
+                  "series" : {
+                    "type" : "object"
+                  },
+                  "status" : {
+                    "enum" : [
+                      "confirmed",
+                      "suggestion",
+                      "open"
+                    ],
+                    "type" : "string"
+                  },
+                  "title" : {
+                    "type" : "string"
+                  },
+                  "tmdb_id" : {
+                    "type" : "integer"
+                  },
+                  "watchlisted" : {
+                    "description" : "On the account's watchlist",
+                    "type" : "boolean"
+                  },
+                  "year" : {
+                    "type" : "integer"
+                  }
+                },
+                "required" : [
+                  "id",
+                  "kind",
+                  "title",
+                  "status",
+                  "available"
+                ],
+                "type" : "object"
+              }
+            },
+            "required" : [
+              "title",
+              "position",
+              "changed_at"
+            ],
+            "type" : "object"
+          },
+          "type" : "array"
+        },
+        "total" : {
+          "type" : "integer"
+        }
+      },
+      "required" : [
+        "items",
+        "total"
+      ],
+      "type" : "object"
+    },
+    "title" : "Continue watching"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : true,
+      "title" : "Read the recent log"
+    },
+    "description" : "The last log lines of the server since its start (at most 500 in memory), oldest first, with tokens, codes, user names, host name and addresses redacted; film titles and folders may be in it. For \"why did the film stop at nine\"; the checked state with next steps is in diagnose. Changes nothing. Requires the manage permission.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "level" : {
+          "default" : "info",
+          "description" : "This level and above",
+          "enum" : [
+            "info",
+            "notice",
+            "warning",
+            "error"
+          ],
+          "type" : "string"
+        },
+        "lines" : {
+          "default" : 50,
+          "maximum" : 200,
+          "minimum" : 1,
+          "type" : "integer"
+        }
+      },
+      "required" : [
+
+      ],
+      "type" : "object"
+    },
+    "name" : "read_log",
+    "outputSchema" : {
+      "properties" : {
+        "lines" : {
+          "items" : {
+            "type" : "string"
+          },
+          "type" : "array"
+        },
+        "since" : {
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "lines"
+      ],
+      "type" : "object"
+    },
+    "title" : "Read the recent log"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : true,
+      "title" : "Prepare a change for the user to confirm"
+    },
+    "description" : "Prepares a change that only the user may make and returns a link: the user opens it in the browser that is signed in to the server, reads what will happen and confirms. Nothing is changed by this tool. add_source (path: folder on the server), create_profile (name, fsk as age limit), rename_device (device, name), remove_device (device; it loses its access), invite (name, days 1, 7 or 30: watching away from home), remote_access (enabled: access from the internet), pair_device (the page with the code of the waiting device, where the user approves it). Give the user the link and say what it does; afterwards check with status, list_devices or list_profiles whether it was confirmed. Requires the read permission.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "action" : {
+          "enum" : [
+            "add_source",
+            "create_profile",
+            "rename_device",
+            "remove_device",
+            "invite",
+            "remote_access",
+            "pair_device"
+          ],
+          "type" : "string"
+        },
+        "days" : {
+          "default" : 7,
+          "enum" : [
+            1,
+            7,
+            30
+          ],
+          "type" : "integer"
+        },
+        "device" : {
+          "description" : "Device ID or name, e.g. \"Living Room\" (list: list_devices or resource cinevia://devices)",
+          "type" : "string"
+        },
+        "enabled" : {
+          "type" : "boolean"
+        },
+        "fsk" : {
+          "description" : "create_profile: highest age rating shown",
+          "enum" : [
+            0,
+            6,
+            12,
+            16,
+            18
+          ],
+          "type" : "integer"
+        },
+        "name" : {
+          "description" : "create_profile, rename_device: new name; invite: person or device",
+          "maxLength" : 64,
+          "type" : "string"
+        },
+        "path" : {
+          "description" : "add_source: absolute path on the server, e.g. /srv/films",
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "action"
+      ],
+      "type" : "object"
+    },
+    "name" : "prepare_action",
+    "outputSchema" : {
+      "properties" : {
+        "link" : {
+          "type" : "string"
+        },
+        "text" : {
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "link",
+        "text"
+      ],
+      "type" : "object"
+    },
+    "title" : "Prepare a change for the user to confirm"
   },
   {
     "annotations" : {

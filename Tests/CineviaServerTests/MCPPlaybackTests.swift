@@ -121,7 +121,7 @@ struct MCPPlaybackTests {
         try await HTTPTests.withServer { u in
             let (_, reader) = try u.services.access.create(name: "read", permissions: [.read], now: Posix.now)
             let all = try await MCPTests.call(u, "help", token: reader)
-            #expect((MCPTests.structure(all)["topics"] as? [[String: Any]])?.count == Help.topics.count)
+            #expect((MCPTests.structure(all)["topics"] as? [[String: Any]])?.count ?? 0 > Help.topics.count)
             let discs = try await MCPTests.call(u, "help", ["topic": "discs", "language": "de"], token: reader)
             #expect(MCPTests.text(discs).hasPrefix("# Discs sichern") && MCPTests.structure(discs)["language"] as? String == "de")   // language-check: german-data
             #expect(MCPTests.text(try await MCPTests.call(u, "help", ["topic": "remote_access"], token: reader)).hasPrefix("# Watching away"))

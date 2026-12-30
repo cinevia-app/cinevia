@@ -225,6 +225,14 @@ Pairing and tokens (session 13): attempt limit per source address (10 failed att
 | `/export` | GET | `manage` | Catalog state (format 4) for backup and migration; `?source=`, `?tokens=true` (docs/operations.md 10) |
 | `/profiles` | GET, HEAD / POST | `read` / `maintain` | Profiles with age rating and PIN (section Profiles) |
 | `/profiles/{id}` | GET, HEAD / PATCH, DELETE | `read` / `maintain` | read, change, delete a profile |
+| `/kids` | GET, PATCH | `read` / `control` | State of the kids area; parent PIN, on and off (section Kids area) |
+| `/kids/unlock` | POST, DELETE | `control` | Unlock the rules with the parent PIN for 15 minutes, end the unlock |
+| `/kids/unrated` | GET | `control` | Films and series without an age rating |
+| `/kids/profiles` | POST | `control` | Create a child |
+| `/kids/profiles/{id}` | PATCH, DELETE | `control` | Change or delete a child |
+| `/kids/profiles/{id}/releases` | GET | `control` | Decisions of a child |
+| `/kids/releases/titles/{id}` | GET, PUT | `control` | What each child sees of a title; release or hide it |
+| `/kids/releases/series/{id}` | GET, PUT | `control` | The same for a series |
 | `/audit` | GET, HEAD | `manage` | Audit log, newest first (`?limit=`, 1 to 1000; older ones with `?after=` from `next`) |
 | `/playback/negotiate` | POST | `play` | As described with `disc_image_content`, `remux`, `rules`, smoothing, `access` (section Negotiation) |
 | `/devices` | GET, HEAD | `read` | as described |
@@ -2369,7 +2377,7 @@ the update.
   `profile_id` (each with permission `control`). The choice applies to the device (all its tokens, also after
   `POST /me/renew`); for tokens from the computer, to the token. Wrong PIN: `403 pin_wrong`; after
   5 failed attempts the profile is locked for 15 minutes (`429` with `Retry-After`, message
-  `pin_locked`), even for the correct PIN. Failed attempts appear in the audit log
+  `pin_locked`), even for the correct PIN, on this device. Failed attempts appear in the audit log
   (`profile_pin_wrong`), as do creation, changes to the PIN and age rating, and deletion.
 - `GET /me` and `GET /devices/{id}` name the `profile_id`; so do `PlaybackProgress` and `Offset`.
 - **Age rating:** with `fsk` a profile sees only titles up to that level; titles without a rating only
@@ -2388,6 +2396,36 @@ the update.
   search follow the profile of the MCP token. Switching is not possible via MCP (the PIN is a matter for the human).
 - Export from version 2 with profiles (including the PIN hash), progress, offset and lists per profile and
   the choice per device and token. A version 1 file lands in the default profile on import.
+
+
+### Kids area
+
+Off until somebody sets a **parent PIN** (`PATCH /kids` with `pin`, 4 to 8 digits; only a salted hash is stored). Without it
+nothing changes for anyone. `GET /kids` names the state; servers that know the area report the extension `kids_area`.
+
+- **Children** are profiles with `child: true`: `POST /kids/profiles` with `name` and `age` (only the age, no date of birth).
+  The age rating follows from it: under 6 years 0, from 6 years 6, from 12 years 12, from 16 years 16; `fsk` in
+  `PATCH /kids/profiles/{id}` overrides it. A child can never be the default profile.
+- **What a child sees**, in this order: the decision on the title, the decision on its series
+  (`PUT /kids/releases/titles/{id}` or `/series/{id}` with `rule` `released`, `hidden` or `null`), then the age rating, or with
+  `only_released` nothing else. Titles without a rating are hidden; `GET /kids/unrated` lists them for going through.
+  The same check applies to lists, detail, images, negotiation and every media request.
+- **Unlock:** changing anything needs the parent PIN first: `POST /kids/unlock` unlocks this one token for 15 minutes (only in memory).
+  It ends with `DELETE /kids/unlock`, a new PIN, a restart, or when the device changes into a child profile. Otherwise
+  `403 parent_pin_needed`, with the area off `409 kids_area_off`.
+- **Leaving a child profile** (`PATCH /me`, `PATCH /devices/{id}`) needs the parent PIN in `pin` or an unlock; a profile with
+  its own PIN needs that one. After 5 wrong PINs `429` for 15 minutes, per device: a child cannot lock out the parents' phone.
+- **No administration in a child profile:** the server cuts the permissions of the token to `read`, `play` and `control`, even for
+  the device that otherwise has `manage`, also via MCP. `GET /me` shows the reduced ones.
+- **New devices** paired while the area is on start as the strictest child until a parent chooses another profile with the PIN. Devices of a
+  deleted child change to the strictest other child.
+- **Switching off** (`enabled: false`) returns devices to the default profile; children and decisions stay for the next time.
+- **Forgotten PIN:** set a new one with the permission `manage` (web client), or on the server machine:
+  `sudo cinevia-server kids pin <new PIN>`.
+
+Decisions move along when titles are merged ("hidden" wins) and are part of the export. A decision on a series hangs on the series ID; if a
+later match changes that ID, the decision has to be made again. The protection keeps children out, not attackers: whoever manages the
+server can lift everything. Audit: `kids_area`, `parent_pin_wrong`, `profile_created`, `profile_changed`.
 
 ### Negotiation
 

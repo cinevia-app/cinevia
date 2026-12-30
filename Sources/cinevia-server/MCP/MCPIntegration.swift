@@ -31,10 +31,11 @@ enum MCPIntegration {
         kind smooth or convert_audio; a converter on this or another machine does that. Playback: list_devices, then start_playback and \
         control_playback; the Cinevia app must be open on the device. Start of every conversation: status \
         (version, setup, sources, next steps). For every how-to question (installing, apps, pairing, watching away \
-        from home, backing up DVD, Blu-ray, 4K UHD and HD DVD discs, moving, updating) call help first: its texts \
-        fit this server version. Guided: prompts cinevia_introduction and cinevia_troubleshooting. Answer in the \
-        user's language. Some things stay with the user on purpose: approving a pairing, invitations, opening the \
-        remote access, tokens, profiles with PIN; help says where they do it.
+        from home, backing up DVD, Blu-ray, 4K UHD and HD DVD discs, moving, updating, playback, sound, privacy, errors) call help with \
+        question first, and say only what its texts say. Guided: prompts cinevia_introduction and cinevia_troubleshooting. Answer in the \
+        user's language. Adding a folder, creating a profile, renaming or removing a device, inviting and \
+        opening the remote access: prepare_action gives a link, the user confirms in the browser. Approving a pairing, tokens and \
+        PINs stay with the user; help says where they do it.
         """
 
     static func transport(catalog: Catalog, access: AccessGrant? = nil, pool: NIOThreadPool, events: Events, logger: Logger,
@@ -270,14 +271,25 @@ enum MCPIntegration {
                 return try MCPTools.result(e, "\(e.deviceId): \(e.state.status.rawValue) at \(MCPTools.clock(e.state.position)).")
             },
 
-            shared(W.help(topics: Help.topics.map(\.name))) { a, _ in
-                let e = try MCPTools.readInto(a, HelpInput.self), language = MCPLanguage.choose(e.language)
-                guard let name = e.topic else {
-                    let l = Help.topics.map { HelpOutput.Entry(topic: $0.name, title: $0.title(language), short: $0.short(language)) }
-                    return try MCPTools.result(HelpOutput(language: language, topics: l), l.map { "- \($0.topic): \($0.short)" }.joined(separator: "\n"))
-                }
-                guard let t = Help.topic(name) else { throw ToolError("There is no topic \(name). Topics: \(Help.topics.map(\.name).joined(separator: ", ")).") }
-                return try MCPTools.result(HelpOutput(topic: t.name, language: language, text: t.text(language)), t.text(language))
+            shared(W.help(topics: Help.topics.map(\.name), sections: Knowledge.shared.sections.map(\.id))) { a, _ in
+                let (e, text) = try MCPTools.help(try MCPTools.readInto(a, HelpInput.self))
+                return try MCPTools.result(e, text)
+            },
+
+            shared(W.continueWatching) { a, t in
+                let r = try await k.continueWatching(try MCPTools.readInto(a, MCPTools.ContinueInput.self), profile: try await k.profile(t))
+                let lines = r.items.map { x in "\(x.title.series.map { "\($0.title) S\($0.season)E\($0.episode), " } ?? "")\(x.title.title) [\(x.title.id)]: at \(MCPTools.clock(x.position))\(x.minutesLeft.map { ", \($0) minutes left" } ?? ""), \(x.changedAt)" }
+                return try MCPTools.result(r, lines.isEmpty ? "Nothing started and unfinished in this profile." : lines.joined(separator: "\n"))
+            },
+
+            shared(W.logRead) { a, _ in
+                let r = try k.recentLog(try MCPTools.readInto(a, MCPTools.LogInput.self))
+                return try MCPTools.result(r, r.lines.isEmpty ? "No such lines since \(r.since ?? "the start")." : r.lines.joined(separator: "\n"))
+            },
+
+            shared(W.prepareAction) { a, _ in
+                let r = try await k.prepare(try MCPTools.readInto(a, MCPTools.PrepareInput.self))
+                return try MCPTools.result(r, r.text)
             },
 
             shared(W.jobsList) { a, _ in
@@ -540,8 +552,8 @@ extension RequestHandler {
         guard let secret = Self.bearer(k.headers) else {
             return notRegistered(context, k, Message("token_missing"))
         }
-        let access = services.access
-        inPool(context, k, { try access.check(secret, now: Posix.now) }) { token in
+        let access = services.access, d = services
+        inPool(context, k, { try access.check(secret, now: Posix.now)?.inKidsArea(d) }) { token in
             guard let token else { return self.notRegistered(context, k, Message("token_invalid")) }
             guard !token.waiting else { return self.failure(context, k, .forbidden, "approval_pending", Message("approval_pending")) }
             guard token.may(.read) else {
@@ -556,10 +568,12 @@ extension RequestHandler {
             header["authorization"] = nil
             let request = HTTPRequest(method: k.method.rawValue, path: k.uri, header: header, body: Data(content))
             let p = context.eventLoop.makePromise(of: HTTPResponse.self)
-            let language = k.headers.first(name: "accept-language")
+            let language = k.headers.first(name: "accept-language"), host = k.headers.first(name: "host")
             p.completeWithTask {
                 await MCPCaller.$token.withValue(token) {
-                    await MCPCaller.$acceptLanguage.withValue(language) { await transport.process(request) }
+                    await MCPCaller.$acceptLanguage.withValue(language) {
+                        await MCPCaller.$host.withValue(host) { await transport.process(request) }
+                    }
                 }
             }
             p.futureResult.assumeIsolated().whenSuccess { a in self.mcpResponse(context, k, a, token) }

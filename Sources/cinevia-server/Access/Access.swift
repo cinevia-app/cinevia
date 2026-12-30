@@ -501,6 +501,19 @@ final class AccessGrant: @unchecked Sendable {
         }
     }
 
+    /// Devices and tokens at home move from one profile to another (nil: the default profile). Not those of guests
+    /// (`away`): they keep the age rating they were invited with.
+    func profileMove(from: Int64, to: Int64?) throws {
+        try db.withLock { try db.transaction {
+            for sql in ["UPDATE device SET profile = ?1 WHERE profile = ?2 AND id NOT IN (SELECT device FROM token WHERE away = 1 AND own = 0 AND device IS NOT NULL)",
+                        "UPDATE token SET profile = ?1 WHERE profile = ?2 AND away = 0"] {
+                let s = try db.instruction(sql)
+                s.bindTo(1, to); s.bindTo(2, from)
+                try s.done()
+            }
+        } }
+    }
+
     /// Deleted profile: devices and tokens fall back to the default profile. Not those of guests (invitation, `away`): they
     /// would lose the age rating they were invited with, so their access ends. Returns the revoked tokens.
     @discardableResult

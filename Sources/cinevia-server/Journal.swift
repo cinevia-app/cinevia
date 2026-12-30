@@ -50,6 +50,7 @@ struct JournalLogHandler: LogHandler {
         if let metadata { m.merge(metadata) { $1 } }
         let text = Self.lines(level, message.description, m)
         if level >= .warning { Diagnosis.remember(level.rawValue, message.description) }
+        if level >= .info { Diagnosis.rememberLine(level.rawValue, message.description) }
         WriteCounter.shared.count(.log, bytes: text.utf8.count)
         fputs(text, stderr)
     }

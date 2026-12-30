@@ -68,11 +68,13 @@ public struct Extension: OpenEnum {
     public static let pairingApproval: Self = "pairing_approval"
     /// Devices away from home can be invited (`/invitations`); only if the server has a port and an address for it.
     public static let invitations: Self = "invitations"
+    /// Kids area (`/kids…`, `Profile.child`), off until a parent PIN is set.
+    public static let kidsArea: Self = "kids_area"
 
     public static let known: [Self] = [.hlsRemux, .discImageContent, .subtitleImages, .subtitleWebvttOcr, .federation, .converter, .mcp, .dlna,
                                          .findings, .update, .sourcesRuntime, .setup, .angle, .matchReason,
                                          .health, .metrics, .pairingWaiting, .restartAnnouncement, .hlsDiscImage, .companionAudio, .pairingApproval,
-                                         .invitations]
+                                         .invitations, .kidsArea]
     /// What `cinevia-server` reports from 0.3.0 on besides the base parts (added since 0.2.0).
     public static let since020: [Self] = [.findings, .update, .sourcesRuntime, .setup, .angle, .matchReason,
                                          .health, .metrics, .pairingWaiting, .restartAnnouncement, .hlsDiscImage, .companionAudio, .pairingApproval]
@@ -626,8 +628,12 @@ public struct ErrorCode: OpenEnum {
     public static let pinWrong: Self = "pin_wrong"
     /// The default profile cannot be deleted (409).
     public static let profileStandard: Self = "profile_default"
+    /// The kids area is switched off (409).
+    public static let kidsAreaOff: Self = "kids_area_off"
+    /// Unlock with the parent PIN first (403).
+    public static let parentPinNeeded: Self = "parent_pin_needed"
 
-    public static let known: [Self] = [.invalidRequest, .notRegistered, .originRejected, .permissionMissing, .notFound, .titleLocked, .etagStale, .deviceUnreachable, .sourceUnreachable, .scanRunning, .progressStale, .pairingExpired, .codeWrong, .notSupported, .formatNotAvailable, .subtitleBeingRead, .methodNotAllowed, .rangeUnsatisfiable, .fileUnreadable, .fileMoving, .tooManyRequests, .variantPresent, .jobNotAssigned, .jobReassigned, .jobFinished, .jobNotRetryable, .alreadySetUp, .onlyLocalNetwork, .noUpdate, .updateRunning, .streamRunning, .channelUnreachable, .channelWithoutTls, .channelTrustConfiguration, .channelFingerprintMismatch, .sourceOverlap, .sourceFixed, .notCompatible, .tokenRenewed, .ageRating, .pinWrong, .profileStandard, .internalValue]
+    public static let known: [Self] = [.invalidRequest, .notRegistered, .originRejected, .permissionMissing, .notFound, .titleLocked, .etagStale, .deviceUnreachable, .sourceUnreachable, .scanRunning, .progressStale, .pairingExpired, .codeWrong, .notSupported, .formatNotAvailable, .subtitleBeingRead, .methodNotAllowed, .rangeUnsatisfiable, .fileUnreadable, .fileMoving, .tooManyRequests, .variantPresent, .jobNotAssigned, .jobReassigned, .jobFinished, .jobNotRetryable, .alreadySetUp, .onlyLocalNetwork, .noUpdate, .updateRunning, .streamRunning, .channelUnreachable, .channelWithoutTls, .channelTrustConfiguration, .channelFingerprintMismatch, .sourceOverlap, .sourceFixed, .notCompatible, .tokenRenewed, .ageRating, .pinWrong, .profileStandard, .kidsAreaOff, .parentPinNeeded, .internalValue]
 }
 
 /// Code of a reason during negotiation (`Reason.code`, list of the examples).

@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Until 1.0, only the latest release gets security fixes. Run `cinevia-server --version` or look at
+Only the latest release gets security fixes. Run `cinevia-server --version` or look at
 `software.version` in `GET /api/v2/server`.
 
 ## Reporting a vulnerability

@@ -47,6 +47,19 @@ and check point S50 (check CLI; sends only requests that must be rejected).
 | GET | `/profiles/{profile_id}` | `read` | 401 | through | 403 | 403 | 403 | 403 | 403 | 403 | 403 |  |
 | PATCH | `/profiles/{profile_id}` | `maintain` | 401 | 403 | 403 | 403 | through | 403 | 403 | 403 | 403 |  |
 | DELETE | `/profiles/{profile_id}` | `maintain` | 401 | 403 | 403 | 403 | through | 403 | 403 | 403 | 403 |  |
+| GET | `/kids` | `read` | 401 | through | 403 | 403 | 403 | 403 | 403 | 403 | 403 |  |
+| PATCH | `/kids` | `control` | 401 | 403 | 403 | through | 403 | 403 | 403 | 403 | 403 | first parent PIN free, later unlock or `manage` |
+| POST | `/kids/unlock` | `control` | 401 | 403 | 403 | through | 403 | 403 | 403 | 403 | 403 |  |
+| DELETE | `/kids/unlock` | `control` | 401 | 403 | 403 | through | 403 | 403 | 403 | 403 | 403 |  |
+| GET | `/kids/unrated` | `control` | 401 | 403 | 403 | through | 403 | 403 | 403 | 403 | 403 | also needs the unlock with the parent PIN |
+| POST | `/kids/profiles` | `control` | 401 | 403 | 403 | through | 403 | 403 | 403 | 403 | 403 | also needs the unlock with the parent PIN |
+| PATCH | `/kids/profiles/{profile_id}` | `control` | 401 | 403 | 403 | through | 403 | 403 | 403 | 403 | 403 | also needs the unlock with the parent PIN |
+| DELETE | `/kids/profiles/{profile_id}` | `control` | 401 | 403 | 403 | through | 403 | 403 | 403 | 403 | 403 | also needs the unlock with the parent PIN |
+| GET | `/kids/profiles/{profile_id}/releases` | `control` | 401 | 403 | 403 | through | 403 | 403 | 403 | 403 | 403 | also needs the unlock with the parent PIN |
+| GET | `/kids/releases/titles/{title_id}` | `control` | 401 | 403 | 403 | through | 403 | 403 | 403 | 403 | 403 | also needs the unlock with the parent PIN |
+| PUT | `/kids/releases/titles/{title_id}` | `control` | 401 | 403 | 403 | through | 403 | 403 | 403 | 403 | 403 | also needs the unlock with the parent PIN |
+| GET | `/kids/releases/series/{series_id}` | `control` | 401 | 403 | 403 | through | 403 | 403 | 403 | 403 | 403 | also needs the unlock with the parent PIN |
+| PUT | `/kids/releases/series/{series_id}` | `control` | 401 | 403 | 403 | through | 403 | 403 | 403 | 403 | 403 | also needs the unlock with the parent PIN |
 | GET | `/audit` | `manage` | 401 | 403 | 403 | 403 | 403 | 403 | through | 403 | 403 |  |
 | GET | `/tokens` | `manage` | 401 | 403 | 403 | 403 | 403 | 403 | through | 403 | 403 |  |
 | POST | `/tokens` | `manage` | 401 | 403 | 403 | 403 | 403 | 403 | through | 403 | 403 |  |

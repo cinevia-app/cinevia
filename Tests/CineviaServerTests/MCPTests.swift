@@ -73,6 +73,7 @@ struct MCPTests {
                                    "cancel_job", "retry_job", "list_source_content", "get_source_findings", "check_update", "install_update",
                                    "open_stills", "approve_still", "discard_still", "diagnose", "create_report",
                                    "pending_pairings", "status", "help", "list_devices", "list_jobs",
+                                   "continue_watching", "read_log", "prepare_action",
                                    "start_playback", "control_playback"])
 
             // Token with read only: reading works, maintaining does not (as a tool error, so the model sees it)

@@ -142,6 +142,8 @@ tags:
   description: Capability negotiation, device control, progress
 - name: profiles
   description: Per-server profiles (progress, watchlist, offset, age rating)
+- name: kids
+  description: Kids area (children, parent PIN, releases), off by default
 - name: events
   description: Server-Sent Events
 - name: jobs
@@ -1274,7 +1276,7 @@ paths:
         '401':
           "$ref": "#/components/responses/Unauthenticated"
         '403':
-          description: Permission missing or wrong PIN (`pin_wrong`)
+          description: Permission missing, wrong PIN (`pin_wrong`) or parent PIN missing (`parent_pin_needed`)
           content:
             application/problem+json:
               schema:
@@ -1454,6 +1456,522 @@ paths:
           "$ref": "#/components/responses/NotFound"
         '409':
           description: Default profile (`profile_default`)
+          content:
+            application/problem+json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+  /kids:
+    get:
+      tags:
+      - kids
+      operationId: getKidsArea
+      x-permission: "read"
+      x-mcp-exception: "releases and the parent PIN are decided by parents on the device; a model should neither know the PIN nor release anything"
+      summary: State of the kids area
+      description: |
+        The kids area is off until a parent PIN is set. While it is on, a device in a child profile (`Profile.child`)
+        keeps only the permissions `read`, `play` and `control` and leaves the profile only with the parent PIN.
+      responses:
+        '200':
+          description: State
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/KidsArea"
+        '401':
+          "$ref": "#/components/responses/Unauthenticated"
+        '403':
+          "$ref": "#/components/responses/Forbidden"
+    patch:
+      tags:
+      - kids
+      operationId: updateKidsArea
+      x-permission: "control"
+      x-mcp-exception: "releases and the parent PIN are decided by parents on the device; a model should neither know the PIN nor release anything"
+      summary: Switch the kids area on or off, change the parent PIN
+      description: |
+        `pin` switches the kids area on or replaces the PIN and unlocks this token; `enabled: false` switches it off: devices in
+        a child profile return to the default profile, children and decisions stay. The first PIN needs no unlock, afterwards an
+        unlock or the permission `manage` (forgotten PIN) is needed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/KidsAreaChange"
+            example:
+              pin: '1234'
+      responses:
+        '200':
+          description: State
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/KidsArea"
+        '400':
+          "$ref": "#/components/responses/InvalidRequest"
+        '401':
+          "$ref": "#/components/responses/Unauthenticated"
+        '403':
+          description: Permission missing (`permission_missing`) or not unlocked (`parent_pin_needed`)
+          content:
+            application/problem+json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+  /kids/unlock:
+    post:
+      tags:
+      - kids
+      operationId: unlockKidsArea
+      x-permission: "control"
+      x-mcp-exception: "releases and the parent PIN are decided by parents on the device; a model should neither know the PIN nor release anything"
+      summary: Unlock the rules with the parent PIN for 15 minutes
+      description: |
+        Applies to this token only and ends early when the device changes into a child profile. After 5 wrong PINs `429` for
+        15 minutes, counted per device.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/KidsUnlock"
+            example:
+              pin: '1234'
+      responses:
+        '200':
+          description: State with `unlocked_until`
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/KidsArea"
+        '400':
+          "$ref": "#/components/responses/InvalidRequest"
+        '401':
+          "$ref": "#/components/responses/Unauthenticated"
+        '403':
+          description: Permission missing or wrong PIN (`pin_wrong`)
+          content:
+            application/problem+json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+        '409':
+          description: The kids area is switched off (`kids_area_off`)
+          content:
+            application/problem+json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+        '429':
+          description: Too many wrong PINs (`too_many_requests`, message `pin_locked`)
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+              description: Seconds until the next attempt
+          content:
+            application/problem+json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+    delete:
+      tags:
+      - kids
+      operationId: lockKidsArea
+      x-permission: "control"
+      x-mcp-exception: "releases and the parent PIN are decided by parents on the device; a model should neither know the PIN nor release anything"
+      summary: End the unlock
+      responses:
+        '204':
+          description: Done
+        '401':
+          "$ref": "#/components/responses/Unauthenticated"
+        '403':
+          "$ref": "#/components/responses/Forbidden"
+  /kids/unrated:
+    get:
+      tags:
+      - kids
+      operationId: listUnratedTitles
+      x-permission: "control"
+      x-mcp-exception: "releases and the parent PIN are decided by parents on the device; a model should neither know the PIN nor release anything"
+      summary: Films and series without an age rating
+      description: |
+        Hidden from children until released. An entry disappears once there is a decision for every child.
+      responses:
+        '200':
+          description: Entries by name
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/UnratedEntry"
+        '401':
+          "$ref": "#/components/responses/Unauthenticated"
+        '403':
+          description: Permission missing (`permission_missing`) or not unlocked (`parent_pin_needed`)
+          content:
+            application/problem+json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+        '409':
+          description: The kids area is switched off (`kids_area_off`)
+          content:
+            application/problem+json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+  /kids/profiles:
+    post:
+      tags:
+      - kids
+      operationId: createChild
+      x-permission: "control"
+      x-mcp-exception: "releases and the parent PIN are decided by parents on the device; a model should neither know the PIN nor release anything"
+      summary: Create a child
+      description: |
+        The age rating follows from the age: under 6 years 0, from 6 years 6, from 12 years 12, from 16 years 16.
+        Event `profiles.changed`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/ChildCreation"
+            example:
+              name: Mia
+              age: 6
+      responses:
+        '201':
+          description: Child profile
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Profile"
+        '400':
+          "$ref": "#/components/responses/InvalidRequest"
+        '401':
+          "$ref": "#/components/responses/Unauthenticated"
+        '403':
+          description: Permission missing (`permission_missing`) or not unlocked (`parent_pin_needed`)
+          content:
+            application/problem+json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+        '409':
+          description: The kids area is switched off (`kids_area_off`)
+          content:
+            application/problem+json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+  /kids/profiles/{profile_id}:
+    parameters:
+    - name: profile_id
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: "^pro-"
+    patch:
+      tags:
+      - kids
+      operationId: updateChild
+      x-permission: "control"
+      x-mcp-exception: "releases and the parent PIN are decided by parents on the device; a model should neither know the PIN nor release anything"
+      summary: Change a child
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/ChildChange"
+            example:
+              only_released: true
+      responses:
+        '200':
+          description: Child profile
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Profile"
+        '400':
+          "$ref": "#/components/responses/InvalidRequest"
+        '401':
+          "$ref": "#/components/responses/Unauthenticated"
+        '403':
+          description: Permission missing (`permission_missing`) or not unlocked (`parent_pin_needed`)
+          content:
+            application/problem+json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+        '404':
+          "$ref": "#/components/responses/NotFound"
+        '409':
+          description: The kids area is switched off (`kids_area_off`)
+          content:
+            application/problem+json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+    delete:
+      tags:
+      - kids
+      operationId: deleteChild
+      x-permission: "control"
+      x-mcp-exception: "releases and the parent PIN are decided by parents on the device; a model should neither know the PIN nor release anything"
+      summary: Delete a child with its progress, watchlist and decisions
+      description: |
+        Its devices change to the strictest other child, without another child to the default profile.
+      responses:
+        '204':
+          description: Done
+        '401':
+          "$ref": "#/components/responses/Unauthenticated"
+        '403':
+          description: Permission missing (`permission_missing`) or not unlocked (`parent_pin_needed`)
+          content:
+            application/problem+json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+        '404':
+          "$ref": "#/components/responses/NotFound"
+        '409':
+          description: The kids area is switched off (`kids_area_off`)
+          content:
+            application/problem+json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+  /kids/profiles/{profile_id}/releases:
+    parameters:
+    - name: profile_id
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: "^pro-"
+    get:
+      tags:
+      - kids
+      operationId: listChildReleases
+      x-permission: "control"
+      x-mcp-exception: "releases and the parent PIN are decided by parents on the device; a model should neither know the PIN nor release anything"
+      summary: Decisions of a child, newest first
+      responses:
+        '200':
+          description: Decisions
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/ReleaseEntry"
+        '401':
+          "$ref": "#/components/responses/Unauthenticated"
+        '403':
+          description: Permission missing (`permission_missing`) or not unlocked (`parent_pin_needed`)
+          content:
+            application/problem+json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+        '404':
+          "$ref": "#/components/responses/NotFound"
+        '409':
+          description: The kids area is switched off (`kids_area_off`)
+          content:
+            application/problem+json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+  /kids/releases/titles/{title_id}:
+    parameters:
+    - name: title_id
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: "^tit-"
+    get:
+      tags:
+      - kids
+      operationId: getTitleRelease
+      x-permission: "control"
+      x-mcp-exception: "releases and the parent PIN are decided by parents on the device; a model should neither know the PIN nor release anything"
+      summary: What each child sees of this title
+      responses:
+        '200':
+          description: One entry per child
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/ChildRelease"
+        '401':
+          "$ref": "#/components/responses/Unauthenticated"
+        '403':
+          description: Permission missing (`permission_missing`) or not unlocked (`parent_pin_needed`)
+          content:
+            application/problem+json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+        '404':
+          "$ref": "#/components/responses/NotFound"
+        '409':
+          description: The kids area is switched off (`kids_area_off`)
+          content:
+            application/problem+json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+    put:
+      tags:
+      - kids
+      operationId: setTitleRelease
+      x-permission: "control"
+      x-mcp-exception: "releases and the parent PIN are decided by parents on the device; a model should neither know the PIN nor release anything"
+      summary: Release or hide this title for children
+      description: |
+        Without `profile_ids` for all children; `rule: null` takes the decision back. A decision on a title counts before one on
+        its series, and both before the age rating.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/ReleaseChange"
+            example:
+              rule: released
+      responses:
+        '200':
+          description: One entry per child
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/ChildRelease"
+        '400':
+          "$ref": "#/components/responses/InvalidRequest"
+        '401':
+          "$ref": "#/components/responses/Unauthenticated"
+        '403':
+          description: Permission missing (`permission_missing`) or not unlocked (`parent_pin_needed`)
+          content:
+            application/problem+json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+        '404':
+          "$ref": "#/components/responses/NotFound"
+        '409':
+          description: The kids area is switched off (`kids_area_off`)
+          content:
+            application/problem+json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+  /kids/releases/series/{series_id}:
+    parameters:
+    - name: series_id
+      in: path
+      required: true
+      schema:
+        type: string
+    get:
+      tags:
+      - kids
+      operationId: getSeriesRelease
+      x-permission: "control"
+      x-mcp-exception: "releases and the parent PIN are decided by parents on the device; a model should neither know the PIN nor release anything"
+      summary: What each child sees of this series
+      responses:
+        '200':
+          description: One entry per child
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/ChildRelease"
+        '401':
+          "$ref": "#/components/responses/Unauthenticated"
+        '403':
+          description: Permission missing (`permission_missing`) or not unlocked (`parent_pin_needed`)
+          content:
+            application/problem+json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+        '404':
+          "$ref": "#/components/responses/NotFound"
+        '409':
+          description: The kids area is switched off (`kids_area_off`)
+          content:
+            application/problem+json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+    put:
+      tags:
+      - kids
+      operationId: setSeriesRelease
+      x-permission: "control"
+      x-mcp-exception: "releases and the parent PIN are decided by parents on the device; a model should neither know the PIN nor release anything"
+      summary: Release or hide this series for children
+      description: |
+        Without `profile_ids` for all children; `rule: null` takes the decision back. A decision on a title counts before one on
+        its series, and both before the age rating.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/ReleaseChange"
+            example:
+              rule: released
+      responses:
+        '200':
+          description: One entry per child
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/ChildRelease"
+        '400':
+          "$ref": "#/components/responses/InvalidRequest"
+        '401':
+          "$ref": "#/components/responses/Unauthenticated"
+        '403':
+          description: Permission missing (`permission_missing`) or not unlocked (`parent_pin_needed`)
+          content:
+            application/problem+json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+        '404':
+          "$ref": "#/components/responses/NotFound"
+        '409':
+          description: The kids area is switched off (`kids_area_off`)
           content:
             application/problem+json:
               schema:
@@ -6350,6 +6868,8 @@ components:
           - age_rating
           - pin_wrong
           - profile_default
+          - kids_area_off
+          - parent_pin_needed
           - internal
         fields:
           type: array
@@ -6577,6 +7097,21 @@ components:
           - string
           - 'null'
           format: date-time
+        child:
+          type:
+          - boolean
+          - 'null'
+          description: Child of the kids area (`/kids`); absent for ordinary profiles
+        age:
+          type:
+          - integer
+          - 'null'
+          description: Years, only with `child`
+        only_released:
+          type:
+          - boolean
+          - 'null'
+          description: Only with `child`; sees only released titles, regardless of the age rating
       example:
         id: pro-2
         name: Kids
@@ -6586,6 +7121,212 @@ components:
         pin_set: true
         standard: false
         created_at: '2026-11-09T10:00:00Z'
+    KidsArea:
+      type: object
+      required:
+      - enabled
+      properties:
+        enabled:
+          type: boolean
+        unlocked_until:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: This token may change the rules until then; absent while locked
+      example:
+        enabled: true
+        unlocked_until: '2026-12-29T18:15:00Z'
+    KidsAreaChange:
+      type: object
+      description: 'Either `pin` or `enabled: false`'
+      properties:
+        pin:
+          type:
+          - string
+          - 'null'
+          pattern: "^[0-9]{4,8}$"
+          description: The server stores only a salted hash
+        enabled:
+          type:
+          - boolean
+          - 'null'
+    KidsUnlock:
+      type: object
+      required:
+      - pin
+      properties:
+        pin:
+          type: string
+          pattern: "^[0-9]{4,8}$"
+          description: The server stores only a salted hash
+    ChildCreation:
+      type: object
+      required:
+      - name
+      - age
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 40
+        age:
+          type: integer
+          minimum: 0
+          maximum: 17
+          description: Years; no date of birth is stored
+        color:
+          type:
+          - string
+          - 'null'
+          pattern: "^#[0-9A-Fa-f]{6}$"
+        symbol:
+          type:
+          - string
+          - 'null'
+          pattern: "^[a-z0-9_-]{1,32}$"
+    ChildChange:
+      type: object
+      description: Missing fields remain. A new `age` also sets the age rating, unless `fsk` is given.
+      properties:
+        name:
+          type:
+          - string
+          - 'null'
+          minLength: 1
+          maxLength: 40
+        age:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+          maximum: 17
+        fsk:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+          maximum: 18
+          description: 0, 6, 12, 16 or 18
+        only_released:
+          type:
+          - boolean
+          - 'null'
+          description: The child sees only released titles
+        color:
+          type:
+          - string
+          - 'null'
+          pattern: "^#[0-9A-Fa-f]{6}$"
+        symbol:
+          type:
+          - string
+          - 'null'
+          pattern: "^[a-z0-9_-]{1,32}$"
+    ChildRelease:
+      type: object
+      required:
+      - profile_id
+      - name
+      - visible
+      properties:
+        profile_id:
+          type: string
+          pattern: "^pro-"
+        name:
+          type: string
+        visible:
+          type: boolean
+          description: Result of decision, age rating and mode; for a series, whether at least one episode is visible
+        rule:
+          type:
+          - string
+          - 'null'
+          enum:
+          - released
+          - hidden
+      example:
+        profile_id: pro-2
+        name: Mia
+        visible: true
+        rule: released
+    ReleaseChange:
+      type: object
+      properties:
+        rule:
+          type:
+          - string
+          - 'null'
+          enum:
+          - released
+          - hidden
+        profile_ids:
+          type:
+          - array
+          - 'null'
+          items:
+            type: string
+            pattern: "^pro-"
+          description: Absent means all children
+    ReleaseEntry:
+      type: object
+      description: Exactly one of `title_id` and `series_id` is set
+      required:
+      - name
+      - rule
+      properties:
+        title_id:
+          type:
+          - string
+          - 'null'
+        series_id:
+          type:
+          - string
+          - 'null'
+        name:
+          type: string
+        rule:
+          type: string
+          enum:
+          - released
+          - hidden
+      example:
+        title_id: tit-7
+        name: Example
+        rule: released
+    UnratedEntry:
+      type: object
+      description: Exactly one of `title_id` and `series_id` is set
+      required:
+      - name
+      properties:
+        title_id:
+          type:
+          - string
+          - 'null'
+        series_id:
+          type:
+          - string
+          - 'null'
+        name:
+          type: string
+        year:
+          type:
+          - integer
+          - 'null'
+        poster:
+          type:
+          - string
+          - 'null'
+        episodes:
+          type:
+          - integer
+          - 'null'
+          description: Episodes without a rating (series only)
+      example:
+        title_id: tit-7
+        name: Example
+        year: 1994
     ProfileCreation:
       type: object
       required:
@@ -6708,7 +7449,7 @@ components:
           type: string
           description: >
             pairing, pairing_code_wrong, pairing_locked, token_created, token_renewed, token_revoked, device_removed,
-            identity, duplicates, export, profile_created, profile_changed, profile_deleted, profile_pin_wrong, cleanup,
+            identity, duplicates, export, profile_created, profile_changed, profile_deleted, profile_pin_wrong, kids_area, parent_pin_wrong, cleanup,
             job_retried, file_moved (from `server`: during ingest a file moved to another path or another source,
             `target` the titles), backup; since server session 31 setup, setup_rejected, source_created, source_removed
             and from `server` space_low, space_available, restart_after_crash; since server session 32 update (install requested),
@@ -6853,6 +7594,7 @@ components:
             - companion_audio
             - pairing_approval
             - invitations
+            - kids_area
         mcp_path:
           type:
           - string

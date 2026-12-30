@@ -122,6 +122,8 @@ extension ToolData {
                        "description": "Only titles with a variant in one of these formats (by resolution: uhd 4K, bluray HD, hddvd HD DVD, dvd SD)"],
             "hdr": ["type": "boolean", "description": "true: only titles with an HDR variant; false: only those without"],
             "damaged": ["type": "boolean", "description": "true: only titles with a file that has places the disc could not be read (read the disc again); false: only the others"],
+            "audio_language": ["type": "string", "description": "Only titles with an audio track in this language, e.g. de, ger or eng"],
+            "without_audio_language": ["type": "string", "description": "Only titles without an audio track in this language, e.g. de for films that have no German sound (titles with unknown languages are left out)"],
         ])
 
         /// `duplicates` of the review list: possibly the same movie (for decide_duplicates).
@@ -565,12 +567,16 @@ extension ToolData {
         output: Schema.output(["items": ["type": "array", "items": Schema.job], "next": ["type": ["string", "null"]]], required: ["items"]),
         readOnly: true, idempotent: true, permission: .read)
 
-    /// Topics as an enumeration: the server passes its own list (`Help.topics`).
-    public static func help(topics: [String]) -> Description {
+    /// Topics written for the server version and the sections of the shared help: the server passes its own lists.
+    public static func help(topics: [String], sections: [String]) -> Description {
         Description(
             name: Name.help, title: "Help: how something is done with Cinevia",
-            text: "Instructions written for this server version: installation, apps, pairing, watching away from home (remote access), backing up discs (DVD, Blu-ray, 4K UHD, HD DVD), sources, converter, companion audio, backup, moving to another machine, updating, privacy. Call it before answering a how-to question about Cinevia instead of answering from memory; without topic it lists the topics. Same texts as the resources cinevia://help/{topic}. Changes nothing. Requires the read permission.",
-            input: Schema.object(["topic": ["type": "string", "enum": .list(topics.map { .text($0) })], "language": Schema.answerLanguage]),
+            text: "Answers questions about Cinevia from texts that need no internet: installation, apps, pairing, watching away from home, reading discs (DVD, Blu-ray, 4K UHD, HD DVD), files and names, library, playback, sound, subtitles, profiles, converter, backup, moving, updating, privacy, error messages. question searches (best in the user's own words); topic returns one topic; without both it lists topics and sections. Look here before answering a question about Cinevia instead of answering from memory. Topics for exactly this server version: \(topics.joined(separator: ", ")) (also as resources cinevia://help/{topic}). Sections: \(sections.joined(separator: ", ")). Changes nothing. Requires the read permission.",
+            input: Schema.object([
+                "question": ["type": "string", "maxLength": 500, "description": "The question, in English or German"],
+                "topic": ["type": "string", "description": "A topic or section, also one named in an earlier answer"],
+                "language": Schema.answerLanguage,
+            ]),
             output: Schema.output([
                 "topic": ["type": "string"], "language": ["type": "string"], "text": ["type": "string", "description": "Markdown"],
                 "topics": ["type": "array", "items": Schema.output(["topic": ["type": "string"], "title": ["type": "string"], "short": ["type": "string"]],
@@ -578,6 +584,46 @@ extension ToolData {
             ], required: ["language"]),
             readOnly: true, idempotent: true, permission: .read)
     }
+
+    public static let continueWatching = Description(
+        name: Name.continueWatching, title: "Continue watching",
+        text: "Films and episodes that were started but not finished, most recent first, in the active profile of this access: with position and minutes left. For \"what did I start last\" and \"continue where we stopped\" (then start_playback without position). Changes nothing. Requires the read permission.",
+        input: Schema.object(["limit": ["type": "integer", "minimum": 1, "maximum": 50, "default": 10], "language": Schema.language]),
+        output: Schema.output([
+            "items": ["type": "array", "items": Schema.output([
+                "title": Schema.titleSummary, "position": ["type": "number", "description": "Seconds"], "duration": ["type": "number"],
+                "minutes_left": ["type": "integer"], "changed_at": ["type": "string"],
+            ], required: ["title", "position", "changed_at"])],
+            "total": ["type": "integer"],
+        ], required: ["items", "total"]),
+        readOnly: true, idempotent: true, permission: .read)
+
+    public static let logRead = Description(
+        name: Name.logRead, title: "Read the recent log",
+        text: "The last log lines of the server since its start (at most 500 in memory), oldest first, with tokens, codes, user names, host name and addresses redacted; film titles and folders may be in it. For \"why did the film stop at nine\"; the checked state with next steps is in diagnose. Changes nothing. Requires the manage permission.",
+        input: Schema.object([
+            "lines": ["type": "integer", "minimum": 1, "maximum": 200, "default": 50],
+            "level": ["type": "string", "enum": ["info", "notice", "warning", "error"], "default": "info", "description": "This level and above"],
+        ]),
+        output: Schema.output(["lines": ["type": "array", "items": ["type": "string"]], "since": ["type": "string"]], required: ["lines"]),
+        readOnly: true, idempotent: true, permission: .manage)
+
+    public static let preparedActions = ["add_source", "create_profile", "rename_device", "remove_device", "invite", "remote_access", "pair_device"]
+
+    public static let prepareAction = Description(
+        name: Name.prepareAction, title: "Prepare a change for the user to confirm",
+        text: "Prepares a change that only the user may make and returns a link: the user opens it in the browser that is signed in to the server, reads what will happen and confirms. Nothing is changed by this tool. add_source (path: folder on the server), create_profile (name, fsk as age limit), rename_device (device, name), remove_device (device; it loses its access), invite (name, days 1, 7 or 30: watching away from home), remote_access (enabled: access from the internet), pair_device (the page with the code of the waiting device, where the user approves it). Give the user the link and say what it does; afterwards check with status, list_devices or list_profiles whether it was confirmed. Requires the read permission.",
+        input: Schema.object([
+            "action": ["type": "string", "enum": .list(preparedActions.map { .text($0) })],
+            "path": ["type": "string", "description": "add_source: absolute path on the server, e.g. /srv/films"],
+            "name": ["type": "string", "maxLength": 64, "description": "create_profile, rename_device: new name; invite: person or device"],
+            "fsk": ["type": "integer", "enum": [0, 6, 12, 16, 18], "description": "create_profile: highest age rating shown"],
+            "device": Schema.deviceField,
+            "days": ["type": "integer", "enum": [1, 7, 30], "default": 7],
+            "enabled": ["type": "boolean"],
+        ], required: ["action"]),
+        output: Schema.output(["link": ["type": "string"], "text": ["type": "string"]], required: ["link", "text"]),
+        readOnly: true, idempotent: true, permission: .read)
 
     public static let state = Description(
         name: Name.state, title: "Server state (starting point)",
