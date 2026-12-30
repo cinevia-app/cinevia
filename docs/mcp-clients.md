@@ -21,6 +21,10 @@ claude mcp add cinevia-setup -- npx -y github:cinevia-app/cinevia-setup        #
 Claude Desktop and other stdio clients: `"command": "npx", "args": ["-y", "github:cinevia-app/cinevia-setup"]`.
 Once the server runs, continue with step 1 below.
 
+**Questions before you have a server,** or about discs, hardware and errors: the public
+[cinevia-help](https://github.com/cinevia-app/cinevia-help) answers them without an account and without access to
+your home.
+
 The Cinevia apps have their own MCP endpoint for remote control of the app itself; see the
 [cinevia-apple](https://github.com/cinevia-app/cinevia-apple/blob/main/docs/mcp-app.md) repository.
 
