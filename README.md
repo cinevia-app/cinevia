@@ -86,6 +86,8 @@ The six-digit code is shown by the server, not the app: at `https://<your-pi>:84
 [support page](https://juergenkoller.software/en/cinevia/support/#server) (setting up the server) and
 [pairing](https://juergenkoller.software/en/cinevia/support/#koppeln). <!-- language-check: german-data (anchor of the external support page) -->
 
+**Set up by your assistant?** [Quick start with your AI assistant](https://cinevia-app.github.io/en/quick-start/): what it does itself, what you do.
+
 **Questions first?** The public help [cinevia-help](https://github.com/cinevia-app/cinevia-help) answers them in any
 assistant that takes remote MCP servers, without an account; the same as a page: [help](https://cinevia-app.github.io/en/help/).
 

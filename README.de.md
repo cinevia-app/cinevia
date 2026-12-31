@@ -19,6 +19,7 @@ Linux, der alles katalogisiert. Kein Konto, kein Abo, keine Telemetrie; der Serv
   Prompt `cinevia_introduction`. Schon vor der Installation hilft der lokale MCP-Server
   [cinevia-setup](https://github.com/cinevia-app/cinevia-setup) (`npx -y github:cinevia-app/cinevia-setup`).
   Ohne Assistent geht alles genauso.
+  Was die KI selbst macht und was du: [Schnelleinstieg mit deiner KI](https://cinevia-app.github.io/schnelleinstieg/).
 - **Apps:** Quellcode frei ([cinevia-apple](https://github.com/cinevia-app/cinevia-apple)); wer nicht
   selbst bauen will, kauft die App für 4,99 € im App Store, ohne Abo und ohne In-App-Käufe.
 - **Mitmachen:** [CONTRIBUTING.md](CONTRIBUTING.md). Fragen gern auf Deutsch; Code, Kommentare, Doku und
