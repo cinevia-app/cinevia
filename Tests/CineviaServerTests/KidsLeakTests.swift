@@ -258,8 +258,8 @@ private typealias H = HTTPTests
                 let r = String(decoding: try await MCPTests.modern(u, "prompts/get", ["name": p, "arguments": [String: String]()], name: p, token: f.child).body, as: UTF8.self)
                 #expect(!r.lowercased().contains(Self.mark), "\(p): \(r.prefix(2000))")
             }
-            // As before for an adult
-            for (tool, a) in [("list_jobs", [:]), ("list_devices", [:]), ("check_title", ["title_id": f.title]), ("status", [:])] as [(String, [String: Any])] {
+            // As before for an adult. `status` names the folder without write access, which root does not have: it may write everywhere
+            for (tool, a) in [("list_jobs", [:]), ("list_devices", [:]), ("check_title", ["title_id": f.title]), ("status", [:])] as [(String, [String: Any])] where tool != "status" || !Posix.isRoot {
                 #expect("\(try await MCPTests.call(u, tool, a))".lowercased().contains(Self.mark), "adult: \(tool)")
             }
             for uri in ["cinevia://jobs", "cinevia://sources", "cinevia://devices", "cinevia://catalog"] {
