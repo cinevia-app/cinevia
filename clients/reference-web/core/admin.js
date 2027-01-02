@@ -133,8 +133,8 @@ export function toolFor(kind) {
 }
 
 const INSTALL = {
-  tesseract: "sudo apt install tesseract-ocr tesseract-ocr-deu tesseract-ocr-eng (macOS: brew install tesseract tesseract-lang)",
-  ffmpeg: "sudo apt install ffmpeg",
+  tesseract: "sudo apt update && sudo apt install -y tesseract-ocr tesseract-ocr-deu tesseract-ocr-eng (macOS: brew install tesseract tesseract-lang)",
+  ffmpeg: "sudo apt update && sudo apt install -y ffmpeg",
 };
 
 /** "Track 5 (pgs, ger)" for `recognize_subtitles`, otherwise null. */
@@ -364,9 +364,11 @@ export async function getSource(v, id) {
   return v.get(`/sources/${encodeURIComponent(id)}`);
 }
 
-/** `POST /sources/{id}/cleanup` (permission `maintain`); `probe` only shows what would happen. */
-export async function cleanUp(v, id, { probe = false } = {}) {
-  return (await v.request("POST", `/sources/${encodeURIComponent(id)}/cleanup`, { query: probe ? { probe: "1" } : undefined })).data;
+/** `POST /sources/{id}/cleanup` (permission `maintain`); `probe` only shows what would happen, `kept` also gives up
+ * the files of empty or not mounted folders (`Source.kept_folders`). */
+export async function cleanUp(v, id, { probe = false, kept = false } = {}) {
+  const query = { ...(probe ? { probe: "1" } : {}), ...(kept ? { kept: "1" } : {}) };
+  return (await v.request("POST", `/sources/${encodeURIComponent(id)}/cleanup`, { query: probe || kept ? query : undefined })).data;
 }
 
 /** `POST /sources/{id}/scan` (permission `maintain`): creates a scan (`202`, job `kind: scan`); `path` only

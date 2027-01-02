@@ -37,6 +37,8 @@ final class SourceManagement: Sendable {
     static let filename = "sources.json"
     let file: String
     private let snapshot: NIOLockedValueBox<Status>
+    /// `sources.json` is there but not readable; until the next change it stays as it is.
+    let damaged: Bool
     private let changedBox = NIOLockedValueBox<Callback<@Sendable ([Catalog.Source], _ new: String?) -> Void>?>(nil)
 
     /// Folders that may neither be a source nor contain one (links resolved): the data directory (keys,
@@ -49,7 +51,21 @@ final class SourceManagement: Sendable {
     init(configured: [String], dataDirectory: String) {
         file = dataDirectory + "/" + Self.filename
         locked = [Posix.realPath(dataDirectory) ?? Posix.absolute(dataDirectory)]
-        snapshot = NIOLockedValueBox(Status(configured: configured, api: Self.readFile(file)))
+        let read = Self.load(file)
+        damaged = read == nil
+        snapshot = NIOLockedValueBox(Status(configured: configured, api: read ?? []))
+    }
+
+    /// After a damaged `sources.json`: the sources whose files the catalog knows count again, otherwise the next ingest would
+    /// remove their titles. Returns the recovered paths; the file is only written at the next change (`save`).
+    @discardableResult
+    func recover(_ known: [String]) -> [String] {
+        guard damaged else { return [] }
+        return snapshot.withLockedValue { s in
+            let new = known.filter { k in k.hasPrefix("/") && !locked(k) && !s.all.contains { Self.liesIn(k, $0) || Self.liesIn($0, k) } }
+            s.api += new
+            return new
+        }
     }
 
     /// Called after every change with all sources and the added or removed path.
@@ -88,7 +104,7 @@ final class SourceManagement: Sendable {
             }
             var new = s
             new.api.append(path)
-            do { try Self.writeFile(file, new.api) } catch { return .failure(.field(Message("unreadable", ["path": .text(file)]))) }
+            do { try save(new.api) } catch { return .failure(.field(Message("unreadable", ["path": .text(file)]))) }
             s = new
             return .success(Catalog.sources(off: new.all))
         }
@@ -112,7 +128,7 @@ final class SourceManagement: Sendable {
             guard !s.configured.contains(q.path) else { return .failure(.fixed(id)) }
             var new = s
             new.api.removeAll { $0 == q.path }
-            do { try Self.writeFile(file, new.api) } catch { return .failure(.field(Message("unreadable", ["path": .text(file)]))) }
+            do { try save(new.api) } catch { return .failure(.field(Message("unreadable", ["path": .text(file)]))) }
             s = new
             return .success((q, Catalog.sources(off: new.all)))
         }
@@ -123,9 +139,26 @@ final class SourceManagement: Sendable {
 
     private struct File: Codable { var sources: [String] }
 
-    static func readFile(_ path: String) -> [String] {
-        guard let b = Posix.readFile(LegacyV1.readPath(path), atMost: 1 << 20), let d = try? JSONDecoder().decode(File.self, from: LegacyV1.camelData(Data(b))) else { return [] }
+    static func readFile(_ path: String) -> [String] { load(path) ?? [] }
+
+    /// Empty without a file, nil if it is there but cannot be read (cut off, no permission).
+    static func load(_ path: String) -> [String]? {
+        let path = LegacyV1.readPath(path)
+        guard let b = Posix.readFile(path, atMost: 1 << 20), let d = try? JSONDecoder().decode(File.self, from: LegacyV1.camelData(Data(b))) else {
+            return Posix.isAbsent(Posix.statFailure(path)) ? [] : nil
+        }
         return d.sources.filter { $0.hasPrefix("/") }.map(Posix.absolute)
+    }
+
+    /// Keeps a damaged file as `sources.json.damaged` before it is replaced for the first time.
+    private func save(_ sources: [String]) throws {
+        if damaged, Self.load(file) == nil {
+            // A copy, so that there is never no file at all: that would mean "no sources"
+            let old = LegacyV1.readPath(file), copy = file + ".damaged"
+            if let b = Posix.readFile(old, atMost: 16 << 20) { try Posix.writeAtomic(copy, b) }
+            else if rename(old, copy) != 0 { throw PosixError.file(old, errno) }
+        }
+        try Self.writeFile(file, sources)
     }
 
     static func writeFile(_ path: String, _ sources: [String]) throws {

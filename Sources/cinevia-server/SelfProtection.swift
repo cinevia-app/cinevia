@@ -73,6 +73,12 @@ final class SpaceWatch: Sendable {
 
     func isTight(_ reason: HealthReason) -> Bool { tight.withLockedValue { $0[reason.rawValue] != nil } }
 
+    /// `space_low` with the numbers if there is too little space for `reason`, otherwise nil.
+    func shortage(_ reason: HealthReason) -> Message? {
+        guard let f = tight.withLockedValue({ $0[reason.rawValue] }), let o = folder.first(where: { $0.reason == reason }) else { return nil }
+        return Self.message(path(o), f, atLeast: atLeast)
+    }
+
     /// Low-space reasons in the order of the folders.
     var reasons: [HealthReason] {
         let k = tight.withLockedValue { $0 }
@@ -82,12 +88,12 @@ final class SpaceWatch: Sendable {
     /// Is there enough space in `path` for `bytes` and then still `atLeast`? Otherwise `Defect`.
     func suffices(_ path: String, bytes: Int64) throws(Defect) {
         guard let f = freeSpace(path), f - bytes < atLeast else { return }
-        throw Defect(message: Self.message(path, f))
+        throw Defect(message: Self.message(path, f, atLeast: atLeast))
     }
 
-    static func message(_ path: String, _ freeSpace: Int64, atLeast: Int64? = nil) -> Message {
+    static func message(_ path: String, _ freeSpace: Int64, atLeast: Int64) -> Message {
         Message("space_low", ["folder": .text(path), "free_gb": .number((Double(freeSpace) / 1e8).rounded() / 10),
-                                "at_least_gb": .number((Double(atLeast ?? 0) / 1e8).rounded() / 10)])
+                                "at_least_gb": .number((Double(atLeast) / 1e8).rounded() / 10)])
     }
 
     func message(_ w: Change) -> String {

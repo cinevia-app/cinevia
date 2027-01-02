@@ -6,6 +6,38 @@ All notable changes to the Cinevia server, converter and protocol. Format:
 
 ## [Unreleased]
 
+## [2.4.0] – 2027-01-02, performance check, time rules for children
+
+### Added
+
+- **Performance check.** Measures disks, server, network and the device, alone and together with a film, names the one thing that slows playback down and
+  says what helps. Started in the app (from 1.2.0): Settings, Performance. Only at home, and not while somebody is watching.
+- **Playback log.** The app hands in a short summary of every playback: stalls with their cause and the seconds before. Kept for 30 days, on your server
+  only; can be switched off in the app. The assistant reads checks and stalls with `read_performance`.
+- **Time rules in the kids area**, off by default and per child: an amount per day (episodes and films, or minutes) and the hours in which watching is
+  allowed, separate for school days and the weekend. An episode runs to its end, a film to the end of the chapter, at most 15 minutes longer. With the
+  parent PIN: more time, no limit or watching together, for today only.
+
+### Fixed
+
+- Playback position and time rules: a device whose clock is ahead no longer keeps the others from saving, and its minutes count.
+- A disk that is not mounted, or a folder the server cannot read, no longer empties the library: titles stay with progress and watchlist.
+- `update.sh` from 1.x to 2.x: if the update fails, the old installation comes back completely, also with `--rollback`. It waits for a new version that
+  needs longer to start.
+- Daily backup: the last backup that can be restored is no longer deleted when a trial restore fails.
+- A damaged `sources.json` is replaced from the catalog; the damaged file is kept.
+- Impossible numbers from devices, converters, sidecars and damaged media files no longer end the server.
+- Jobs: filter by kind, target frame rate and audio tracks work as described in the protocol.
+- NTSC DVDs with a high bitrate are recognised as film (23.976) again.
+- `sudo cinevia-server diagnose` no longer reports missing write access after the recommended `setfacl`; the install hints also work on a fresh Debian.
+- Lookup: posters and descriptions that could not be fetched are fetched later; articles in titles sort correctly in more cases.
+
+### Security
+
+- Profiles with an age rating: jobs, check reports, companion audio, messages of other devices and the resources of the assistant no longer name or serve
+  titles the profile may not see.
+- Keys for the lookup are not passed on when another host answers with a redirect.
+
 ## [2.3.0] – 2026-12-30, kids area, answers from the assistant
 
 ### Added

@@ -47,7 +47,7 @@ extension HLS {
                 try await Matroska.blocks(l, fromPoint: m0.cluster, to: seg.end, tracks: [s.number]) { b in first = b.images.first; return false }
                 guard let frame = first, let (dec3, blocks) = AC3.dec3(frame) else { continue }
                 r.append(AudioTrack(track: s, codec: .eac3, samplesPerFrame: 256 * blocks,
-                                 item: FMP4.audioItem("ec-3", channels: a.channels, sampleRate: Int(a.sampleRate.rounded()),
+                                 item: FMP4.audioItem("ec-3", channels: a.channels, sampleRate: Int(saturating: a.sampleRate.rounded()),
                                                             configuration: FMP4.box("dec3", dec3)),
                                  codecs: "ec-3", extern: Extern(path: path, track: s.number, tick: tick, markers: markers, segEnd: seg.end)))
             }
@@ -73,6 +73,10 @@ extension HLS {
         return r
     }
 
+    /// Nanoseconds as a number of samples. Seconds and rest separately: the product of a late position and a high (or damaged) rate
+    /// does not fit into Int64.
+    static func samplePosition(_ ns: Int64, _ rate: Int64) -> Int64 { ns / 1_000_000_000 * rate + ns % 1_000_000_000 * rate / 1_000_000_000 }
+
     /// Lead-in of the video in the fMP4 (ns): for disc images the first PlayItem starts at `offset` (90 kHz), otherwise 0.
     static func leadInNs(_ i: Index) -> Int64 {
         guard let q = i.parts?.first ?? i.ts else { return 0 }
@@ -86,7 +90,7 @@ extension HLS {
         // Clusters: from the last marker 1 s before the start to the first 1 s after the end
         let fromPoint = x.markers.last { $0.time &* x.tick <= from - 1_000_000_000 }?.cluster ?? x.markers.first?.cluster ?? 0
         let end = to == .max ? x.segEnd : (x.markers.first { $0.time &* x.tick > to &+ 1_000_000_000 }?.cluster ?? x.segEnd)
-        let rate = Int64((t.track.audio?.sampleRate ?? 48_000).rounded())
+        let rate = Int64(saturating: (t.track.audio?.sampleRate ?? 48_000).rounded())
         var samples: [FMP4.Probe] = []
         var earliest: Int64?
         let l = try LocalFile(path: x.path)
@@ -100,7 +104,7 @@ extension HLS {
             }
             return true
         }
-        let beginning = ((earliest ?? from) + leadInNs(i)) * rate / 1_000_000_000
+        let beginning = samplePosition((earliest ?? from) &+ leadInNs(i), rate)
         return inMemory(number: UInt32(n + 1), beginning: UInt64(max(0, beginning)), samples: samples, snapshot: snapshot)
     }
 }

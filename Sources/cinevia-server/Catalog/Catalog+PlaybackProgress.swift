@@ -1,10 +1,21 @@
 import CineviaProtocol
 
+/// What counts as a time in a film. Real players send values a little off (a position past the end, a duration of 0), but none
+/// beyond 30 years; such a number is refused at the entrance, and one already stored is limited when it is read.
+enum PlaybackSeconds {
+    static let atMost = 1_000_000_000
+    static func plausible(_ s: Double) -> Bool { abs(s) <= Double(atMost) }
+    static func limited(_ s: Double) -> Double { min(max(s, 0), Double(atMost)) }
+    static var message: Message { Message("range_seconds", ["from": .whole(0), "to": .whole(atMost)]) }
+}
+
 /// Playback position per profile and title, across devices (`/progress`). It belongs to the title,
-/// not to the variant; `changed` is the device's clock time (seconds), the newer position wins.
+/// not to the variant; `changed` is the device's clock time (seconds), at most the server's; the newer position wins.
 extension Catalog {
     /// From this share of the duration on, a title counts as watched if the client says nothing.
     static let watchedFrom = 0.92
+    /// A report at most this many seconds old comes from someone watching now, not from a device that was offline.
+    static let progressNow: Int64 = 120
 
     enum ProgressSet: Sendable, Equatable {
         case saved(PlaybackProgress)
@@ -17,7 +28,7 @@ extension Catalog {
 
     private static func progress(_ s: Instruction, profile: Int64) -> PlaybackProgress {
         PlaybackProgress(titleId: titleId(s.number(0)), fileId: s.numberOrNil(1).map { "dat-\($0)" },
-                    position: s.decimalOrNil(2) ?? 0, duration: s.decimalOrNil(3), watched: s.number(4) != 0,
+                    position: PlaybackSeconds.limited(s.decimalOrNil(2) ?? 0), duration: s.decimalOrNil(3).map(PlaybackSeconds.limited), watched: s.number(4) != 0,
                     changedAt: TimeFormat.iso(s.number(5)), deviceId: s.numberOrNil(6).map { "ger-\($0)" }, profileId: "pro-\(profile)")
     }
 
@@ -55,8 +66,12 @@ extension Catalog {
     /// `progressSaveSeconds`, immediately when `watched` changes (a power failure should no longer take away the end of a
     /// film), and before any other access to the table (`Database.prework`). A viewer reports
     /// every ten seconds; without batching that would be a transaction on the card each time (server session 42).
+    ///
+    /// A time in the future can only be a wrong clock: it counts as `now`, otherwise this position would win against every
+    /// other device until then. Same for a stored one (from before this limit, or the server's clock was ahead).
     func progressSet(title: Int64, profile: Int64, _ m: ProgressMessage, changed: Int64, variant: Int64?, device: Int64?,
-                           clock: Double = RequestLimit.clock()) throws -> ProgressSet {
+                           clock: Double = RequestLimit.clock(), now: Int64 = Posix.now) throws -> ProgressSet {
+        var changed = min(changed, now)
         let result: ProgressSet = try db.withLock {
             let t = try db.instruction("SELECT 1 FROM title WHERE id = ?")
             t.bindTo(1, title)
@@ -70,6 +85,16 @@ extension Catalog {
                     old = .init(variant: a.numberOrNil(1), position: a.decimalOrNil(2) ?? 0, duration: a.decimalOrNil(3),
                                 watched: a.number(4) != 0, changed: a.number(5), device: a.numberOrNil(6))
                 }
+            }
+            if let o = old, o.changed > now {
+                // When it really was is unknown: whoever is watching now replaces it, a late report does not. The time
+                // is corrected in any case, so that a device with a slow clock gets past it as well.
+                let s = try db.instruction("UPDATE progress SET changed = ?1 WHERE title = ?2 AND profile = ?3 AND changed > ?1", withoutPrework: true)
+                s.bindTo(1, now); s.bindTo(2, title); s.bindTo(3, profile)
+                try s.done()
+                progressOpen.statuses[key]?.changed = now
+                old?.changed = now
+                if changed >= now - Self.progressNow { changed = now }
             }
             if let old, old.changed > changed { return .stale(old.progress(title: title, profile: profile)) }
             let watched = m.watched ?? m.duration.map { $0 > 0 && m.position >= $0 * Self.watchedFrom } ?? false

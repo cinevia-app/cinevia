@@ -20,10 +20,13 @@ enum Search {
         return r
     }
 
+    /// Leading articles that do not count when sorting and comparing with disc labels. "on" and "one" are none.
+    static let articles: Set<String> = ["the", "a", "an", "der", "die", "das", "ein", "eine"]   // language-check: german-data
+
     /// Key for the catalog order: without a leading article.
     static func sort(_ title: String) -> String {
         var w = words(title)
-        if w.count > 1, ["the", "der", "die", "das", "a", "on", "le", "la", "les", "el"].contains(w[0]) { w.removeFirst() } // language-check: german-data
+        if w.count > 1, articles.contains(w[0]) || ["le", "la", "les", "el"].contains(w[0]) { w.removeFirst() }
         return w.joined(separator: " ")
     }
 }

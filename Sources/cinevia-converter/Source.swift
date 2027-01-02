@@ -177,6 +177,7 @@ final class MatroskaSource: Source {
         if all == nil {
             var list: [MatroskaFile.Packet] = []
             try file.packets { p in
+                guard !p.data.isEmpty else { return true }   // CoreMedia takes no empty buffer
                 if p.track == self.videoTrack || self.audioIndex[p.track] != nil { list.append(p) }
                 return true
             }

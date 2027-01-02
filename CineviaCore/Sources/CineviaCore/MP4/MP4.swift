@@ -305,7 +305,8 @@ public enum MP4 {
             if version == 2, e.count >= 64 {
                 childrenFrom += 36
                 // Rate as Float64 and channels as UInt32 in the v2 description
-                au.sampleRate = Double(bitPattern: be64(e, a + 32))
+                let rate = Double(bitPattern: be64(e, a + 32))
+                if rate >= 1, rate <= 10_000_000 { au.sampleRate = rate }
                 au.channels = Int(be32(e, a + 40))
             }
             if childrenFrom <= e.endIndex {

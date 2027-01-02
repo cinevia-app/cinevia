@@ -61,7 +61,7 @@ extension Catalog {
 
     /// For the log: "forced: 7 items in 97 min".
     static func forcedText(items: Int, duration: Double) -> String {
-        "forced: \(items) \(items == 1 ? "item" : "items") in \(Int((duration / 60).rounded())) min"
+        "forced: \(items) \(items == 1 ? "item" : "items") in \(Int(saturating: (duration / 60).rounded())) min"
     }
 
     /// `hh:mm:ss.mmm` or `mm:ss.mmm` in seconds.

@@ -18,6 +18,29 @@ func writeFile(_ path: String, _ content: [UInt8]) throws {
 
 @Suite("Catalog and configuration", .timeLimit(.minutes(3)))
 struct CatalogTests {
+    /// After a rollback an older server opens the database of a newer one: it leaves the number, so that the newer one
+    /// does not convert the data a second time.
+    @Test func newerSchemaIsNotLowered() async throws {
+        try await withTempDirectory { v in
+            let path = v + "/catalog.sqlite"
+            func schema(_ k: Catalog) throws -> String? { try k.db.texts("SELECT value FROM meta WHERE key = ?", "schema").first }
+            do {
+                let k = try Catalog(path: path)
+                #expect(try schema(k) == "\(Catalog.schemaVersion)" && k.newerSchema == nil)
+                try k.db.run("UPDATE meta SET value = '99' WHERE key = 'schema'")
+            }
+            let k = try Catalog(path: path)
+            #expect(try schema(k) == "99")
+            #expect(k.newerSchema == 99, "reported in the log at the start")
+            // A backup of it names the real number: `restore` of an older server then refuses instead of guessing
+            let (_, snapshot) = try Backup.save(data: v, after: v + "/backups", catalog: k)
+            #expect(snapshot.schema == 99)
+            // An older number is still raised
+            try k.db.run("UPDATE meta SET value = '2' WHERE key = 'schema'")
+            #expect(try schema(try Catalog(path: path)) == "\(Catalog.schemaVersion)")
+        }
+    }
+
     @Test func languageCodesExistingDataRewrite() async throws {
         try await withTempDirectory { v in
             let q = v + "/Movies"
@@ -85,6 +108,108 @@ struct CatalogTests {
         }
     }
 
+    /// A disk that is not mounted leaves its empty mount point behind (`nofail`): a source that had files and is suddenly
+    /// completely empty counts as unreachable. Without sidecars, so nothing could be restored from the store.
+    @Test func emptyMountPointKeepsEverything() async throws {
+        try await withTempDirectory { v in
+            let q = v + "/disk", away = v + "/disk-content"
+            try writeFile(q + "/Alpha (2001)/Alpha (2001).mkv", [1, 2, 3])
+            try writeFile(q + "/Beta (2002).mkv", [4, 5])
+            let k = try Catalog(path: v + "/k.sqlite")
+            k.sidecarsOn = false
+            let sources = Catalog.sources(off: [q])
+            try await k.ingest(sources)
+            let alpha = try ExportTests.number(k, "alpha"), beta = try ExportTests.number(k, "beta")
+            try DiskMoveTests.remember(k, alpha)
+            let before = try DiskMoveTests.attached(k, alpha), variants = try k.variantIds()
+
+            // like an unmounted disk: the folder stays, its content is gone
+            try FileManager.default.moveItem(atPath: q, toPath: away)
+            try FileManager.default.createDirectory(atPath: q, withIntermediateDirectories: true)
+            for _ in 0..<2 {   // the second run takes the short cut (`ingestUnchanged`)
+                let e = try await k.ingest(sources)
+                #expect(e.removed == 0 && e.titleRemoved == 0, "\(e)")
+                let t = try OrphanedTests.title(k)
+                #expect(t.count == 2 && t.allSatisfy { !$0.available && $0.availableReason == "source_unreachable" }, "\(t)")
+            }
+            #expect(try k.sourcesInfo().first?.reachable == false)
+
+            try FileManager.default.removeItem(atPath: q)
+            try FileManager.default.moveItem(atPath: away, toPath: q)
+            let e = try await k.ingest(sources)
+            #expect(e.new == 0 && e.titleNew == 0 && e.removed == 0, "\(e)")
+            #expect(try ExportTests.number(k, "alpha") == alpha && ExportTests.number(k, "beta") == beta)
+            #expect(try DiskMoveTests.attached(k, alpha) == before && k.variantIds() == variants)
+            #expect(try OrphanedTests.title(k).allSatisfy(\.available))
+            #expect(try k.sourcesInfo().first?.reachable == true)
+        }
+    }
+
+    /// Everything really deleted: the owner says so (`kept=1`), then the titles go. A cleanup without it leaves them.
+    @Test func emptySourceIsGivenUpOnRequest() async throws {
+        try await withTempDirectory { v in
+            let q = v + "/disk", other = v + "/other"
+            try writeFile(q + "/Alpha (2001).mkv", [1, 2, 3])
+            try writeFile(q + "/Twice (2002).mkv", [4, 5, 6, 7])
+            try writeFile(other + "/Stays (2003).mkv", [9])
+            try FileManager.default.linkItem(atPath: q + "/Twice (2002).mkv", toPath: other + "/Twice (2002).mkv")
+            let k = try Catalog(path: v + "/k.sqlite")
+            k.sidecarsOn = false
+            let sources = Catalog.sources(off: [q, other])
+            try await k.ingest(sources)
+            let twice = try ExportTests.number(k, "twice")
+            try DiskMoveTests.remember(k, try ExportTests.number(k, "alpha"))
+            for f in Posix.items(q) { try FileManager.default.removeItem(atPath: q + "/" + f) }
+            #expect(try await k.ingest(sources).removed == 0)
+            let source = try #require(sources.first)
+            #expect(try k.sourcesInfo().first?.keptFolders == [KeptFiles(path: "", reason: .empty, files: 2)])
+            // also after a restart
+            #expect(try Catalog(path: v + "/k.sqlite").sourceAway(q))
+
+            #expect(try k.cleanup(source, probe: false).titleRemoved.isEmpty)
+            #expect(try k.cleanup(source, probe: true, kept: true).titleRemoved.count == 1)
+            #expect(try OrphanedTests.title(k).count == 3)
+            #expect(try k.cleanup(source, probe: false, kept: true).titleRemoved.count == 1)
+            let t = try OrphanedTests.title(k)
+            #expect(t.count == 2 && t.allSatisfy(\.available), "\(t)")   // "Twice" lives on at its second place
+            #expect(try ExportTests.number(k, "twice") == twice)
+            #expect(try k.sourcesInfo().first?.keptFolders == nil && k.sourcesInfo().first?.reachable == true)
+            #expect(try await k.ingest(sources).removed == 0)
+        }
+    }
+
+    /// A disk mounted inside a source is missing: its files stay although the rest of the source is there, and what was written
+    /// into the bare mount point is not taken for its content. Ordinary subfolders and single files go as before.
+    @Test func missingMountInsideSource() async throws {
+        try await withTempDirectory { v in
+            let q = v + "/media"
+            try writeFile(q + "/disk/Alpha (2001).mkv", [1, 2, 3])
+            try writeFile(q + "/folder/Beta (2002).mkv", [4, 5])
+            try writeFile(q + "/Gamma (2003).mkv", [6])
+            let k = try Catalog(path: v + "/k.sqlite")
+            k.sidecarsOn = false
+            let sources = Catalog.sources(off: [q])
+            try await k.ingest(sources)
+            #expect(Posix.isMount("/dev") && !Posix.isMount(q + "/disk"))
+            // as if an earlier scan had seen a file system there (mounting needs root)
+            k.db.withLock { k.sourceState[q] = SourceState(mounts: ["disk"], kept: []) }
+            try FileManager.default.moveItem(atPath: q + "/disk/Alpha (2001).mkv", toPath: v + "/Alpha")
+            try writeFile(q + "/disk/Stray (2020).mkv", [7, 7])
+            try FileManager.default.removeItem(atPath: q + "/folder/Beta (2002).mkv")
+            for u in [nil, "disk"] {
+                let e = try await k.ingest(sources, only: u == nil ? nil : sources[0], subfolder: u)
+                #expect(e.removed == (u == nil ? 1 : 0) && e.new == 0, "\(e)")
+                let t = try OrphanedTests.title(k)
+                #expect(t.count == 2 && t.first { $0.title.contains("Alpha") }?.availableReason == "source_unreachable", "\(t)")
+                #expect(try k.sourcesInfo().first?.keptFolders == [KeptFiles(path: "disk", reason: .notMounted, files: 1)])
+            }
+            try FileManager.default.moveItem(atPath: v + "/Alpha", toPath: q + "/disk/Alpha (2001).mkv")
+            let e = try await k.ingest(sources)
+            #expect(e.removed == 0 && e.new == 1, "\(e)")
+            #expect(try OrphanedTests.title(k).allSatisfy(\.available) && k.sourcesInfo().first?.keptFolders == nil)
+        }
+    }
+
     /// ext4 reuses the inode number of a just-deleted file immediately (Linux finding, server session 79): a new
     /// file of the same size and time is not a duplicate if the media kind or header checksum differs. Reproduced without
     /// the file system: `node`, time and "not seen" set directly in the catalog.
@@ -143,9 +268,10 @@ struct CatalogTests {
             let a = v + "/A", b = v + "/B"
             try writeFile(a + "/a.mkv", [1])
             try writeFile(b + "/b.mkv", [2])
+            try writeFile(b + "/c.mkv", [4, 4])   // stays: a source without any file counts as not mounted
             let k = try Catalog(path: v + "/k.sqlite")
             let sources = Catalog.sources(off: [a, b])
-            #expect(try await k.ingest(sources).total == 2)
+            #expect(try await k.ingest(sources).total == 3)
             try FileManager.default.removeItem(atPath: b + "/b.mkv")
             try writeFile(a + "/new.mkv", [3])
             // like ext4: the old row carries number and time of the new file
@@ -156,12 +282,12 @@ struct CatalogTests {
             async let y = k.ingest(sources, only: onlyA)
             let (ex, ey) = try await (x, y)
             #expect(ex.new + ey.new == 1 && ex.removed == 0 && ey.removed == 0)
-            #expect(try k.places().map(\.path).sorted() == ["a.mkv", "b.mkv", "new.mkv"])
+            #expect(try k.places().map(\.path).sorted() == ["a.mkv", "b.mkv", "c.mkv", "new.mkv"])
             // no duplicate: no sidecar next to the missing b.mkv
-            #expect(try FileManager.default.contentsOfDirectory(atPath: b).isEmpty)
+            #expect(try FileManager.default.contentsOfDirectory(atPath: b).filter { $0.hasPrefix("b.mkv") }.isEmpty)
             let e = try await k.ingest(sources)
             #expect(e.removed == 1, "\(e)")
-            #expect(try k.places().map(\.path).sorted() == ["a.mkv", "new.mkv"])
+            #expect(try k.places().map(\.path).sorted() == ["a.mkv", "c.mkv", "new.mkv"])
         }
     }
 
@@ -195,9 +321,10 @@ struct CatalogTests {
             let a = v + "/A", b = v + "/B"
             try writeFile(a + "/a.mkv", [1])
             try writeFile(b + "/b.mkv", [2])
+            try writeFile(b + "/c.mkv", [4, 4])   // stays: a source without any file counts as not mounted
             let k = try Catalog(path: v + "/k.sqlite")
             let sources = Catalog.sources(off: [a, b])
-            #expect(try await k.ingest(sources).total == 2)
+            #expect(try await k.ingest(sources).total == 3)
             try FileManager.default.removeItem(atPath: b + "/b.mkv")
             try writeFile(a + "/new.mkv", [3])
             let onlyA = try #require(sources.first { $0.path == a })
@@ -205,7 +332,7 @@ struct CatalogTests {
             async let y = k.ingest(sources, only: onlyA)
             let (ex, ey) = try await (x, y)
             #expect(ex.new + ey.new == 1 && ex.removed == 0 && ey.removed == 0)
-            #expect(try k.places().map(\.path).sorted() == ["a.mkv", "b.mkv", "new.mkv"] && k.sources == sources)
+            #expect(try k.places().map(\.path).sorted() == ["a.mkv", "b.mkv", "c.mkv", "new.mkv"] && k.sources == sources)
             #expect(try await k.ingest(sources).removed == 1)
         }
     }

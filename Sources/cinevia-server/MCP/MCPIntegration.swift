@@ -42,10 +42,11 @@ enum MCPIntegration {
                           allowedOrigins: [String]? = nil, settings: SettingsStore? = nil, audit: Audit? = nil,
                           updater: Updater? = nil,
                           diagnosisSituation: (@Sendable () async -> Diagnosis.Situation)? = nil, pairings: Pairings? = nil,
-                          fingerprint: String? = nil, control: Control? = nil) -> StreamableHTTPTransport {
+                          fingerprint: String? = nil, control: Control? = nil,
+                          machine: (@Sendable () -> MachineStatus)? = nil) -> StreamableHTTPTransport {
         let w = MCPTools(catalog: catalog, pool: pool, access: access, settings: settings, audit: audit, logger: logger,
                              updater: updater, diagnosisSituation: diagnosisSituation, pairings: pairings, fingerprint: fingerprint,
-                             events: events, control: control)
+                             events: events, control: control, machine: machine)
         let server = MCPServer(
             info: ServerInfo(name: Product.identifier, title: Product.name, version: Product.version),
             instructions: instructions, tools: tools(w), resources: MCPResources(w), prompts: MCPPrompts(w),
@@ -163,8 +164,8 @@ enum MCPIntegration {
                 ], required: ["items", "total", "per_status"]),
                 hints: .reading
             ) { a, _ in
-                _ = try MCPTools.permission(.read, forValue: "open_matches")
-                let e = try await k.open(try MCPTools.readInto(a, W.OpenMatchesInput.self))
+                let t = try MCPTools.permission(.read, forValue: "open_matches")
+                let e = try await k.open(try MCPTools.readInto(a, W.OpenMatchesInput.self), profile: try await k.profile(t))
                 let lines = e.items.map { x in "\(x.title.title)\(x.title.year.map { " (\($0))" } ?? "") [\(x.title.id), \(x.title.status)]: \(x.reason)" }
                 return try MCPTools.result(e, "\(e.total) to review.\n" + lines.joined(separator: "\n"))
             },
@@ -250,8 +251,8 @@ enum MCPIntegration {
                                                  "Job \(job.id) (\(job.kind.rawValue)) \(new ? "created" : "already existed"): \(job.message ?? job.status.rawValue).")
             },
 
-            shared(W.devicesList) { _, _ in
-                let l = try await k.deviceEntries()
+            shared(W.devicesList) { _, t in
+                let l = try await k.deviceEntries(for: try await k.profile(t))
                 return try MCPTools.result(["items": l], l.isEmpty ? "No device is paired yet (help, topic pairing)." : l.map(MCPTools.text).joined(separator: "\n"))
             },
 
@@ -287,13 +288,19 @@ enum MCPIntegration {
                 return try MCPTools.result(r, r.lines.isEmpty ? "No such lines since \(r.since ?? "the start")." : r.lines.joined(separator: "\n"))
             },
 
+            shared(W.performanceRead) { a, t in
+                guard let machine = k.machine else { throw ToolError("The state of the machine is not available on this server.") }
+                let (r, text) = try await k.performance(try MCPTools.readInto(a, MCPTools.PerformanceInput.self), from: t, machine: machine)
+                return try MCPTools.result(r, text)
+            },
+
             shared(W.prepareAction) { a, _ in
                 let r = try await k.prepare(try MCPTools.readInto(a, MCPTools.PrepareInput.self))
                 return try MCPTools.result(r, r.text)
             },
 
-            shared(W.jobsList) { a, _ in
-                let l = try await k.jobsList(try MCPTools.readInto(a, W.JobsListInput.self))
+            shared(W.jobsList) { a, t in
+                let l = try await k.jobsList(try MCPTools.readInto(a, W.JobsListInput.self), profile: try await k.profile(t))
                 let lines = l.items.map { "\($0.id) \($0.kind.rawValue) \($0.titleId ?? $0.sourceId ?? ""): \($0.status.rawValue)\($0.message.map { ", \($0)" } ?? "")" }
                 return try MCPTools.result(l, lines.isEmpty ? "No jobs." : lines.joined(separator: "\n") + (l.next.map { "\nMore with after \($0)." } ?? ""))
             },
@@ -384,8 +391,8 @@ enum MCPIntegration {
                 ], required: ["title_id", "reports"]),
                 hints: .reading
             ) { a, _ in
-                _ = try MCPTools.permission(.read, forValue: "get_check_reports")
-                let e = try await k.checkReportsRead(try MCPTools.readInto(a, W.CheckReportReadInput.self))
+                let t = try MCPTools.permission(.read, forValue: "get_check_reports")
+                let e = try await k.checkReportsRead(try MCPTools.readInto(a, W.CheckReportReadInput.self), profile: try await k.profile(t))
                 let lines = e.reports.map { b in
                     "\(b.device.model), \(b.software.name) \(b.software.version), \(b.fileId): \(b.result.rawValue)"
                         + (b.deviations.isEmpty ? "" : " (" + b.deviations.map(\.feature).joined(separator: ", ") + ")")
@@ -506,19 +513,23 @@ struct MCPResources: ResourcesSource {
         }
         let value: JSONValue?
         do {
+            // Age rating like the tools and REST
+            let profile = try await w.profile(MCPCaller.token)
             switch uri {
             case "cinevia://catalog":
                 let k = w.catalog
-                let title = try await w.inPool { try k.titleSearch(search: nil, status: [], kind: nil, series: nil, limit: Int.max, fromPoint: 0, reachable: k.reachability()).items }
+                let title = try await w.inPool { try k.titleSearch(search: nil, status: [], kind: nil, series: nil, profile: profile, limit: Int.max, fromPoint: 0, reachable: k.reachability()).items }
                 value = try JSONValue.off(ToolData.Catalog(snapshot: TimeFormat.iso(Posix.now), title: title))
-            case "cinevia://review_list": value = try JSONValue.off(await w.open(.init(limit: 500)))
-            case "cinevia://sources": value = try JSONValue.off(Listing(await w.sources()))
-            case "cinevia://devices": value = try JSONValue.off(Listing(await w.devices()))
-            case "cinevia://jobs": value = try JSONValue.off(await w.jobs())
+            case "cinevia://review_list": value = try JSONValue.off(await w.open(.init(limit: 500), profile: profile))
+            case "cinevia://sources": value = try JSONValue.off(Listing(await w.sources(profile: profile)))
+            case "cinevia://devices": value = try JSONValue.off(Listing(await w.devices(for: profile)))
+            case "cinevia://jobs": value = try JSONValue.off(await w.jobs(profile: profile))
             default:
                 let prefix = "cinevia://titles/"
                 guard uri.hasPrefix(prefix), !uri.dropFirst(prefix.count).contains("/") else { throw RPCError.resourceMissing(uri) }
-                value = try await w.title(String(uri.dropFirst(prefix.count))).map(JSONValue.off)
+                let id = String(uri.dropFirst(prefix.count))
+                try await w.unlocked(try MCPTools.titleNumber(id), for: profile)
+                value = try await w.title(id).map(JSONValue.off)
             }
         } catch is ToolError {
             throw RPCError.resourceMissing(uri)

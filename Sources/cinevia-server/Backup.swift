@@ -133,7 +133,7 @@ enum Backup {
             try writeFile(Array(try e.text().utf8), part + "/" + exportFile)
             var items: [Entry] = []
             for n in content(part) { items.append(Entry(name: n, bytes: Int64(Posix.info(part + "/" + n)?.size ?? 0), sha256: try sum(part + "/" + n))) }
-            let snapshot = Status(time: TimeFormat.iso(now), version: Product.version, schema: Catalog.schemaVersion, title: e.title.count, files: items,
+            let snapshot = Status(time: TimeFormat.iso(now), version: Product.version, schema: catalog.newerSchema ?? Catalog.schemaVersion, title: e.title.count, files: items,
                               content: try contentCount(part))
             try writeFile(Array(try WireProtocol.encoder.encode(snapshot)), part + "/" + statusFile)
             try Posix.renameItem(part, target)
@@ -144,12 +144,17 @@ enum Backup {
         }
     }
 
-    /// Deletes older snapshots beyond `keep`; returns the deleted names.
+    /// Deletes older snapshots beyond `keep`; returns the deleted names. `restorable` false (the trial restore of the
+    /// newest one failed): the newest snapshot that can still be restored stays too, and without any nothing is deleted.
     @discardableResult
-    static func cleanup(_ after: String, keep: Int) throws -> [String] {
+    static func cleanup(_ after: String, keep: Int, restorable: Bool = true) throws -> [String] {
         let all = statuses(after)
         guard all.count > keep else { return [] }
-        let method = Array(all.prefix(all.count - keep))
+        var method = Array(all.prefix(all.count - keep))
+        if !restorable {
+            guard let good = all.dropLast().last(where: { dryRun(after + "/" + $0).0.result == BackupChecked.ok }) else { return [] }
+            method.removeAll { $0 == good }
+        }
         for n in method { try deleteRecursive(after + "/" + n) }
         return method
     }
@@ -270,12 +275,37 @@ enum Backup {
         return "a stream is running" + (who.map { ": \($0)" } ?? "")
     }
 
+    /// What one daily run did.
+    struct Round: Sendable {
+        var target: String
+        var snapshot: Status
+        var checked: BackupChecked
+        var content: Content?
+        var removed: [String]
+    }
+
+    /// One daily run: back up, do a trial restore of the new snapshot (a backup is only as good as its restore, server
+    /// session 44), and only then clean up. `probe`: the trial restore (tests let it fail).
+    static func dailyRound(data: String, folder: String, configuration: String? = nil, keep: Int, settings: SettingsStore, catalog: Catalog,
+                           now: Int64, probe: (String) -> (BackupChecked, Content?) = { dryRun($0) }) throws -> Round {
+        let (target, snapshot) = try save(data: data, after: folder, configuration: configuration, catalog: catalog, now: now)
+        settings.lastBackup.withLockedValue { $0 = snapshot.time + " " + Posix.filename(target) }
+        let (checked, content) = probe(target)
+        settings.backupChecked.withLockedValue { $0 = checked }
+        let removed = try cleanup(folder, keep: keep, restorable: checked.result == BackupChecked.ok)
+        return Round(target: target, snapshot: snapshot, checked: checked, content: content, removed: removed)
+    }
+
     static func dailyStart(data: String, folder: String, configuration: String?, keep: Int, settings: SettingsStore, catalog: Catalog,
                                 audit: Audit?, logger: Logger, space: SpaceWatch? = nil, streamRunning: (@Sendable () -> Bool)? = nil,
                                 lastHigh: (@Sendable () -> Bool)? = nil, backdrop: Background? = nil,
                                 streamWho: (@Sendable () -> String?)? = nil) {
         settings.backupFolder.withLockedValue { $0 = folder }
         let standardFolder = folder
+        // `backup_last` right after the start, not only after the next backup
+        if let newest = statuses(settings.backupTarget.folder ?? folder).last, let t = time(newest) {
+            settings.lastBackup.withLockedValue { $0 = TimeFormat.iso(t) + " " + newest }
+        }
         Task.detached {
             var waitingSince: Int64?
             var waitingOn: String?
@@ -318,20 +348,16 @@ enum Backup {
                 let beginning = RequestLimit.clock()
                 do {
                     // on a low-priority thread (Background.swift), not on one of Swift concurrency's
-                    @Sendable func work() throws -> (String, Status, [String]) {
-                        let (z, s) = try save(data: data, after: folder, configuration: configuration, catalog: catalog, now: now)
-                        return (z, s, try cleanup(folder, keep: keep))
+                    @Sendable func work() throws -> Round {
+                        try dailyRound(data: data, folder: folder, configuration: configuration, keep: keep, settings: settings, catalog: catalog, now: now)
                     }
-                    let (target, snapshot, method) = if let backdrop { try await backdrop.run(work) } else { try work() }
+                    let round = if let backdrop { try await backdrop.run(work) } else { try work() }
+                    let target = round.target, snapshot = round.snapshot, method = round.removed, g = round.checked, content = round.content
                     let bytes = snapshot.files.reduce(Int64(0)) { $0 + $1.bytes }
                     let text = "Backup \(target): \(snapshot.files.count) files, \(bytes / 1024) KiB, \(snapshot.title ?? 0) titles, \(Int(RequestLimit.clock() - beginning)) s"
                         + (method.isEmpty ? "" : "; removed: \(method.joined(separator: ", "))")
                     logger.info("\(text)")
                     audit?.writeFile("backup", from: "server", text)
-                    settings.lastBackup.withLockedValue { $0 = snapshot.time + " " + (target.split(separator: "/").last.map(String.init) ?? target) }
-                    // A backup is only as good as its restore: do a trial restore right away (server session 44)
-                    let (g, content) = if let backdrop { try await backdrop.run { dryRun(target) } } else { dryRun(target) }
-                    settings.backupChecked.withLockedValue { $0 = g }
                     do { try checkedWrite(g, data: data) } catch { logger.warning("check finding not saved: \(error)") }
                     if g.result == BackupChecked.ok {
                         logger.info("Backup checked: \(g.finding ?? "ok")\(content.map { " (\($0.text))" } ?? "")")
@@ -438,8 +464,10 @@ enum Backup {
     static let lockFile = "server.lock"
 
     /// Exclusive lock on `<data>/server.lock` (flock); nil if another process holds it.
-    /// The server holds it as long as it runs; `restore` checks it.
+    /// The server holds it as long as it runs; `restore` checks it. Also nil while a server before 2.0 runs there: it
+    /// holds a lock file with another name (`LegacyV1.oldServerRuns`).
     static func lock(_ data: String) -> CInt? {
+        guard !LegacyV1.oldServerRuns(data) else { return nil }
         let fd = open(data + "/" + lockFile, O_RDWR | O_CREAT | O_CLOEXEC, 0o600)
         guard fd >= 0 else { return nil }
         guard flock(fd, LOCK_EX | LOCK_NB) == 0 else { close(fd); return nil }

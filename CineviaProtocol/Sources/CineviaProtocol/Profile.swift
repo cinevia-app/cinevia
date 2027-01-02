@@ -26,10 +26,13 @@ public struct Profile: Codable, Sendable, Equatable {
     public var age: Int?
     /// Only with `child`: sees only released titles, regardless of the age rating.
     public var onlyReleased: Bool?
+    /// Only with `child`: time rules; a server that names them also knows `/kids/today`.
+    public var times: ChildTimes?
 
     public init(id: String, name: String, color: String? = nil, symbol: String? = nil, fsk: Int? = nil, showWithoutFsk: Bool? = nil,
                 pinSet: Bool = false, standard: Bool = false, createdAt: Timestamp, changedAt: Timestamp? = nil,
-                child: Bool? = nil, age: Int? = nil, onlyReleased: Bool? = nil) {
+                child: Bool? = nil, age: Int? = nil, onlyReleased: Bool? = nil, times: ChildTimes? = nil) {
+        self.times = times
         self.id = id
         self.name = name
         self.color = color
@@ -61,7 +64,7 @@ public struct Profile: Codable, Sendable, Equatable {
     enum CodingKeys: String, CodingKey, CaseIterable {
         case id, name, color, symbol, fsk, showWithoutFsk = "show_without_fsk", pinSet = "pin_set", standard
         case createdAt = "created_at", changedAt = "changed_at"
-        case child, age, onlyReleased = "only_released"
+        case child, age, onlyReleased = "only_released", times
     }
 }
 

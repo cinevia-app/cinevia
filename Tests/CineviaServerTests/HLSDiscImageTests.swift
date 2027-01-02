@@ -69,7 +69,7 @@ struct HLSDiscImageTests {
 
     static func duration(_ path: String) async throws -> Double {
         let pr = Process(), off = Pipe()
-        pr.executableURL = URL(fileURLWithPath: ffmpeg!.replacing("ffmpeg", with: "ffprobe"))
+        pr.executableURL = URL(fileURLWithPath: testTool("ffprobe")!)
         pr.arguments = ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path]
         pr.standardOutput = off
         try pr.run()
@@ -97,7 +97,7 @@ struct HLSDiscImageTests {
         try Data(b).write(to: URL(fileURLWithPath: o + "/v3.mp4"))
         let expected = i.sections.prefix(3).map { Double($0.end - $0.start) / 1e9 }.reduce(0, +) * 24000 / 1001
         let pr = Process(), off = Pipe()
-        pr.executableURL = URL(fileURLWithPath: ffmpeg!.replacing("ffmpeg", with: "ffprobe"))
+        pr.executableURL = URL(fileURLWithPath: testTool("ffprobe")!)
         pr.arguments = ["-v", "error", "-count_frames", "-show_entries", "stream=nb_read_frames", "-of", "csv=p=0", o + "/v3.mp4"]
         pr.standardOutput = off
         try pr.run()
@@ -192,7 +192,7 @@ struct HLSUHDDiscImageTests {
 
     static func probe(_ path: String, _ fields: String) async throws -> String {
         let pr = Process(), off = Pipe()
-        pr.executableURL = URL(fileURLWithPath: ffmpeg!.replacing("ffmpeg", with: "ffprobe"))
+        pr.executableURL = URL(fileURLWithPath: testTool("ffprobe")!)
         pr.arguments = ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=" + fields, "-of", "csv=p=0", path]
         pr.standardOutput = off
         try pr.run()

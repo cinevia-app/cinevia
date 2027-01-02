@@ -64,8 +64,12 @@ public struct ChildChange: Codable, Sendable, Equatable {
     public var onlyReleased: Bool?
     public var color: String?
     public var symbol: String?
+    /// Replaces the time rules completely.
+    public var times: ChildTimes?
 
-    public init(name: String? = nil, age: Int? = nil, fsk: Int? = nil, onlyReleased: Bool? = nil, color: String? = nil, symbol: String? = nil) {
+    public init(name: String? = nil, age: Int? = nil, fsk: Int? = nil, onlyReleased: Bool? = nil, color: String? = nil, symbol: String? = nil,
+                times: ChildTimes? = nil) {
+        self.times = times
         self.name = name
         self.age = age
         self.fsk = fsk
@@ -74,7 +78,7 @@ public struct ChildChange: Codable, Sendable, Equatable {
         self.symbol = symbol
     }
 
-    enum CodingKeys: String, CodingKey, CaseIterable { case name, age, fsk, onlyReleased = "only_released", color, symbol }
+    enum CodingKeys: String, CodingKey, CaseIterable { case name, age, fsk, onlyReleased = "only_released", color, symbol, times }
 }
 
 /// Decision of the parents about one title or one series.

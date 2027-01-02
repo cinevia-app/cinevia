@@ -1,6 +1,9 @@
 import CineviaProtocol
 import Foundation
 import NIOConcurrencyHelpers
+import NIOCore
+import NIOHTTP1
+import NIOPosix
 import Testing
 @testable import cinevia_server
 
@@ -29,6 +32,53 @@ final class NetworkFallback: @unchecked Sendable {
         { u, k, _ in
             self.lock.withLock { self.addresses.append(u); self.header.append(k) }
             return self.responses.first { u.contains($0.0) }?.1 ?? Fetch.Response(status: 404, body: [])
+        }
+    }
+}
+
+/// Small local HTTP server: answers per path and remembers what arrived.
+final class RedirectServer: Sendable {
+    struct Request: Sendable { var path: String; var authorization: String?; var accept: String? }
+    typealias Answer = @Sendable (String) -> (HTTPResponseStatus, [(String, String)], String)
+    private let received: NIOLockedValueBox<[Request]>
+    private let channel: Channel
+    var port: Int { channel.localAddress!.port! }
+    var requests: [Request] { received.withLockedValue { $0 } }
+
+    private init(_ c: Channel, _ r: NIOLockedValueBox<[Request]>) { channel = c; received = r }
+
+    static func start(_ answer: @escaping Answer) async throws -> RedirectServer {
+        let received = NIOLockedValueBox<[Request]>([])
+        let c = try await ServerBootstrap(group: MultiThreadedEventLoopGroup.singleton)
+            .childChannelInitializer { ch in
+                ch.eventLoop.makeCompletedFuture {
+                    try ch.pipeline.syncOperations.configureHTTPServerPipeline()
+                    try ch.pipeline.syncOperations.addHandler(Handler(answer, received))
+                }
+            }
+            // reachable as 127.0.0.1 and as localhost
+            .bind(host: "127.0.0.1", port: 0).get()
+        return RedirectServer(c, received)
+    }
+
+    func stop() { channel.close(promise: nil) }
+
+    private final class Handler: ChannelInboundHandler {
+        typealias InboundIn = HTTPServerRequestPart
+        typealias OutboundOut = HTTPServerResponsePart
+        let answer: Answer
+        let received: NIOLockedValueBox<[Request]>
+        init(_ a: @escaping Answer, _ r: NIOLockedValueBox<[Request]>) { answer = a; received = r }
+
+        func channelRead(context: ChannelHandlerContext, data: NIOAny) {
+            guard case let .head(k) = unwrapInboundIn(data) else { return }
+            received.withLockedValue { $0.append(Request(path: k.uri, authorization: k.headers.first(name: "Authorization"), accept: k.headers.first(name: "Accept"))) }
+            let (status, header, body) = answer(k.uri)
+            var h = HTTPHeaders(header)
+            h.add(name: "Content-Length", value: String(body.utf8.count))
+            context.write(wrapOutboundOut(.head(HTTPResponseHead(version: .http1_1, status: status, headers: h))), promise: nil)
+            context.write(wrapOutboundOut(.body(.byteBuffer(ByteBuffer(string: body)))), promise: nil)
+            context.writeAndFlush(wrapOutboundOut(.end(nil)), promise: nil)
         }
     }
 }
@@ -247,5 +297,59 @@ struct LookupTests {
                 print("Poster:", p, b?.type ?? "none")
             }
         }
+    }
+
+    /// `Search.sort` and the comparison with disc labels skip the same leading articles; "on" and "one" are none.
+    @Test func articlesAreSkippedInSortAndLabel() {
+        #expect(Search.sort("An Education") == "education")
+        #expect(Search.sort("Ein Fisch namens Wanda") == "fisch namens wanda")   // language-check: german-data
+        #expect(Search.sort("Eine Leiche zum Dessert") == "leiche zum dessert")   // language-check: german-data
+        #expect(Search.sort("On Golden Pond") == "on golden pond")
+        #expect(Search.sort("One Hour Photo") == "one hour photo")
+        #expect(Search.sort("The Divide") == "divide")
+        #expect(Lookup.sameLabel("UNFORGETTABLE EDUCATION", "An Unforgettable Education"))
+        #expect(Lookup.sameLabel("FISCH_NAMENS_WANDA", "Ein Fisch namens Wanda"))   // language-check: german-data
+        #expect(!Lookup.sameLabel("GOLDEN POND", "On Golden Pond"))
+    }
+
+    /// A redirect to another host does not get the key (`Authorization`); on the same host it stays.
+    @Test func redirectDropsSecretsOnForeignHost() async throws {
+        let foreign = try await RedirectServer.start { _ in (.ok, [], "b") }
+        let own = try await RedirectServer.start { path in
+            switch path {
+            case "/c": (.found, [("Location", "http://localhost:\(foreign.port)/target?x=1")], "")
+            case "/d": (.found, [("Location", "http://127.0.0.1:\(foreign.port)/port")], "")
+            case "/b": (.found, [("Location", "/ok")], "")
+            default: (.ok, [], "a")
+            }
+        }
+        defer { foreign.stop(); own.stop() }
+        let secrets = [("Authorization", "Bearer secret"), ("Accept", "application/json")]
+        let base = "http://127.0.0.1:\(own.port)"
+        #expect(try await Fetch.fetch(base + "/c", header: secrets).status == 200)
+        #expect(try await Fetch.fetch(base + "/d", header: secrets).status == 200)
+        #expect(foreign.requests.map(\.path) == ["/target?x=1", "/port"])
+        #expect(foreign.requests.allSatisfy { $0.authorization == nil && $0.accept == "application/json" }, "\(foreign.requests)")
+        #expect(try await Fetch.fetch(base + "/b", header: secrets).body == Array("a".utf8))
+        #expect(own.requests.last?.path == "/ok" && own.requests.last?.authorization == "Bearer secret", "\(own.requests)")
+    }
+
+    /// A redirect without a host keeps host and port; a loop and an oversized response end with their own error.
+    @Test func redirectsKeepPort() async throws {
+        let s = try await RedirectServer.start { path in
+            switch path {
+            case "/a": (.found, [("Location", "/b")], "")
+            case "/folder/a": (.found, [("Location", "c?x=1")], "")
+            case "/d": (.found, [("Location", "/d")], "")
+            case "/e": (.ok, [], String(repeating: "x", count: 5000))
+            default: (.ok, [], path)
+            }
+        }
+        defer { s.stop() }
+        let base = "http://127.0.0.1:\(s.port)"
+        #expect(try await Fetch.fetch(base + "/a").body == Array("/b".utf8))
+        #expect(try await Fetch.fetch(base + "/folder/a").body == Array("/folder/c?x=1".utf8))
+        await #expect(throws: Fetch.Problem.redirects) { try await Fetch.fetch(base + "/d") }
+        await #expect(throws: Fetch.Problem.tooLarge(1000)) { try await Fetch.fetch(base + "/e", atMost: 1000) }
     }
 }

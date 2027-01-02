@@ -347,10 +347,11 @@ extension ToolData {
 
     public static let sourceCleanUp = Description(
         name: Name.sourceCleanUp, title: "Clean up orphaned sidecars of a source",
-        text: "Sidecars whose file was moved or deleted (like POST /sources/{id}/cleanup): moves them to the source's .orphaned folder (nothing is deleted) and removes their titles from the catalog. Titles with progress or a watchlist entry attached stay with their sidecar (remains). If the file comes back later, the server restores the sidecar from .orphaned. First show with probe true what would happen; without probe only when the user wants it. GET /sources/{id} (orphaned_sidecars) shows which sidecars are orphaned.",
+        text: "Sidecars whose file was moved or deleted (like POST /sources/{id}/cleanup): moves them to the source's .orphaned folder (nothing is deleted) and removes their titles from the catalog. Titles with progress or a watchlist entry attached stay with their sidecar (remains). If the file comes back later, the server restores the sidecar from .orphaned. First show with probe true what would happen; without probe only when the user wants it. GET /sources/{id} (orphaned_sidecars) shows which sidecars are orphaned. With kept true it also gives up the files of folders that are empty or whose disk is not mounted (kept_folders of the source), including progress and watchlist: only when the user confirms that these films were really deleted and no disk is missing.",
         input: Schema.object([
             "source_id": ["type": "string", "description": "Source, e.g. qu-media (GET /sources)"],
             "probe": ["type": "boolean", "description": "Only count, move nothing"],
+            "kept": ["type": "boolean", "description": "Also remove the titles of empty or not mounted folders (kept_folders); default false"],
         ], required: ["source_id"]),
         output: Schema.output([
             "probe": ["type": "boolean"], "source_id": ["type": "string"], "target": ["type": "string"],
@@ -607,6 +608,16 @@ extension ToolData {
         ]),
         output: Schema.output(["lines": ["type": "array", "items": ["type": "string"]], "since": ["type": "string"]], required: ["lines"]),
         readOnly: true, idempotent: true, permission: .manage)
+
+    public static let performanceRead = Description(
+        name: Name.performanceRead, title: "Read the performance check",
+        text: "Why a film stutters, stalls or starts slowly, and what to improve: the state of the server's machine right now (processor, memory, temperature, network port, disks, RAID, background work) and the stored results of the last 30 days, newest first. kind check: complete checks started in the app's settings, with the one bottleneck, further findings and whether DVD, Blu-ray and 4K play. kind playback: summaries of films watched, with every stall and its cause. This tool measures nothing itself: a check has to be started on the device where the film stutters. State only what the findings say. Without the permission manage only the reports of this access are included.",
+        input: Schema.object([
+            "kind": ["type": "string", "enum": ["check", "playback"], "description": "Default: both"],
+            "limit": ["type": "integer", "minimum": 1, "maximum": 50, "default": 10],
+        ]),
+        output: Schema.output(["machine": ["type": "object"], "reports": ["type": "array", "items": ["type": "object"]]], required: ["machine", "reports"]),
+        readOnly: true, idempotent: true, permission: .read)
 
     public static let preparedActions = ["add_source", "create_profile", "rename_device", "remove_device", "invite", "remote_access", "pair_device"]
 

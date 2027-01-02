@@ -107,7 +107,9 @@ extension Catalog {
             if let configured, !configured.contains(a.source) { return true }
             let present = reachable[a.source] ?? (Posix.info(a.source)?.isDirectory == true)
             reachable[a.source] = present
-            return present && Posix.info(a.source + "/" + a.path, episodeLinks: false) == nil
+            // not readable is not gone
+            let path = a.source + "/" + a.path
+            return present && Posix.info(path, episodeLinks: false) == nil && Posix.isAbsent(Posix.statFailure(path))
         }
         for (q, d) in newFiles where !known.contains(q.path + "\u{0}" + d.path) {
             guard let candidates = old[Int64(d.info.size)] else { continue }

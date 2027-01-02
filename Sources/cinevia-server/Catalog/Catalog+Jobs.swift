@@ -162,7 +162,7 @@ extension Catalog {
                     let codec = a.target?.video ?? .hevc
                     // MP4: that is what the converter writes (AVAssetWriter), and the server reads the frame rate from it.
                     creation.target = ConversionTarget(container: a.target?.container ?? .mp4, video: codec)
-                    creation.parameter = ["frame_rate": target.rounded() == target ? .whole(Int(target)) : .number(target)]
+                    creation.parameter = ["frame_rate": target.rounded() == target ? .whole(Int(saturating: target)) : .number(target)]
                 case .convertAudio where a.parameter?["companion_audio"]?.bool == true:
                     // `companionAudioPrepare` has read tracks, parts and snapshot (server task 70)
                     guard let p = a.parameter, p["track_info"]?.list?.isEmpty == false, p["duration"]?.number != nil, p["source"] != nil else {
@@ -282,20 +282,30 @@ extension Catalog {
 
     // MARK: Read, cancel
 
-    /// Newest first. `fromPoint` is the position from the cursor.
-    func jobs(status: [JobStatus], kind: JobKind?, limit: Int, fromPoint: Int, now: Int64) throws -> Listing<Job> {
+    /// Newest first. `fromPoint` is the position from the cursor. `profile`: without the jobs of titles its age rating locks.
+    func jobs(status: [JobStatus], kind: JobKind?, limit: Int, fromPoint: Int, now: Int64, profile: ProfileLine? = nil) throws -> Listing<Job> {
         try deadlinesCheck(now: now)
         return try db.withLock {
             var conditions: [String] = []
             if !status.isEmpty { conditions.append("status IN (\(status.map { "'\($0.rawValue.filter(\.isLetter))'" }.joined(separator: ",")))") }
-            if kind != nil { conditions.append("art = ?") }
+            if kind != nil { conditions.append("kind = ?") }
             let location = conditions.isEmpty ? "" : "WHERE " + conditions.joined(separator: " AND ")
-            let s = try db.instruction("SELECT \(Self.columns) FROM job \(location) ORDER BY id DESC LIMIT ? OFFSET ?")
+            let limited = profile.flatMap { $0.seesEverything ? nil : $0 }
+            let s = try db.instruction("SELECT \(Self.columns) FROM job \(location) ORDER BY id DESC" + (limited == nil ? " LIMIT ? OFFSET ?" : ""))
             var i: Int32 = 1
             if let kind { s.bindTo(i, kind.rawValue); i += 1 }
-            s.bindTo(i, Int64(limit + 1)); s.bindTo(i + 1, Int64(fromPoint))
             var r: [Job] = []
-            while try s.line() { r.append(try jobFrom(s)) }
+            if let limited {
+                // The cursor counts what the profile sees
+                var skip = fromPoint
+                while r.count <= limit, try s.line() {
+                    guard let a = try Self.shown(jobFrom(s), visible: s.numberOrNil(11).map { try seesKnownWithoutLock(limited, title: $0) }) else { continue }
+                    if skip > 0 { skip -= 1 } else { r.append(a) }
+                }
+            } else {
+                s.bindTo(i, Int64(limit + 1)); s.bindTo(i + 1, Int64(fromPoint))
+                while try s.line() { r.append(try jobFrom(s)) }
+            }
             let queue = try waitQueue(), reason = try videoWaitReason(now: now)
             for i in r.indices { supplement(&r[i], queue, reason: reason, now: now) }
             let more = r.count > limit
@@ -303,9 +313,42 @@ extension Catalog {
         }
     }
 
-    func job(_ n: Int64, now: Int64 = Posix.now) throws -> Job? {
+    /// What a profile with an age rating gets of a job. `visible`: whether it sees the title; nil for a job without one (scan):
+    /// there the folder and the text of an error stay out, they may name any film.
+    private static func shown(_ a: Job, visible: Bool?) -> Job? {
+        if let visible { return visible ? a : nil }
+        var a = a
+        a.parameter?["path"] = nil
+        if a.parameter?.isEmpty == true { a.parameter = nil }
+        guard let code = a.messageCode else { a.message = nil; return a }
+        guard var values = a.messageValues else { return a }
+        if values["subfolder"] != nil { values["subfolder"] = .text("") }
+        if values["error"] != nil { values["error"] = .text("-") }
+        let m = Message(code, values)
+        a.message = m.text; a.messageValues = m.valuesOrNil
+        return a
+    }
+
+    /// Does the profile see the title of the job? Jobs without a title and unknown jobs: true.
+    func sees(_ p: ProfileLine, job n: Int64) throws -> Bool {
+        guard !p.seesEverything else { return true }
+        return try db.withLock {
+            let s = try db.instruction("SELECT title FROM job WHERE id = ?")
+            s.bindTo(1, n)
+            guard try s.line(), let title = s.numberOrNil(0) else { return true }
+            return try seesKnownWithoutLock(p, title: title)
+        }
+    }
+
+    /// `profile`: nil also if its age rating locks the title.
+    func job(_ n: Int64, now: Int64 = Posix.now, profile: ProfileLine? = nil) throws -> Job? {
         try db.withLock {
-            guard var a = try jobRaw(n)?.0 else { return nil }
+            guard let (raw, title, _, _, _) = try jobRaw(n) else { return nil }
+            var a = raw
+            if let p = profile, !p.seesEverything {
+                guard let x = try Self.shown(raw, visible: title == 0 ? nil : seesKnownWithoutLock(p, title: title)) else { return nil }
+                a = x
+            }
             supplement(&a, try waitQueue(), reason: try videoWaitReason(now: now), now: now)
             return a
         }
@@ -686,7 +729,7 @@ extension Catalog {
         switch a.kind {
         case .smooth:
             let b = a.parameter?["frame_rate"]?.number ?? 60
-            return "\(b.rounded() == b ? String(Int(b)) : String(b)) fps"
+            return "\(b.rounded() == b ? String(Int(saturating: b)) : String(b)) fps"
         case .convertAudio:
             let names: [AudioCodec: String] = [.eac3: "E-AC-3", .ac3: "AC-3", .flac: "FLAC", .pcm: "PCM", .aac: "AAC", .opus: "Opus", .alac: "ALAC"]
             return "Audio " + (a.target?.audio.map { names[$0] ?? $0.rawValue } ?? "?")

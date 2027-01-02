@@ -114,7 +114,7 @@ if [ "$UNINSTALL" = 1 ]; then
     run_system systemctl daemon-reload
     run rm -rf "$(target "$SHARE_DIR")"
     if [ "$DELETE_DATA" = 1 ]; then
-        run rm -rf "$(target "$CONF_DIR")" "$(target "$DATA_DIR")" "$(target "$CONVERTER_DATA")"
+        run rm -rf "$(target "$CONF_DIR")" "$(target "$DATA_DIR")" "$(target "$CONVERTER_DATA")" "$(target "$DATA_DIR-before-2.0")"
         for n in $CONVERTER_USER $SERVICE_USER; do
             if [ -z "$ROOT_DIR" ] && id "$n" >/dev/null 2>&1; then run_system userdel "$n"; fi
         done
@@ -420,8 +420,8 @@ if [ "$WITH_CONVERTER" = 1 ]; then
     say "== Converter"
     create_user $CONVERTER_USER $CONVERTER_DATA
     install_file "$FROM/$CONVERTER_BIN-linux-$ARCH" "$(target $BIN_DIR/$CONVERTER_BIN)" 0755
-    command -v ffmpeg >/dev/null || [ -n "$ROOT_DIR" ] || warn "ffmpeg is missing (sudo apt install ffmpeg); until then the converter waits, playing works anyway"
-    command -v curl >/dev/null || [ -n "$ROOT_DIR" ] || warn "curl is missing (apt install curl); the converter downloads with it"
+    command -v ffmpeg >/dev/null || [ -n "$ROOT_DIR" ] || warn "ffmpeg is missing (sudo apt update && sudo apt install -y ffmpeg); until then the converter waits, playing works anyway"
+    command -v curl >/dev/null || [ -n "$ROOT_DIR" ] || warn "curl is missing (sudo apt update && sudo apt install -y curl); the converter downloads with it"
     [ "$WITH_SERVER" = 1 ] || [ -d "$(target "$CONF_DIR")" ] || make_dir "$(target "$CONF_DIR")" 0755
     make_dir "$(target "$CONVERTER_DATA")" 0750 "$CONVERTER_USER:$CONVERTER_USER"
 
@@ -495,7 +495,7 @@ TEXT
         say "  start the script again, or mount it below /srv (operations.md, disks)."
     done
     command -v ffmpeg >/dev/null || [ -n "$ROOT_DIR" ] || [ "$WITH_CONVERTER" = 0 ] || \
-        say "For converting (audio for the TV, DVDs): sudo apt install ffmpeg"
+        say "For converting (audio for the TV, DVDs): sudo apt update && sudo apt install -y ffmpeg"
 }
 
 # ---------------------------------------------------------------- Restore

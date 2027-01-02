@@ -76,6 +76,30 @@ struct DataFolderMoveTests {
         #expect(fm.fileExists(atPath: old + "/katalog.sqlite"))
     }
 
+    /// A server before 2.0 holds `server.sperre`, not `server.lock`: neither move nor rename its files.  // language-check: german-data (old lock file name)
+    @Test func runningServer1xIsRespected() throws {
+        let base = try folder(); defer { try? fm.removeItem(atPath: base) }
+        let old = base + "/filmhort", new = base + "/cinevia"  // language-check: german-data (old product name and old data file names)
+        try writeFile(old + "/katalog.sqlite", "katalog")
+        try writeFile(old + "/zugang.sqlite", "zugang")
+        let fd = open(old + "/server.sperre", O_RDWR | O_CREAT, 0o600)  // language-check: german-data (old lock file name)
+        try #require(fd >= 0 && flock(fd, LOCK_EX | LOCK_NB) == 0)
+        if case let .notPossible(from, reason) = Move.adopt(from: old, after: new) {
+            #expect(from == old && reason.contains("still running"))
+        } else { Issue.record("expected notPossible") }
+        #expect(!fm.fileExists(atPath: new + "/katalog.sqlite"))
+        // Also with the data folder itself (update in place): nothing is renamed, no command opens the new names
+        #expect(LegacyV1.migrateDataFolder(old).allSatisfy { !$0.contains("renamed to") })
+        #expect(Backup.lock(old) == nil)
+        for n in ["katalog", "zugang"] { #expect(try String(contentsOfFile: old + "/\(n).sqlite", encoding: .utf8) == n) }
+        #expect(!fm.fileExists(atPath: old + "/catalog.sqlite") && !fm.fileExists(atPath: old + "/access.sqlite"))
+        // The old server has stopped: the files get their new names
+        close(fd)
+        let after = try #require(Backup.lock(old)); close(after)
+        #expect(LegacyV1.migrateDataFolder(old).count == 2)
+        #expect(try String(contentsOfFile: old + "/catalog.sqlite", encoding: .utf8) == "katalog")
+    }
+
     @Test func onlyDefaultFolderMoveAt() {
         #expect(Move.alterFolder(forValue: Configuration.systemDirectory) == "/var/lib/filmhort")  // language-check: german-data (old product name and old data file names)
         #expect(Configuration.systemDirectory == "/var/lib/cinevia")

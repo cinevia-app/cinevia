@@ -422,22 +422,43 @@ public enum MediaStream {
 
     /// MPEG-2: share of `repeat_first_field` among progressive frames of an interlaced sequence.
     static func mpeg2Pulldown(_ b: [UInt8]) -> Bool? {
-        var i = 0, progressiveSequence: Bool?, all = 0, three = 0, half = 0
-        while all < 120, let e = startcode(b, fromPoint: i), e + 5 < b.count {
-            i = e
-            guard b[e] == 0xB5 else { continue }
-            if b[e + 1] >> 4 == 1, progressiveSequence == nil { progressiveSequence = b[e + 2] & 0x08 != 0 }
-            if b[e + 1] >> 4 == 8 {
-                all += 1
-                if b[e + 5] & 0x80 == 0 { half += 1 }          // progressive_frame 0
-                else if b[e + 4] & 0x02 != 0 { three += 1 }     // repeat_first_field
-            }
-        }
-        // in progressive sequences RFF means frame repetition, not pulldown
-        guard progressiveSequence == false else { return progressiveSequence == true && all >= 20 ? false : nil }
-        return half > all / 10 ? (all >= 20 ? false : nil) : pulldown(three: three, all: all)
+        var p = MPEG2Pictures()
+        p.collect(b)
+        return p.pulldown
     }
 
+    /// The flags of the first pictures of an MPEG-2 stream, counted while it arrives in pieces: how much video twenty pictures
+    /// need depends on the bitrate, so none of it is kept except a start code cut off at the end of a piece.
+    struct MPEG2Pictures {
+        static let atMost = 120
+        private(set) var rest: [UInt8] = []
+        private var progressiveSequence: Bool?, all = 0, three = 0, half = 0
+
+        mutating func collect(_ piece: some Collection<UInt8>) {
+            guard all < Self.atMost else { return }
+            let b = rest + piece
+            var i = 0
+            while all < Self.atMost, let e = MediaStream.startcode(b, fromPoint: i) {
+                // The extension reaches five bytes past its code
+                guard e + 5 < b.count else { rest = Array(b[(e - 3)...]); return }
+                i = e
+                guard b[e] == 0xB5 else { continue }
+                if b[e + 1] >> 4 == 1, progressiveSequence == nil { progressiveSequence = b[e + 2] & 0x08 != 0 }
+                if b[e + 1] >> 4 == 8 {
+                    all += 1
+                    if b[e + 5] & 0x80 == 0 { half += 1 }          // progressive_frame 0
+                    else if b[e + 4] & 0x02 != 0 { three += 1 }     // repeat_first_field
+                }
+            }
+            rest = Array(b[max(i, b.count - 2)...])
+        }
+
+        var pulldown: Bool? {
+            // in progressive sequences RFF means frame repetition, not pulldown
+            guard progressiveSequence == false else { return progressiveSequence == true && all >= 20 ? false : nil }
+            return half > all / 10 ? (all >= 20 ? false : nil) : MediaStream.pulldown(three: three, all: all)
+        }
+    }
 
     /// HEVC SPS without NAL header: profile, size, bit depth (7.3.2.2), transfer via `HEVC.color`.
     static func hevc(_ raw: [UInt8]) -> StreamTrack.Video? {
@@ -751,8 +772,8 @@ struct PSReader {
     var data: [Int: [UInt8]] = [:]
     var done: Set<Int> = []
     var checked: [Int: Int] = [:]
-    /// Video data from the start (for the pulldown).
-    var images: [Int: [UInt8]] = [:]
+    /// Pictures from the start (for the pulldown).
+    var images: [Int: MediaStream.MPEG2Pictures] = [:]
 
     mutating func readInto(_ b: [UInt8], front: Bool) {
         var i = 0
@@ -787,7 +808,7 @@ struct PSReader {
                     if b[s + 4] & 0x80 != 0, let p = MediaStream.pts(b, s + 6) { times[identifier, default: .init()].remember(p, front: front) }
                     if front, use < end {
                         collect(identifier, Array(b[use..<end]))
-                        if tracks[identifier]?.kind == .video, images[identifier, default: []].count < 512 << 10 { images[identifier, default: []] += b[use..<end] }
+                        if tracks[identifier]?.kind == .video { images[identifier, default: .init()].collect(b[use..<end]) }
                     }
                 }
                 i = end
@@ -852,7 +873,7 @@ struct PSReader {
         if let i = r.tracks.firstIndex(where: { $0.kind == .video }) {
             let v = r.tracks[i]
             r.duration = MediaStream.duration(times[v.identifier], frameRate: v.video?.frameRate)
-            r.tracks[i].video?.pulldown = MediaStream.mpeg2Pulldown(images[v.identifier] ?? [])
+            r.tracks[i].video?.pulldown = images[v.identifier]?.pulldown
         }
         if r.duration == nil, let s = r.tracks.first(where: { times[$0.identifier]?.first != nil }) {
             r.duration = MediaStream.duration(times[s.identifier], frameRate: nil)

@@ -379,7 +379,10 @@ public enum Matroska {
         var r = MatroskaTrack.Audio()
         for e in try p.children(a.content) {
             switch e.id {
-            case ID.samplingFrequency: r.sampleRate = p.float(e)
+            case ID.samplingFrequency:
+                // A damaged file can hold NaN, 0 or 1e300 here; then the default of the format stays
+                let rate = p.float(e)
+                if rate >= 1, rate <= 10_000_000 { r.sampleRate = rate }
             case ID.channels: r.channels = Int(clamping: p.uint(e))
             case ID.bitDepth: r.bitDepth = Int(clamping: p.uint(e))
             default: break

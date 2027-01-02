@@ -166,7 +166,7 @@ public struct Tech: Codable, Sendable, Equatable {
             let r = Double(b) / Double(h)
             let names: [(String, Double)] = [("4:3", 4.0 / 3), ("16:9", 16.0 / 9), ("1.85:1", 1.85), ("2.35:1", 2.35), ("2.39:1", 2.39), ("2.40:1", 2.4), ("1:1", 1)]
             if let n = names.min(by: { abs($0.1 - r) < abs($1.1 - r) }), abs(n.1 - r) / n.1 < 0.01 { aspectRatio = n.0 }
-            else { aspectRatio = String(Double(Int((r * 100).rounded())) / 100) + ":1" }
+            else { aspectRatio = String(Double(Int(saturating: (r * 100).rounded())) / 100) + ":1" }
         }
 
         enum CodingKeys: String, CodingKey, CaseIterable {
@@ -394,6 +394,9 @@ public struct Source: Codable, Sendable, Equatable {
     /// Folders in the source the server cannot watch (usually it lacks r or x), at the last reconciliation
     /// (server session 71, additive). Missing if there are none. There it only reads on schedule; the log names the paths.
     public var unreadableFolder: Int?
+    /// Folders whose files the last scan did not see, but keeps because it could not really look (additive): the disk is not
+    /// mounted, the folder is suddenly empty, or not readable. Missing if there are none.
+    public var keptFolders: [KeptFiles]?
 
     public init(id: String, name: String, kind: SourcesKind, root: String? = nil, reachable: Bool,
                 lastScanned: Timestamp? = nil, files: Int? = nil, bandwidth: [Bandwidth]? = nil, removable: Bool? = nil) {
@@ -411,7 +414,25 @@ public struct Source: Codable, Sendable, Equatable {
     enum CodingKeys: String, CodingKey, CaseIterable {
         case id, name, kind, root, reachable, lastScanned = "last_scanned", files, bandwidth
         case orphanedSidecars = "orphaned_sidecars", removable, links, unreadable = "unreadable", unreadableFolder = "unreadable_folder"
+        case keptFolders = "kept_folders"
     }
+}
+
+/// A folder in a source whose files stay in the catalog, unavailable, although they were not found (`Source.kept_folders`).
+public struct KeptFiles: Codable, Sendable, Equatable {
+    /// Relative to the source; empty for the whole source.
+    public var path: String
+    public var reason: KeptFilesReason
+    /// Files of the catalog in it.
+    public var files: Int
+
+    public init(path: String, reason: KeptFilesReason, files: Int) {
+        self.path = path
+        self.reason = reason
+        self.files = files
+    }
+
+    enum CodingKeys: String, CodingKey, CaseIterable { case path, reason, files }
 }
 
 /// A symbolic link in a source (`Source.links`, server session 62). The server follows links to folders and
@@ -618,8 +639,10 @@ public struct SourceFindingsInput: Codable, Sendable, Equatable {
 public struct SourceCleanUpInput: Codable, Sendable, Equatable {
     public var sourceId: String
     public var probe: Bool?
-    public init(sourceId: String, probe: Bool? = nil) { self.sourceId = sourceId; self.probe = probe }
-    enum CodingKeys: String, CodingKey, CaseIterable { case sourceId = "source_id", probe }
+    /// Also give up the files of kept folders (`Source.kept_folders`) that are empty or not mounted.
+    public var kept: Bool?
+    public init(sourceId: String, probe: Bool? = nil, kept: Bool? = nil) { self.sourceId = sourceId; self.probe = probe; self.kept = kept }
+    enum CodingKeys: String, CodingKey, CaseIterable { case sourceId = "source_id", probe, kept }
 }
 
 /// `POST /sources/{id}/cleanup` (server session 20): orphaned sidecars to the source's `.orphaned/`.

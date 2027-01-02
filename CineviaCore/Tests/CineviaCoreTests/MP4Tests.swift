@@ -2,15 +2,14 @@ import Foundation
 import Testing
 @testable import CineviaCore
 
-/// MP4 header against ffprobe. The MP4s are created in the test with ffmpeg from the app's Matroska test data
+/// MP4 header against ffprobe. The MP4s are created in the test with ffmpeg from the Matroska test media
 /// (remux without re-encoding, so same tracks, frame rate and color), plus cases with fragments,
 /// moov at the end, and MOV.
 @Suite("MP4 header")
 struct MP4Tests {
-    static let ffmpeg = ["/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg", "/usr/bin/ffmpeg"]
-        .first { FileManager.default.isExecutableFile(atPath: $0) }
-    static let sources = ["h264_aac.mkv", "hevc10_hdr10_ac3_aac_eac3.mkv", "hevc10_hdr10_2160p_ac3.mkv", "mpeg2_ac3.mkv"]
-        .map { MatroskaTests.appData + "/" + $0 }.filter { FileManager.default.fileExists(atPath: $0) }
+    static let ffmpeg = TestMedia.tool("ffmpeg")
+    static let sources = (["h264_aac.mkv", "hevc10_hdr10_ac3_aac_eac3.mkv", "mpeg2_ac3.mkv"].map { TestMedia.loose + "/" + $0 }
+                          + [TestMedia.folder + "/hevc10-2160p23976-hdr10.mkv"]).filter { FileManager.default.fileExists(atPath: $0) }
 
     static func ffmpeg(_ arguments: [String]) throws {
         let p = Process()
@@ -58,7 +57,9 @@ struct MP4Tests {
                     let codec = f["codec_name"] as? String ?? "?"
                     if let allowed = Self.formats[codec] { #expect(allowed.contains(s.format), "\(location): \(s.format) vs. \(codec)") }
                     let language = (f["tags"] as? [String: Any])?["language"] as? String ?? "und" // language-check: german-data
-                    #expect(s.language == language, "\(location) track \(s.number): language \(s.language) vs. \(language)")
+                    // MOV stores a Mac language number for `ger` and `fre`: the reader gives ISO 639-2/T, ffprobe 639-2/B
+                    let same = suffix == "mov" ? ["ger": "deu", "fre": "fra"][language] ?? language : language
+                    #expect(s.language == same, "\(location) track \(s.number): language \(s.language) vs. \(language)")
                     switch f["codec_type"] as? String {
                     case "video":
                         #expect(s.kind == .video)

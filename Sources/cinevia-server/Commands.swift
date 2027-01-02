@@ -53,13 +53,13 @@ struct Start: AsyncParsableCommand {
         StandardOutput.lineByLine()
         let dataDirectory = Posix.absolute(data ?? Configuration.standardDataDirectory())
         // Before creating: the old state (/var/lib/<LegacyV1.productId>, ~/.<LegacyV1.productId>) moves to the new default folder (Move.swift)
-        let move = Move.beforeStart(dataDirectory)
-        try Certificate.createDirectoryOn(dataDirectory)
         // One server per data directory; `restore` checks the same lock. The descriptor stays
-        // open until the process ends.
+        // open until the process ends. Taken before anything is moved or renamed: a running server keeps its files.
+        try Certificate.createDirectoryOn(dataDirectory)
         guard Backup.lock(dataDirectory) != nil else {
             throw Backup.Problem.no("Another server is already running with \(dataDirectory) (lock \(Backup.lockFile))")
         }
+        let move = Move.beforeStart(dataDirectory)
         let filePath = Configuration.withOldPlace(configuration.map(Posix.absolute) ?? dataDirectory + "/" + Configuration.filename)
         var k = try Configuration.readFile(filePath) ?? Configuration()
         if !sources.isEmpty { k.sources = sources }
@@ -89,12 +89,18 @@ struct Start: AsyncParsableCommand {
         if Probe.active { logger.warning("Approval probe build: keys, platform and version can come from the environment; never ship") }
         // Sources from the configuration and from `POST /sources` (sources.json in the data directory)
         let sourceManagement = SourceManagement(configured: k.sources, dataDirectory: dataDirectory)
+        let catalog = try Catalog(path: dataDirectory + "/catalog.sqlite")
+        catalog.logger = logger
+        if let s = catalog.newerSchema {
+            logger.error("The catalog comes from a newer version (schema \(s), this one knows \(Catalog.schemaVersion)); left as it is, install that version again")
+        }
+        if sourceManagement.damaged {
+            let recovered = sourceManagement.recover(try catalog.knownSources())
+            logger.error("\(sourceManagement.file) is damaged. Sources taken from the catalog: \(recovered.isEmpty ? "none" : recovered.joined(separator: ", ")). Please check them under Sources; the damaged file is kept as sources.json.damaged at the next change")
+        }
         if sourceManagement.paths.isEmpty {
             logger.notice("No source yet: set one up in the browser at /web/ (or --source <folder>)")
         }
-
-        let catalog = try Catalog(path: dataDirectory + "/catalog.sqlite")
-        catalog.logger = logger
         catalog.sidecarsOn = k.sidecars
         catalog.secondLookSeconds = 2
         catalog.doubleRepairOn = k.doubleRepair
@@ -136,6 +142,7 @@ struct Start: AsyncParsableCommand {
         let spaceWatch = SpaceWatch(folder: [.init(path: dataDirectory, reason: .spaceLow), .init(path: backupFolder, reason: .backupSpaceLow)],
                                     atLeast: Int64(k.spaceAtLeastMb) << 20)
         for w in spaceWatch.check() { logger.error("\(spaceWatch.message(w))") }
+        catalog.spaceLow = { spaceWatch.shortage(.spaceLow) }
         let firstIngest: @Sendable () async -> Void = {
             guard !spaceWatch.isTight(.spaceLow) else { logger.error("Ingest skipped: space low in the data folder"); return }
             let start = RequestLimit.clock()
@@ -315,7 +322,8 @@ struct Start: AsyncParsableCommand {
         services.mcp = MCPIntegration.transport(catalog: catalog, access: access, pool: pool, events: events, logger: logger,
                                              settings: settings, audit: services.audit, updater: updater,
                                              diagnosisSituation: diagnosisSituation, pairings: k.mcpPairing ? pairings : nil,
-                                             fingerprint: fingerprint, control: services.control)
+                                             fingerprint: fingerprint, control: services.control,
+                                             machine: { [services] in services.machineStatus(address: nil) })
         Backup.dailyStart(data: dataDirectory, folder: backupFolder, configuration: filePath, keep: k.backupKeep, settings: settings,
                                   catalog: catalog, audit: services.audit, logger: logger, space: spaceWatch,
                                   streamRunning: { streams.streamRunning() }, lastHigh: lastHighBackup,
@@ -571,7 +579,7 @@ struct TokenCommand: AsyncParsableCommand {
         @Option(help: "Data directory of the server.") var data: String?
         func access() throws -> AccessGrant {
             let v = Posix.absolute(data ?? Configuration.standardDataDirectory())
-            Move.report(v)
+            try Move.report(v)
             try Certificate.createDirectoryOn(v)
             return try AccessGrant(path: v + "/access.sqlite")
         }
@@ -755,7 +763,7 @@ struct SubtitleCommand: AsyncParsableCommand {
 
         func run() async throws {
             let v = Posix.absolute(place.data ?? Configuration.standardDataDirectory())
-            Move.report(v)
+            try Move.report(v)
             guard Posix.info(v + "/catalog.sqlite") != nil else { throw ValidationError("No catalog in \(v)") }
             // Write only without a running server (it keeps the tracks in its cache); the lock stays until the process ends
             if run, Backup.lock(v) == nil {

@@ -123,14 +123,16 @@ extension MCPTools {
         let setUp: Bool = if let e = situation?.setUp { e } else { (try? access?.setUp(now: Posix.now)) ?? true }
         let sources = try await self.sources().map { State.SourceShort(id: $0.id, name: $0.name, reachable: $0.reachable, files: $0.files) }
         let title = try await inPool { try k.titleNumber() }
-        let toCheck = try? await open(.init(limit: 1)).total
+        let own = try await profile(MCPCaller.token)
+        let toCheck = try? await open(.init(limit: 1), profile: own).total
         let b = try? await inPool { try k.companionAudioStatusAlone() }
         let companionAudio = b.map { State.CompanionAudio(automatic: $0.automatic, with: $0.with, affected: $0.affected) }
         var hints: [Diagnosis.Point] = []
         if let situation {
             let e = try await inPool { Diagnosis.raise(situation) }
             // Without the log excerpt: that belongs in diagnose (permission manage)
-            hints = e.points.filter { $0.state != .ok && $0.area != "log" }
+            // Folders by name only without an age rating: the example may be the folder of a locked film
+            hints = e.points.filter { $0.state != .ok && $0.area != "log" && ($0.area != "folder" || own.seesEverything) }
                 .sorted { ($0.state == .problem ? 0 : 1) < ($1.state == .problem ? 0 : 1) }
                 .map { p in
                     var p = p

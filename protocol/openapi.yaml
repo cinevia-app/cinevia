@@ -144,6 +144,8 @@ tags:
   description: Per-server profiles (progress, watchlist, offset, age rating)
 - name: kids
   description: Kids area (children, parent PIN, releases), off by default
+- name: performance
+  description: Performance check (machine, disks, network) and playback summaries, only at home
 - name: events
   description: Server-Sent Events
 - name: jobs
@@ -1225,6 +1227,299 @@ paths:
             application/problem+json:
               schema:
                 "$ref": "#/components/schemas/Problem"
+  /performance/machine:
+    get:
+      tags:
+      - performance
+      operationId: getPerformanceMachine
+      x-permission: "read"
+      x-mcp:
+      - read_performance
+      summary: "State of the server's machine right now"
+      description: |
+        Read from the operating system, nothing is measured. What the machine does not reveal is missing; a container shows only a virtual network card,
+        so its speed is missing there. Utilization of disks and swap is the average since the previous request, so the first answer lacks it.
+        Like all paths under `/performance` only at home, never on the away port.
+      responses:
+        '200':
+          description: "State"
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/MachineStatus"
+        '401':
+          "$ref": "#/components/responses/Unauthenticated"
+        '403':
+          "$ref": "#/components/responses/Forbidden"
+  /performance/runs:
+    post:
+      tags:
+      - performance
+      operationId: startPerformanceRun
+      x-permission: "play"
+      x-mcp-exception: "measures between the server and the device that asks; a person starts it in the app"
+      summary: "Start a performance check"
+      description: |
+        Only one check at a time. The place ends with `DELETE` or by itself after `expires_seconds` without a request of the check.
+        The same device may start again at any time. Background work steps back during the check as it does for a film.
+      responses:
+        '201':
+          description: "Started"
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/PerformanceRun"
+        '401':
+          "$ref": "#/components/responses/Unauthenticated"
+        '403':
+          "$ref": "#/components/responses/Forbidden"
+        '409':
+          description: "Another device is checking (`performance_busy`) or somebody is watching (`performance_playing`)"
+          content:
+            application/problem+json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+  /performance/runs/{run_id}:
+    parameters:
+    - "$ref": "#/components/parameters/RunId"
+    get:
+      tags:
+      - performance
+      operationId: pingPerformanceRun
+      x-permission: "play"
+      x-mcp-exception: "measures between the server and the device that asks; a person starts it in the app"
+      summary: "Smallest answer, for measuring the response time"
+      description: |
+        Keeps the check alive. Does not count towards the request limit, like the other requests of the check.
+      responses:
+        '204':
+          description: "Running"
+        '401':
+          "$ref": "#/components/responses/Unauthenticated"
+        '403':
+          "$ref": "#/components/responses/Forbidden"
+        '404':
+          description: "Not the running check of this device (`performance_run_unknown`)"
+          content:
+            application/problem+json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+    delete:
+      tags:
+      - performance
+      operationId: endPerformanceRun
+      x-permission: "play"
+      x-mcp-exception: "measures between the server and the device that asks; a person starts it in the app"
+      summary: "End the check"
+      description: |
+        Also without a running check `204`.
+      responses:
+        '204':
+          description: "Ended"
+        '401':
+          "$ref": "#/components/responses/Unauthenticated"
+        '403':
+          "$ref": "#/components/responses/Forbidden"
+  /performance/runs/{run_id}/disks:
+    parameters:
+    - "$ref": "#/components/parameters/RunId"
+    post:
+      tags:
+      - performance
+      operationId: probePerformanceDisks
+      x-permission: "play"
+      x-mcp-exception: "measures between the server and the device that asks; a person starts it in the app"
+      summary: "Measure how fast every source delivers"
+      description: |
+        Reads random places of random film files past the cache, at most 15 seconds per source, one source after another. Writes nothing.
+        The answer comes at the end; a source that could not be measured has `failure`.
+      responses:
+        '200':
+          description: "One entry per source"
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/DiskProbeList"
+        '401':
+          "$ref": "#/components/responses/Unauthenticated"
+        '403':
+          "$ref": "#/components/responses/Forbidden"
+        '404':
+          description: "Not the running check of this device (`performance_run_unknown`)"
+          content:
+            application/problem+json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+        '409':
+          description: "A probe is still running (`performance_busy`)"
+          content:
+            application/problem+json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+  /performance/runs/{run_id}/memory:
+    parameters:
+    - "$ref": "#/components/parameters/RunId"
+    get:
+      tags:
+      - performance
+      operationId: downloadPerformanceMemory
+      x-permission: "play"
+      x-mcp-exception: "measures between the server and the device that asks; a person starts it in the app"
+      summary: "Random bytes from memory, measures the network alone"
+      description: |
+        Longer than any measurement needs (8 GiB); the device stops by closing the connection.
+      responses:
+        '200':
+          description: "Random bytes"
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '401':
+          "$ref": "#/components/responses/Unauthenticated"
+        '403':
+          "$ref": "#/components/responses/Forbidden"
+        '404':
+          description: "Not the running check of this device (`performance_run_unknown`)"
+          content:
+            application/problem+json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+  /performance/runs/{run_id}/film:
+    parameters:
+    - "$ref": "#/components/parameters/RunId"
+    get:
+      tags:
+      - performance
+      operationId: downloadPerformanceFilm
+      x-permission: "play"
+      x-mcp-exception: "measures between the server and the device that asks; a person starts it in the app"
+      summary: "A piece of a random film, measures disk, server and network together"
+      description: |
+        Read and sent like for playback, but it does not count as playback. The device throws the bytes away and stops by closing the connection.
+      parameters:
+      - name: source_id
+        in: query
+        description: "Only films of this source"
+        schema:
+          type: string
+      responses:
+        '200':
+          description: "Bytes from the middle of a film file"
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '401':
+          "$ref": "#/components/responses/Unauthenticated"
+        '403':
+          "$ref": "#/components/responses/Forbidden"
+        '404':
+          description: "Not the running check of this device (`performance_run_unknown`), or no film file (`performance_no_film`)"
+          content:
+            application/problem+json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+  /performance/reports:
+    get:
+      tags:
+      - performance
+      operationId: getPerformanceReports
+      x-permission: "read"
+      x-mcp:
+      - read_performance
+      summary: "Stored checks and playbacks, newest first"
+      description: |
+        Of the last 30 days, at most 1000. Every access sees its own reports, `manage` those of all devices.
+      parameters:
+      - name: kind
+        in: query
+        description: "Only this kind"
+        schema:
+          type: string
+          enum:
+          - check
+          - playback
+      - name: own
+        in: query
+        description: "`1`: only the own reports, also with `manage`"
+        schema:
+          type: string
+      - name: limit
+        in: query
+        description: "At most this many"
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+          default: 50
+      responses:
+        '200':
+          description: "Reports"
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/PerformanceReportList"
+        '400':
+          description: "Unknown `kind`"
+          content:
+            application/problem+json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+        '401':
+          "$ref": "#/components/responses/Unauthenticated"
+        '403':
+          "$ref": "#/components/responses/Forbidden"
+    post:
+      tags:
+      - performance
+      operationId: addPerformanceReport
+      x-permission: "play"
+      x-mcp-exception: "written by the app after a check or a playback"
+      summary: "Store the result of a check or the summary of a playback"
+      description: |
+        `id`, `created_at`, `device_name` and `result` are set by the server, whatever is sent. Of a playback the first 20 stalls with 30 readings each are kept.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/PerformanceReport"
+      responses:
+        '201':
+          description: "As stored"
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/PerformanceReport"
+        '400':
+          description: "The part that belongs to `kind` is missing"
+          content:
+            application/problem+json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+        '401':
+          "$ref": "#/components/responses/Unauthenticated"
+        '403':
+          "$ref": "#/components/responses/Forbidden"
+    delete:
+      tags:
+      - performance
+      operationId: deletePerformanceReports
+      x-permission: "play"
+      x-mcp-exception: "deleting the history is decided by a human in the app"
+      summary: "Delete the own reports, with `manage` all"
+      description: |
+        There is no way back.
+      responses:
+        '204':
+          description: "Deleted"
+        '401':
+          "$ref": "#/components/responses/Unauthenticated"
+        '403':
+          "$ref": "#/components/responses/Forbidden"
   /me:
     get:
       tags:
@@ -1738,6 +2033,110 @@ paths:
           "$ref": "#/components/responses/NotFound"
         '409':
           description: The kids area is switched off (`kids_area_off`)
+          content:
+            application/problem+json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+  /kids/today:
+    get:
+      tags:
+      - kids
+      operationId: getToday
+      x-permission: "read"
+      x-mcp-exception: "time rules are decided by parents on the device; a model should not extend the time of a child"
+      summary: What is left today in the profile of this device
+      description: |
+        For a child with time rules (`Profile.times`); in every other profile `limited` is false. When `stop_by` is set, the player lets
+        what is playing run to a natural end until then (end of the title, otherwise end of a chapter); afterwards the server answers
+        requests for picture and sound with `403 kids_time_over`.
+      responses:
+        '200':
+          description: The day
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ChildToday"
+        '401':
+          "$ref": "#/components/responses/Unauthenticated"
+        '403':
+          "$ref": "#/components/responses/Forbidden"
+  /kids/profiles/{profile_id}/today:
+    parameters:
+    - name: profile_id
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: "^pro-"
+    get:
+      tags:
+      - kids
+      operationId: getChildToday
+      x-permission: "control"
+      x-mcp-exception: "time rules are decided by parents on the device; a model should not extend the time of a child"
+      summary: How the day of this child stands
+      responses:
+        '200':
+          description: The day
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ChildToday"
+        '401':
+          "$ref": "#/components/responses/Unauthenticated"
+        '403':
+          description: Permission missing (`permission_missing`) or not unlocked (`parent_pin_needed`)
+          content:
+            application/problem+json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+        '404':
+          "$ref": "#/components/responses/NotFound"
+        '409':
+          description: The kids area is switched off (`kids_area_off`)
+          content:
+            application/problem+json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+    patch:
+      tags:
+      - kids
+      operationId: updateChildToday
+      x-permission: "control"
+      x-mcp-exception: "time rules are decided by parents on the device; a model should not extend the time of a child"
+      summary: Exceptions for today
+      description: |
+        One more episode or 30 more minutes, no limits until the end of the day, or 4 hours of watching together that do not count.
+        The rules themselves stay. Event `profiles.changed`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/ChildTodayChange"
+            example:
+              more: true
+      responses:
+        '200':
+          description: The day
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ChildToday"
+        '400':
+          "$ref": "#/components/responses/InvalidRequest"
+        '401':
+          "$ref": "#/components/responses/Unauthenticated"
+        '403':
+          description: Permission missing (`permission_missing`) or not unlocked (`parent_pin_needed`)
+          content:
+            application/problem+json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
+        '404':
+          "$ref": "#/components/responses/NotFound"
+        '409':
+          description: The kids area is switched off (`kids_area_off`) or no time rules are on (`kids_times_off`)
           content:
             application/problem+json:
               schema:
@@ -4501,7 +4900,21 @@ paths:
         comes back, the server retrieves its sidecar from `.verwaist/` during ingest (same path, otherwise same
         name exactly once, in each case only with the same size). With `?probe=1` it only counts. Audit
         `cleanup`; MCP tool `clean_up_source`.
+
+        With `?kept=1` it also gives up the files of folders that are empty or whose disk is not mounted
+        (`kept_folders` of the source): their titles leave the catalog (`title_removed`), including those with progress or a
+        watchlist item. Only if the files were really deleted; a missing disk must not be cleaned up.
       parameters:
+      - name: kept
+        in: query
+        description: '1 or true: also the files of empty or not mounted folders (`kept_folders`)'
+        schema:
+          type: string
+          enum:
+          - '1'
+          - '0'
+          - 'true'
+          - 'false'
       - name: probe
         in: query
         description: '1 or true: only count (preview)'
@@ -4958,6 +5371,12 @@ paths:
                 "$ref": "#/components/schemas/Problem"
         '503':
           "$ref": "#/components/responses/SourceUnreachable"
+        '507':
+          description: Too little space in the data folder (`detail_code` `space_low`); the server does not ingest until there is space again
+          content:
+            application/problem+json:
+              schema:
+                "$ref": "#/components/schemas/Problem"
   /playback/negotiate:
     post:
       tags:
@@ -5465,6 +5884,8 @@ paths:
         The position belongs to the title, not to the file. `changed_at` is the time on the client.
         If the stored position is newer, the server discards the report and responds `409` with
         the valid position in the field `current` (last writer wins by the device's clock).
+        A time ahead of the server's clock counts as the server's time; `changed_at` in the response
+        is the one stored.
         From 92 % of the duration the server sets `watched: true` unless the client says otherwise.
       requestBody:
         required: true
@@ -6519,6 +6940,13 @@ components:
         type: string
       example: "@1794268800"
   parameters:
+    RunId:
+      name: run_id
+      in: path
+      required: true
+      schema:
+        type: string
+      example: pr-1x7k2m
     TitleId:
       name: title_id
       in: path
@@ -6870,6 +7298,8 @@ components:
           - profile_default
           - kids_area_off
           - parent_pin_needed
+          - kids_time_over
+          - kids_times_off
           - internal
         fields:
           type: array
@@ -7046,7 +7476,10 @@ components:
         a rating only with `show_without_fsk`. Locked titles are missing from `/titles`, `/series`, `/review`,
         `GET /progress` and the watchlist; detail view, variants, images, negotiation and media
         respond `403 age_rating`, as do images and the episode list of a series of which the profile
-        sees no episode.
+        sees no episode. `GET /jobs` leaves out the jobs of locked titles and of titles that are gone, `GET /jobs/{job_id}`
+        responds `403 age_rating` for them (converters see every job); a scan names neither folder nor error text. The
+        `message` of a device's state only comes with a title the profile sees, and sources come without `links` and
+        `orphaned_sidecars`.
       required:
       - id
       - name
@@ -7112,6 +7545,8 @@ components:
           - boolean
           - 'null'
           description: Only with `child`; sees only released titles, regardless of the age rating
+        times:
+          "$ref": "#/components/schemas/ChildTimes"
       example:
         id: pro-2
         name: Kids
@@ -7213,6 +7648,8 @@ components:
           - boolean
           - 'null'
           description: The child sees only released titles
+        times:
+          "$ref": "#/components/schemas/ChildTimes"
         color:
           type:
           - string
@@ -7223,6 +7660,143 @@ components:
           - string
           - 'null'
           pattern: "^[a-z0-9_-]{1,32}$"
+    ChildDayRule:
+      type: object
+      description: Rule for one kind of day; both amounts are kept, `ChildTimes.unit` says which one counts
+      required:
+      - pieces
+      - minutes
+      - from
+      - to
+      properties:
+        pieces:
+          type: integer
+          minimum: 1
+          maximum: 20
+          description: An episode counts 1, a film 2
+        minutes:
+          type: integer
+          minimum: 5
+          maximum: 1440
+        from:
+          type: string
+          pattern: "^[0-9]{2}:[0-9]{2}$"
+        to:
+          type: string
+          pattern: "^[0-9]{2}:[0-9]{2}$"
+          description: Later than `from`; `24:00` is the end of the day
+    ChildTimes:
+      type: object
+      description: Time rules of a child, off by default; they count over all devices
+      required:
+      - enabled
+      - unit
+      - school_day
+      - weekend
+      properties:
+        enabled:
+          type: boolean
+        unit:
+          type: string
+          enum:
+          - pieces
+          - minutes
+        school_day:
+          "$ref": "#/components/schemas/ChildDayRule"
+        weekend:
+          "$ref": "#/components/schemas/ChildDayRule"
+        time_zone:
+          type:
+          - string
+          - 'null'
+          description: IANA name of the family's time zone; missing means that of the server
+      example:
+        enabled: true
+        unit: pieces
+        school_day:
+          pieces: 1
+          minutes: 45
+          from: '16:00'
+          to: '18:30'
+        weekend:
+          pieces: 2
+          minutes: 90
+          from: '08:00'
+          to: '19:00'
+        time_zone: Europe/Berlin
+    ChildToday:
+      type: object
+      required:
+      - limited
+      - evening
+      properties:
+        limited:
+          type: boolean
+          description: false when no time rules apply right now (none on, film evening, watching together)
+        reason:
+          type:
+          - string
+          - 'null'
+          enum:
+          - amount
+          - hours
+          description: Set when nothing new can be started
+        pieces_left:
+          type:
+          - integer
+          - 'null'
+          description: Only while limited by pieces; an episode counts 1, a film 2
+        minutes_left:
+          type:
+          - integer
+          - 'null'
+          description: Only while limited; until the amount is used up or the hours end
+        stop_by:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: What is playing may run to a natural end until then
+        from:
+          type:
+          - string
+          - 'null'
+        to:
+          type:
+          - string
+          - 'null'
+        evening:
+          type: boolean
+          description: No limits until the end of the day
+        together_until:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: Watching together with the parents does not count until then
+      example:
+        limited: true
+        pieces_left: 1
+        minutes_left: 85
+        from: '16:00'
+        to: '18:30'
+        evening: false
+    ChildTodayChange:
+      type: object
+      properties:
+        more:
+          type:
+          - boolean
+          - 'null'
+          description: true for one more episode or 30 more minutes, also after the hours
+        evening:
+          type:
+          - boolean
+          - 'null'
+        together:
+          type:
+          - boolean
+          - 'null'
     ChildRelease:
       type: object
       required:
@@ -8277,6 +8851,792 @@ components:
         port: 48443
         addresses:
         - home.example.org
+    MachineStatus:
+      type: object
+      description: State of the server's machine; what cannot be read is missing
+      required:
+      - disks
+      - background
+      - playback_running
+      - container
+      properties:
+        model:
+          type: string
+          description: "Name of the board or computer"
+        cores:
+          type: integer
+        memory_total:
+          type: integer
+          description: "Bytes"
+        memory_available:
+          type: integer
+          description: "Bytes"
+        swap_in_per_second:
+          type: number
+          description: "Bytes read back from swap per second"
+        temperature_celsius:
+          type: number
+          description: "Hottest sensor of the processor"
+        clock_percent:
+          type: number
+          description: "Current clock in percent of the highest"
+        undervoltage:
+          type: boolean
+          description: "Raspberry Pi, the power supply delivers too little"
+        own_cpu_percent:
+          type: number
+          description: "Load by the server itself, in percent of all cores"
+        foreign_cpu_percent:
+          type: number
+          description: "Load by other programs"
+        foreign_iowait_percent:
+          type: number
+          description: "Waiting for disks that is not caused by the server"
+        network:
+          "$ref": "#/components/schemas/ServerLink"
+        disks:
+          type: array
+          items:
+            "$ref": "#/components/schemas/SourceDisk"
+          description: "One entry per source"
+        background:
+          type: array
+          items:
+            type: string
+          description: "Running work, `ingest`, `checksums`, `conversion`"
+        playback_running:
+          type: boolean
+          description: "Somebody is watching"
+        container:
+          type: boolean
+          description: "Runs in a container"
+      example:
+        model: "Raspberry Pi 5 Model B Rev 1.0"
+        cores: 4
+        memory_total: 8443527168
+        memory_available: 4198400000
+        swap_in_per_second: 0
+        temperature_celsius: 46.3
+        clock_percent: 100
+        undervoltage: false
+        own_cpu_percent: 3.5
+        foreign_cpu_percent: 21.4
+        foreign_iowait_percent: 6.2
+        network:
+          name: "eth0"
+          wireless: false
+          speed_mbit: 1000
+          full_duplex: true
+          received_packets: 9000000
+          sent_packets: 8000000
+          errors: 12
+        disks:
+          - source_id: "qu-films"
+            name: "films"
+            reachable: true
+            network_drive: false
+            usb_mbit: 5000
+            raid: "raid1"
+            raid_degraded: false
+            raid_syncing: false
+            busy_percent: 12
+            read_wait_ms: 8.4
+            free_bytes: 2199023255552
+        background:
+          - "checksums"
+        playback_running: false
+        container: false
+    ServerLink:
+      type: object
+      description: Network card the request came in through
+      required:
+      - name
+      - wireless
+      properties:
+        name:
+          type: string
+        wireless:
+          type: boolean
+        speed_mbit:
+          type: integer
+          description: "Missing for Wi-Fi and virtual cards"
+        full_duplex:
+          type: boolean
+        received_packets:
+          type: integer
+          description: "Since the start"
+        sent_packets:
+          type: integer
+        errors:
+          type: integer
+          description: "Damaged or dropped packets, both directions"
+    SourceDisk:
+      type: object
+      description: Storage behind a source
+      required:
+      - source_id
+      - name
+      - reachable
+      - network_drive
+      properties:
+        source_id:
+          type: string
+        name:
+          type: string
+        reachable:
+          type: boolean
+        network_drive:
+          type: boolean
+        usb_mbit:
+          type: integer
+          description: "Slowest USB link on the way to the disk"
+        raid:
+          type: string
+          description: "e.g. raid1"
+        raid_degraded:
+          type: boolean
+          description: "A disk is missing"
+        raid_syncing:
+          type: boolean
+          description: "Check or rebuild is running"
+        busy_percent:
+          type: number
+        read_wait_ms:
+          type: number
+          description: "Average duration of a read"
+        free_bytes:
+          type: integer
+    DiskProbe:
+      type: object
+      description: Measured speed of a source
+      required:
+      - source_id
+      - name
+      - uncached
+      properties:
+        source_id:
+          type: string
+        name:
+          type: string
+        sequential_mbit:
+          type: number
+          description: "Median over the files read"
+        slowest_mbit:
+          type: number
+        seek_ms:
+          type: number
+          description: "Median for a jump to another place"
+        seek_ms_max:
+          type: number
+        first_access_ms:
+          type: number
+          description: "Very first access; long if the disk was asleep"
+        uncached:
+          type: boolean
+          description: "false if the cache could not be bypassed, the values are then too good"
+        failure:
+          type: string
+          enum:
+          - unreachable
+          - no_files
+          - read_error
+          - timeout
+      example:
+        source_id: "qu-films"
+        name: "films"
+        sequential_mbit: 1240
+        slowest_mbit: 1105
+        seek_ms: 14.2
+        seek_ms_max: 31.7
+        first_access_ms: 18.9
+        uncached: true
+    DiskProbeList:
+      type: object
+      description: Measured speed of every source
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          items:
+            "$ref": "#/components/schemas/DiskProbe"
+    TransferProbe:
+      type: object
+      description: Measured transfer from the server to the device
+      required:
+      - average_mbit
+      - worst_second_mbit
+      - seconds
+      - bytes
+      - interrupted
+      properties:
+        average_mbit:
+          type: number
+        worst_second_mbit:
+          type: number
+        seconds:
+          type: number
+        bytes:
+          type: integer
+        idle_ms:
+          type: number
+          description: "Response time without load"
+        loaded_ms:
+          type: number
+          description: "Response time during the transfer"
+        jitter_ms:
+          type: number
+        interrupted:
+          type: boolean
+          description: "Broke off"
+        per_second_mbit:
+          type: array
+          description: "Speed of every full second from the first byte on"
+          items:
+            type: number
+      example:
+        average_mbit: 61.5
+        worst_second_mbit: 22.1
+        seconds: 10
+        bytes: 76875000
+        idle_ms: 4.1
+        loaded_ms: 38.5
+        jitter_ms: 6.2
+        interrupted: false
+        per_second_mbit:
+          - 48.2
+          - 63.9
+          - 66.1
+          - 22.1
+          - 64.8
+          - 65.0
+          - 66.3
+          - 61.7
+          - 65.4
+          - 64.6
+    PlayerStatus:
+      type: object
+      description: The device that measures
+      required:
+      - away
+      properties:
+        model:
+          type: string
+        system:
+          type: string
+        link:
+          type: string
+          enum:
+          - wired
+          - wifi
+          - cellular
+          - other
+        link_quality:
+          type: string
+        away:
+          type: boolean
+          description: "Connected from outside"
+        thermal:
+          type: string
+          description: "nominal, fair, serious or critical"
+        low_power:
+          type: boolean
+        decodes_4k:
+          type: boolean
+          description: "In hardware"
+        matches_frame_rate:
+          type: boolean
+          description: "The television follows the frame rate of the film"
+        hdr:
+          type: boolean
+        audio_output:
+          type: string
+        audio_channels:
+          type: integer
+      example:
+        model: "AppleTV14,1"
+        system: "tvOS 26.2"
+        link: "wifi"
+        away: false
+        thermal: "nominal"
+        low_power: false
+        decodes_4k: true
+        matches_frame_rate: true
+        hdr: true
+        audio_output: "HDMI"
+        audio_channels: 6
+    Demand:
+      type: object
+      description: What films of a class need
+      required:
+      - kind
+      - average_mbit
+      - peak_mbit
+      - films
+      properties:
+        kind:
+          type: string
+          enum:
+          - dvd
+          - bluray
+          - uhd
+        average_mbit:
+          type: number
+        peak_mbit:
+          type: number
+        films:
+          type: integer
+          description: "Films of this class in the library; 0 means typical values"
+      example:
+        kind: "bluray"
+        average_mbit: 28.4
+        peak_mbit: 46.1
+        films: 212
+    PerformanceRun:
+      type: object
+      description: A running check
+      required:
+      - run_id
+      - expires_seconds
+      - demands
+      properties:
+        run_id:
+          type: string
+        expires_seconds:
+          type: integer
+          description: "Ends by itself this long after its last request"
+        demands:
+          type: array
+          items:
+            "$ref": "#/components/schemas/Demand"
+          description: "What the films of the library need"
+      example:
+        run_id: "pr-1x7k2m"
+        expires_seconds: 45
+        demands:
+          - kind: "dvd"
+            average_mbit: 6
+            peak_mbit: 10
+            films: 0
+          - kind: "bluray"
+            average_mbit: 28.4
+            peak_mbit: 46.1
+            films: 212
+          - kind: "uhd"
+            average_mbit: 64.2
+            peak_mbit: 121.5
+            films: 38
+    PerformanceMeasurement:
+      type: object
+      description: Everything a check measured
+      required:
+      - disks
+      - player
+      - demands
+      properties:
+        machine:
+          "$ref": "#/components/schemas/MachineStatus"
+        disks:
+          type: array
+          items:
+            "$ref": "#/components/schemas/DiskProbe"
+        network:
+          "$ref": "#/components/schemas/TransferProbe"
+        film:
+          "$ref": "#/components/schemas/TransferProbe"
+        player:
+          "$ref": "#/components/schemas/PlayerStatus"
+        demands:
+          type: array
+          items:
+            "$ref": "#/components/schemas/Demand"
+    PerformanceFinding:
+      type: object
+      description: Something that limits playback or is worth improving
+      required:
+      - code
+      - area
+      - weight
+      properties:
+        code:
+          type: string
+          enum:
+          - disk_slow
+          - disk_seeks_slow
+          - disk_sleeps
+          - disk_unreachable
+          - usb_slow
+          - network_drive_slow
+          - raid_degraded
+          - raid_syncing
+          - server_link_slow
+          - server_link_errors
+          - server_on_wifi
+          - server_busy_foreign
+          - server_busy_own
+          - server_slow
+          - server_disks_busy_foreign
+          - server_hot
+          - server_voltage
+          - server_swapping
+          - wifi_slow
+          - wifi_unsteady
+          - network_slow
+          - network_unsteady
+          - network_delay
+          - away_slow
+          - player_hot
+          - player_no_4k
+          - frame_rate_not_matched
+        area:
+          type: string
+          enum:
+          - disk
+          - server
+          - network
+          - player
+          - screen
+        weight:
+          type: string
+          enum:
+          - problem
+          - hint
+        value:
+          type: number
+          description: "Measured"
+        target:
+          type: number
+          description: "What it was compared with"
+        source:
+          type: string
+          description: "Name of the source concerned"
+    PerformancePlayable:
+      type: object
+      description: Whether films of a class play
+      required:
+      - kind
+      - grade
+      properties:
+        kind:
+          type: string
+          enum:
+          - dvd
+          - bluray
+          - uhd
+        grade:
+          type: string
+          enum:
+          - good
+          - tight
+          - poor
+          - unknown
+    PerformanceResult:
+      type: object
+      description: Verdict from fixed rules, the same in app and server
+      required:
+      - findings
+      - playable
+      - incomplete
+      properties:
+        bottleneck:
+          "$ref": "#/components/schemas/PerformanceFinding"
+        findings:
+          type: array
+          items:
+            "$ref": "#/components/schemas/PerformanceFinding"
+          description: "Everything else, most important first"
+        playable:
+          type: array
+          items:
+            "$ref": "#/components/schemas/PerformancePlayable"
+        incomplete:
+          type: boolean
+          description: "A main measurement is missing"
+    PlaybackSample:
+      type: object
+      description: One reading before a stall
+      required:
+      - position
+      properties:
+        position:
+          type: number
+          description: "Seconds in the film"
+        received_mbit:
+          type: number
+        network_buffer_mb:
+          type: number
+          description: "Received and not yet decoded"
+        picture_lead:
+          type: number
+          description: "Seconds of picture ready to show"
+        cpu_percent:
+          type: number
+    PlaybackStall:
+      type: object
+      description: A stall during playback
+      required:
+      - at
+      - position
+      - seconds
+      - cause
+      - background
+      - samples
+      properties:
+        at:
+          type: string
+          description: "ISO 8601"
+        position:
+          type: number
+        seconds:
+          type: number
+        cause:
+          type: string
+          enum:
+          - wifi
+          - network
+          - away
+          - disk
+          - disk_foreign
+          - server_foreign
+          - server_own
+          - server_unreachable
+          - player
+          - player_hot
+          - unknown
+        background:
+          type: array
+          items:
+            type: string
+          description: "Work of the server at that moment"
+        samples:
+          type: array
+          items:
+            "$ref": "#/components/schemas/PlaybackSample"
+          description: "The seconds before it"
+    PlaybackLog:
+      type: object
+      description: Summary of one playback
+      required:
+      - started_at
+      - seconds
+      - player
+      - stalls
+      - more_stalls
+      properties:
+        title_id:
+          type: string
+        file_id:
+          type: string
+        started_at:
+          type: string
+        seconds:
+          type: number
+          description: "Actually played"
+        start_ms:
+          type: number
+          description: "From the button to the first picture"
+        demand:
+          "$ref": "#/components/schemas/Demand"
+        average_mbit:
+          type: number
+        dropped_frames:
+          type: integer
+        player:
+          "$ref": "#/components/schemas/PlayerStatus"
+        stalls:
+          type: array
+          items:
+            "$ref": "#/components/schemas/PlaybackStall"
+        more_stalls:
+          type: integer
+          description: "Stalls beyond the kept ones"
+    PerformanceReport:
+      type: object
+      description: A stored check or playback
+      required:
+      - kind
+      properties:
+        id:
+          type: string
+        created_at:
+          type: string
+        device_name:
+          type: string
+        kind:
+          type: string
+          enum:
+          - check
+          - playback
+        check:
+          "$ref": "#/components/schemas/PerformanceMeasurement"
+        result:
+          "$ref": "#/components/schemas/PerformanceResult"
+        playback:
+          "$ref": "#/components/schemas/PlaybackLog"
+      example:
+        id: "pf-12"
+        created_at: "2026-12-30T21:58:00Z"
+        device_name: "Living room"
+        kind: "playback"
+        playback:
+          title_id: "tit-0001"
+          file_id: "dat-1"
+          started_at: "2026-12-30T20:00:00Z"
+          seconds: 6900
+          start_ms: 820
+          demand:
+            kind: "uhd"
+            average_mbit: 64.2
+            peak_mbit: 121.5
+            films: 38
+          average_mbit: 63.8
+          dropped_frames: 0
+          player:
+            model: "AppleTV14,1"
+            system: "tvOS 26.2"
+            link: "wifi"
+            away: false
+            thermal: "nominal"
+            low_power: false
+            decodes_4k: true
+            matches_frame_rate: true
+            hdr: true
+            audio_output: "HDMI"
+            audio_channels: 6
+          stalls:
+            - at: "2026-12-30T20:41:07Z"
+              position: 2467.2
+              seconds: 3.4
+              cause: "wifi"
+              background: []
+              samples:
+                - position: 2466.1
+                  received_mbit: 11.2
+                  network_buffer_mb: 0.1
+                  picture_lead: 0.2
+                  cpu_percent: 31
+          more_stalls: 0
+    PerformanceReportList:
+      type: object
+      description: Stored checks and playbacks
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          items:
+            "$ref": "#/components/schemas/PerformanceReport"
+      example:
+        items:
+          - id: "pf-13"
+            created_at: "2026-12-31T10:12:00Z"
+            device_name: "Living room"
+            kind: "check"
+            check:
+              machine:
+                model: "Raspberry Pi 5 Model B Rev 1.0"
+                cores: 4
+                memory_total: 8443527168
+                memory_available: 4198400000
+                swap_in_per_second: 0
+                temperature_celsius: 46.3
+                clock_percent: 100
+                undervoltage: false
+                own_cpu_percent: 3.5
+                foreign_cpu_percent: 21.4
+                foreign_iowait_percent: 6.2
+                network:
+                  name: "eth0"
+                  wireless: false
+                  speed_mbit: 1000
+                  full_duplex: true
+                  received_packets: 9000000
+                  sent_packets: 8000000
+                  errors: 12
+                disks:
+                  - source_id: "qu-films"
+                    name: "films"
+                    reachable: true
+                    network_drive: false
+                    usb_mbit: 5000
+                    raid: "raid1"
+                    raid_degraded: false
+                    raid_syncing: false
+                    busy_percent: 12
+                    read_wait_ms: 8.4
+                    free_bytes: 2199023255552
+                background:
+                  - "checksums"
+                playback_running: false
+                container: false
+              disks:
+                - source_id: "qu-films"
+                  name: "films"
+                  sequential_mbit: 1240
+                  slowest_mbit: 1105
+                  seek_ms: 14.2
+                  seek_ms_max: 31.7
+                  first_access_ms: 18.9
+                  uncached: true
+              network:
+                average_mbit: 61.5
+                worst_second_mbit: 22.1
+                seconds: 10
+                bytes: 76875000
+                idle_ms: 4.1
+                loaded_ms: 38.5
+                jitter_ms: 6.2
+                interrupted: false
+              film:
+                average_mbit: 61.5
+                worst_second_mbit: 22.1
+                seconds: 10
+                bytes: 76875000
+                idle_ms: 4.1
+                loaded_ms: 38.5
+                jitter_ms: 6.2
+                interrupted: false
+              player:
+                model: "AppleTV14,1"
+                system: "tvOS 26.2"
+                link: "wifi"
+                away: false
+                thermal: "nominal"
+                low_power: false
+                decodes_4k: true
+                matches_frame_rate: true
+                hdr: true
+                audio_output: "HDMI"
+                audio_channels: 6
+              demands:
+                - kind: "dvd"
+                  average_mbit: 6
+                  peak_mbit: 10
+                  films: 0
+                - kind: "bluray"
+                  average_mbit: 28.4
+                  peak_mbit: 46.1
+                  films: 212
+                - kind: "uhd"
+                  average_mbit: 64.2
+                  peak_mbit: 121.5
+                  films: 38
+            result:
+              bottleneck:
+                code: "wifi_slow"
+                area: "network"
+                weight: "problem"
+                value: 61.5
+                target: 151.9
+              findings: []
+              playable:
+                - kind: "dvd"
+                  grade: "good"
+                - kind: "bluray"
+                  grade: "tight"
+                - kind: "uhd"
+                  grade: "poor"
+              incomplete: false
     AwayCheck:
       type: object
       description: Result of a check from outside
@@ -10067,7 +11427,7 @@ components:
                 format: date-time
         orphaned_sidecars:
           type: array
-          description: Only in `GET /sources/{source_id}`; sidecars without their file
+          description: Only in `GET /sources/{source_id}`; sidecars without their file. Missing for a profile with an age rating
           items:
             "$ref": "#/components/schemas/OrphanedSidecar"
         removable:
@@ -10078,7 +11438,7 @@ components:
           type: array
           description: >-
             Symbolic links in the source at the last ingest (folder links always, file links only if they lead out of the
-            sources or were not followed); missing if there are none
+            sources or were not followed); missing if there are none and for a profile with an age rating
           items:
             "$ref": "#/components/schemas/SourceLink"
         unreadable:
@@ -10094,6 +11454,14 @@ components:
             Folders in the source the server cannot watch (usually the service lacks r or x), at the last reconciliation;
             missing if there are none. The server only sees changes there on schedule; the log names the first five paths
             once per startup (server session 71, additive)
+        kept_folders:
+          type: array
+          description: >-
+            Folders whose files the last ingest did not find but keeps, because it could not really look (additive); missing if
+            there are none. Their titles are `available: false` with `source_unreachable`. `path: ""` is the whole source
+            (then `reachable` is false)
+          items:
+            "$ref": "#/components/schemas/KeptFiles"
       example:
         id: qu-lakeside
         name: RAID Lakeside
@@ -10106,6 +11474,34 @@ components:
         - site: home
           bits_per_second: 40000000
           measured_at: '2026-11-08T03:00:00Z'
+    KeptFiles:
+      type: object
+      description: A folder in a source whose files stay in the catalog although they were not found (`Source.kept_folders`)
+      required:
+      - path
+      - reason
+      - files
+      properties:
+        path:
+          type: string
+          description: Relative to the source; empty for the whole source
+        reason:
+          type: string
+          enum:
+          - not_mounted
+          - empty
+          - unreadable
+          description: >-
+            `not_mounted`: a disk was mounted here and is missing. `empty`: the folder had files and is completely empty (disk
+            missing or everything deleted). `unreadable`: permissions or read error. If the files of the first two are really
+            gone: `POST /sources/{source_id}/cleanup?kept=1`
+        files:
+          type: integer
+          description: Files of the catalog in it
+      example:
+        path: ''
+        reason: empty
+        files: 214
     SourceLink:
       type: object
       description: >-

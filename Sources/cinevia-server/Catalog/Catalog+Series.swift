@@ -134,28 +134,30 @@ extension Catalog {
     /// checked series; like `lookUp`, aborts after three errors in a row.
     @discardableResult
     func seriesLookUp(_ a: Lookup) async -> Int {
-        struct Open { var identifier: String; var title: String; var wikidataId: String?; var tmdbId: Int?; var snapshot: String }
+        struct Open { var identifier: String; var title: String; var wikidataId: String?; var tmdbId: Int?; var snapshot: String; var onlyImages: Bool }
         let open: [Open]
         do {
             open = try db.withLock {
-                var statuses: [String: String] = [:]
-                let s = try db.instruction("SELECT series, snapshot FROM series_lookup")
-                while try s.line() { statuses[s.text(0)] = s.text(1) }
+                var statuses: [String: (snapshot: String, checked: Int64)] = [:]
+                let s = try db.instruction("SELECT series, snapshot, checked FROM series_lookup")
+                while try s.line() { statuses[s.text(0)] = (s.text(1), s.number(2)) }
                 return try seriesEpisodes(nil).compactMap { k, f -> Open? in
                     let b = f.compactMap(\.identity.series)
                     let w = Self.mostCommon(b.compactMap(\.wikidataId)), t = Self.mostCommon(b.compactMap(\.tmdbId))
                     guard w != nil || t != nil else { return nil }
                     let snapshot = Self.seriesStatus(wikidataId: w, tmdbId: t, tmdb: a.tmdbKey != nil)
-                    guard statuses[k] != snapshot else { return nil }
-                    return Open(identifier: k, title: Self.mostCommon(b.map(\.title)) ?? "", wikidataId: w, tmdbId: t, snapshot: snapshot)
+                    let d = lookupDue(snapshot, stored: statuses[k]?.snapshot, checked: statuses[k]?.checked ?? 0, now: Posix.now)
+                    guard d.due else { return nil }
+                    return Open(identifier: k, title: Self.mostCommon(b.map(\.title)) ?? "", wikidataId: w, tmdbId: t, snapshot: snapshot, onlyImages: d.onlyImages)
                 }
             }
         } catch {
             logger.error("Series lookup: \(error)")
             return 0
         }
-        var checked = 0, inEpisode = 0, withPoster = 0
+        var checked = 0, inEpisode = 0, withPoster = 0, imagesMissing = 0
         for o in open {
+            if o.onlyImages, imagesMissing >= 3 { continue }
             let k: [Lookup.Candidate]
             do {
                 k = try await a.candidates(Lookup.Request(title: o.title, year: nil, series: true, duration: nil, wikidataId: o.wikidataId,
@@ -170,15 +172,18 @@ extension Catalog {
             checked += 1
             var best = k.first { ($0.wikidataId != nil && $0.wikidataId == o.wikidataId) || ($0.tmdbSeries != nil && $0.tmdbSeries == o.tmdbId) } ?? k.first
             // Status 4 (server session 64): an image from P18 only if it is a poster or a logotype (as for the titles)
+            let unrated = best?.poster
             if let b = best { best = await a.rated(b).candidate }
             var poster = await a.poster(best?.poster)
             if poster == nil { poster = await a.poster(best?.logo) }
             if poster != nil { withPoster += 1 }
             let backdrop = await a.backdrop(best)
+            let imagesOpen = a.imagesOpen(best, poster: unrated)
+            imagesMissing = imagesOpen ? imagesMissing + 1 : 0
             do {
                 try db.withLock {
                     let s = try db.instruction("INSERT OR REPLACE INTO series_lookup (series, snapshot, candidate, poster, checked, backdrop) VALUES (?, ?, ?, ?, ?, ?)")
-                    s.bindTo(1, o.identifier); s.bindTo(2, o.snapshot); s.bindTo(3, try best.map { try Self.json($0) }); s.bindTo(4, poster)
+                    s.bindTo(1, o.identifier); s.bindTo(2, o.snapshot + (imagesOpen ? Self.imagesOpenMark : "")); s.bindTo(3, try best.map { try Self.json($0) }); s.bindTo(4, poster)
                     s.bindTo(5, Posix.now); s.bindTo(6, backdrop)
                     try s.done()
                     do { try linesRenew(series: o.identifier) } catch { titleMemory = nil }

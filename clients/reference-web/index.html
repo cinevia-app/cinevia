@@ -439,6 +439,12 @@
           <p class="muted" data-t="sources.links_help">Symbolic links in this source. The server follows them to folders and files, also onto a second disk; if one is not followed, the reason is shown next to it.</p>
           <ul id="source-links" class="orphaned"></ul>
         </div>
+        <div id="kept-part" hidden>
+          <h4 data-t="sources.kept_header">Not found at the moment</h4>
+          <p class="muted" data-t="sources.kept_help">The server could not find the files of these folders, but keeps their titles: a disk that is not connected looks like an empty folder. Connect the disk and scan again; nothing is lost.</p>
+          <ul id="kept" class="orphaned"></ul>
+          <p class="line"><button id="kept-go" type="button" data-t="sources.kept_go">The files were really deleted</button></p>
+        </div>
         <h4 data-t="sources.orphaned_header">Orphaned sidecars</h4>
         <p class="muted" data-t="sources.orphaned_help">The file is missing, its sidecar is still there. Cleaning up moves the sidecars to <code>.orphaned/</code> (nothing is deleted) and removes their titles from the catalog; titles with progress or on the watchlist stay. Preview first, then confirm (right <code>maintain</code>).</p>
         <ul id="orphaned" class="orphaned"></ul>

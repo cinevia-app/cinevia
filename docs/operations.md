@@ -70,7 +70,7 @@ restart after a crash. It mounts attached drives permanently under `/srv/cinevia
 So that the converter can convert audio for the TV and DVDs, also run:
 
 ```bash
-sudo apt install -y ffmpeg
+sudo apt update && sudo apt install -y ffmpeg
 ```
 
 Without ffmpeg, everything the TV can play directly still plays; the converter waits and picks up
@@ -158,7 +158,7 @@ everyday use these are enough:
   | Space low in the data folder | Less than 1 GB is free on the Pi's card; the server ingests nothing until there is space again. Free up space or use a bigger card |
   | Space low for the backups | As above, only the daily backup is skipped |
   | restarted after a crash | Shown for one hour. If it happens more often: check the power supply (the Pi needs the original power supply) |
-  | a converter is missing ffmpeg | `sudo apt install -y ffmpeg` (step 3); playback works without it too |
+  | a converter is missing ffmpeg | `sudo apt update && sudo apt install -y ffmpeg` (step 3); playback works without it too |
 
 **If something goes wrong**
 
@@ -169,7 +169,7 @@ everyday use these are enough:
 | "Already set up" | Someone has already created access; pair this device with a code |
 | The drive is missing from the list | Plug in the drive, run `sudo ./install-server.sh` again (it only changes what is missing), then "Search again" |
 | The notice that the desktop mounts a drive under `/media` | The service often may not read there: unplug the drive, run the script again, plug it back in |
-| A film does not play on the TV | `sudo apt install -y ffmpeg` (step 3); the converter then prepares it |
+| A film does not play on the TV | `sudo apt update && sudo apt install -y ffmpeg` (step 3); the converter then prepares it |
 | Is the server running? | `systemctl status cinevia-server` and `journalctl -u cinevia-server -n 50` |
 
 New versions come via "Server", "Update", "Install" (above); without a channel,
@@ -573,6 +573,15 @@ header-checksum era (server session 21), size and file name apply the first time
 computed by the first ingest after the update (2 MiB per file). Hard links stay one title. Moving to
 another server: section 10, "Moving one source to a second server".
 
+**Disk not mounted, folder empty or not readable:** if a source that had files is suddenly completely empty, or a disk in it is
+no longer mounted, or the server may not read a folder, the titles stay with progress and watchlist and are `available: false`
+with `available_reason: source_unreachable`. The log names the folder, `GET /api/v2/sources` lists it under `kept_folders`, and the
+web interface shows it at the source. As soon as the files are back and the server has scanned, everything is as before. If you
+really deleted everything, confirm it at the source ("The files were really deleted") or with
+`POST /api/v2/sources/<id>/cleanup?kept=1` (`&probe=1` only counts); removing the source works as well. Single deleted files in a
+source that still has others leave the catalog as always. A missing disk of a pool (mergerfs and similar) cannot be told from
+deleted files: the pool only shows fewer of them.
+
 **Moved disc images (orphaned sidecars):** if you rearrange disc images and leave the sidecar behind
 (`<file>.cinevia.json`, older ones `<file>.mediathek.json`), you still see the titles, but `available: false` with
 `available_reason: disc_image_missing`; progress and watchlist remain. Inspect and clean up:
@@ -657,8 +666,9 @@ sudo scripts/update.sh --rollback            # put the previous version back
 Per program: checksum (from the `.sha256` next to it or, safer for a download, explicitly
 with `--sha256`), trial start with `--version`, the running version becomes `<program>.previous` (its unit `<unit>.previous`), the new one
 is moved atomically into place, the unit is renewed, the service restarted. For the server the
-script waits up to 30 s until `GET /api/v2/server` reports the new version; otherwise it puts the old one back
-and aborts. The browser client is renewed as well if `web/` and `web.sha256` are included.
+script waits until `GET /api/v2/server` reports the new version. A server that is still starting (a database conversion,
+the first ingest) gets time as long as its process lives, at most 15 minutes; if it ends, keeps restarting or does not
+answer correctly within 30 s after its start, the script puts the old one back and aborts. The browser client is renewed as well if `web/` and `web.sha256` are included.
 Configuration, catalog and tokens remain; schema changes to the catalog are made by the server itself at start
 (new tables, a one-time re-read, noted in the log and in the CHANGELOG).
 
@@ -686,7 +696,7 @@ happened. How it is installed is given by `mode`:
   the helper `cinevia-update.service` as root. The helper copies both into a root-only folder,
   checks there, with the **installed** binary, the signature, checksum and that the version is newer once more
   (`cinevia-server update check`), unpacks and calls the `update.sh` from the archive
-  (`--from`): swap with `.previous`, units, web client, restart, fallback if the new version does not answer after 30 s.
+  (`--from`): swap with `.previous`, units, web client, restart, fallback if the new version does not start.
   Afterwards it writes `result.json`; the server reports `done` or `failed`.
   Log: `journalctl -u cinevia-update`.
 - `self` (server runs without a system service, its binary is writable for it, e.g. in its own
@@ -721,8 +731,12 @@ works through the normal self-update (or by hand with `update.sh`, or the `.deb`
 
 The `.deb` runs `update.sh` the same way, and `install-server.sh` over an old installation migrates as well. The 1.x
 helper writes its result into the old job folder, which the 2.0 server has already renamed by then: its journal may
-show a failure although the 2.0 server is running (`GET /api/v2/server` names the version). `--rollback` across this
-step is not supported: the data folder is migrated one way only. The old German option names of `install.sh`,
+show a failure although the 2.0 server is running (`GET /api/v2/server` names the version). Before step 2 `update.sh` stops the
+server and copies programs, units, configuration, databases, settings and keys to `/var/lib/cinevia-before-2.0` (root only;
+it aborts before any change if there is no space for it). If the update fails, or later with `update.sh --rollback`, the 1.x
+installation comes back from there with its old names and its data as they were before the update. What the 2.x server wrote
+in between (progress, pairings, settings) then lies in `/var/lib/cinevia/from-2.x-<time>/`. The next successful update
+removes the copy. A server before 2.0 that is still running keeps its files: a 2.x program refuses to work in its data folder. The old German option names of `install.sh`,
 `install-server.sh` and `update.sh` stay as hidden aliases until after 2.0.0.
 
 **Nobody is interrupted in the middle of a film.** If a stream is running during installation, the server
@@ -830,7 +844,7 @@ attaches both to the release; until then, servers do not offer the version as a 
 On the same machine as the server:
 
 ```bash
-sudo apt install ffmpeg curl
+sudo apt update && sudo apt install -y ffmpeg curl
 sudo scripts/install-server.sh --converter --without-server   # or together with the server
 ```
 
@@ -1198,6 +1212,9 @@ under a root folder with mode and content checks, a second run keeps the configu
 server with the generated configuration file, update with a wrong checksum (rejected),
 rollback, uninstall with and without data, moving a hand start (`--data-from`, section 6). On Linux with systemd it
 also runs `systemd-analyze verify`.
+
+`scripts/upgrade-lab.sh HOST` checks the update itself, on a Docker host reached with ssh: containers with a real systemd in
+which 1.0.0 is installed, updated to the working copy, and taken back after a new version that does not start.
 
 ## 9. CI
 

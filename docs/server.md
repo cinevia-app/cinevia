@@ -157,6 +157,13 @@ Pairing and tokens (session 13): attempt limit per source address (10 failed att
 | `/pairing/{id}/approve` | POST | `manage` | Approve a waiting pairing at the server (web interface, `sudo cinevia-server pairing confirm <code>`); the device then fetches the code via `GET /pairing/{id}` (server session 86) |
 | `/away` | GET, HEAD / PATCH | `manage` | Access from the internet: port, addresses, host name of the check service, address for the router; `PATCH` opens or closes the port without a restart (`away.json`) |
 | `/away/check` | POST | `manage` | Check from outside whether the router lets the away port through (services/reach-check); the only call that contacts the service |
+| `/performance/machine` | GET, HEAD | `read` | State of the machine: processor, memory, temperature, network card, disks, RAID, running background work (section Performance check) |
+| `/performance/runs` | POST | `play` | Start a check; only one at a time, `409` while somebody is watching |
+| `/performance/runs/{id}` | GET, HEAD, DELETE | `play` | Smallest answer for the response time; `DELETE` ends the check |
+| `/performance/runs/{id}/disks` | POST | `play` | Measure how fast every source delivers; reads only |
+| `/performance/runs/{id}/memory` | GET, HEAD | `play` | Random bytes from memory: the network alone |
+| `/performance/runs/{id}/film` | GET, HEAD | `play` | A piece of a random film: disk, server and network together |
+| `/performance/reports` | GET, HEAD / POST, DELETE | `read` / `play` | Results of checks and summaries of playbacks; own ones, with `manage` those of all devices |
 | `/invitations` | GET, POST | `invite` or `manage` | Invitations for devices away from home; link and code appear only in the response to `POST` (operations.md, "Invitations"). With `invite` only the own ones, one day, 5 open at most |
 | `/invitations/{id}` | DELETE | `invite` or `manage` | Withdraw an invitation |
 | `/invitations/{id}/approve` | POST | `manage` | Let in a device that waits (`approval` in `/away`) |
@@ -230,6 +237,8 @@ Pairing and tokens (session 13): attempt limit per source address (10 failed att
 | `/kids/unrated` | GET | `control` | Films and series without an age rating |
 | `/kids/profiles` | POST | `control` | Create a child |
 | `/kids/profiles/{id}` | PATCH, DELETE | `control` | Change or delete a child |
+| `/kids/today` | GET | `read` | What is left today in the profile of this device |
+| `/kids/profiles/{id}/today` | GET, PATCH | `control` | The day of a child; more time, film evening, watching together |
 | `/kids/profiles/{id}/releases` | GET | `control` | Decisions of a child |
 | `/kids/releases/titles/{id}` | GET, PUT | `control` | What each child sees of a title; release or hide it |
 | `/kids/releases/series/{id}` | GET, PUT | `control` | The same for a series |
@@ -854,6 +863,10 @@ the catalog; titles with progress or a watchlist item stay along with their side
 a file appears anew and has no sidecar next to it, the server retrieves its sidecar from `.orphaned/` (same
 path, otherwise the same file name exactly once, both only with the same size; log "... is back again").
 The server does not ingest `.orphaned/` and deletes nothing in it (old v1 name `.verwaist/`).
+Where a scan could not really look, the files stay (`Catalog+Kept.swift`): a source or link target that had files and is now
+completely empty (`empty`), a folder that was a mount point at an earlier scan and is none now (`not_mounted`, `meta` `kept`), a folder
+or file with a read error (`unreadable`). `kept_folders` of the source names them, `available_reason` is `source_unreachable`,
+`cleanup?kept=1` gives up the first two.
 `GET /api/v2/sources/{id}/findings` (permission `manage`, MCP `get_source_findings`, server session 34) answers, before
 cleanup, whether the file merely lives somewhere else: for each orphaned sidecar the server searches the catalog of all
 sources for a file that is not missing and is now on disk as such, with the same name and the same size
@@ -2327,7 +2340,10 @@ A device is created on pairing (`device_id` in the `PairingResult`, capabilities
 `PUT /progress/{title_id}` with `{"position": 2712.4, "duration": 6721, "file_id": "dat-1",
 "changed_at": "..."}` (permission `play`). The position belongs to the title; `changed_at` is the clock of the
 device. If the stored position is newer, `409 progress_stale` with the valid one in
-`current`. From 92 % of the duration `watched: true`, unless the client says otherwise. Every change yields
+`current`. A `changed_at` ahead of the server's clock counts as the server's time, otherwise a device with a wrong
+date would keep all others from saving; a stored time from the future (databases of older versions, or the server's
+clock was ahead) gives way to the next report at most 120 s old and is set to the current time by an older one.
+From 92 % of the duration `watched: true`, unless the client says otherwise. Every change yields
 `progress.changed`. `GET /progress` lists the most recently changed first.
 
 **Written in batches** (server session 42): a viewer reports every ten seconds. The position takes effect immediately
@@ -2413,6 +2429,14 @@ nothing changes for anyone. `GET /kids` names the state; servers that know the a
 - **Unlock:** changing anything needs the parent PIN first: `POST /kids/unlock` unlocks this one token for 15 minutes (only in memory).
   It ends with `DELETE /kids/unlock`, a new PIN, a restart, or when the device changes into a child profile. Otherwise
   `403 parent_pin_needed`, with the area off `409 kids_area_off`.
+- **Time rules** (`times` of a child, off by default): an amount per day, in pieces (an episode counts 1, a film 2) or in minutes, and
+  the hours in which watching is allowed, for Monday to Friday and for the weekend. Local time is that of `time_zone`; the app sets the one of the
+  parents' device, because a server in a container often runs in UTC. The account comes from the progress reports
+  (`PUT /progress/{id}`) of all devices: pauses, jumps and reports sent later do not count, and a title counts as a piece from two minutes on.
+  When the time is over, nothing new starts (`403 kids_time_over`); what is playing may run to a natural end until `stop_by`, 15 minutes at the
+  most. The app ends it at the end of the title or chapter, the server refuses the stream a little later in any case. In pieces what has been counted runs to
+  its end. `PATCH /kids/profiles/{id}/today` allows more for today, a film evening or watching together (4 hours that do not count). Only the
+  current day is kept. A device that plays without reporting progress starts nothing new after its hours, but its minutes are not counted.
 - **Leaving a child profile** (`PATCH /me`, `PATCH /devices/{id}`) needs the parent PIN in `pin` or an unlock; a profile with
   its own PIN needs that one. After 5 wrong PINs `429` for 15 minutes, per device: a child cannot lock out the parents' phone.
 - **No administration in a child profile:** the server cuts the permissions of the token to `read`, `play` and `control`, even for
@@ -2545,6 +2569,22 @@ Before confirming, compare the SHA-256 fingerprint in the browser's certificate 
 cannot pin the key (conformance.md K3); the exception applies to the certificate. When
 the server renews it (30 days before expiry, same key), the browser asks again.
 
+## Performance check
+
+Answers which link limits playback: disk, server, network or the device. The app measures, the server helps and stores.
+
+- **What is measured:** each source alone (random places and long reads past the page cache), the network alone (random bytes from
+  memory) and a piece of a real film, which needs all of them. `CineviaProtocol/PerformanceRules` compares the results with what the films
+  of the library need (90th percentile of average and peak per class) and names one bottleneck. Fixed rules, the same in app and server.
+- **One at a time:** a check holds the only place and loses it 45 seconds after its last request. While somebody is watching it is
+  refused. During the check background work steps back as for a film; the check itself does not count as playback.
+- **Reads only:** at most 15 seconds and 4 files per source, on a thread of its own, so that a disk that hangs does not hold up playback.
+- **Machine:** from `/proc` and `/sys`, inside the service's sandbox, without root. What cannot be read is missing. In a container only a
+  virtual network card is visible, so its speed is not given.
+- **Reports:** `check` and `playback` (one per film watched, with every stall, its cause and the 30 readings before it), 30 days and at most
+  1000, in `catalog.sqlite`. They stay on this server. The assistant reads them with `read_performance`.
+- Not on the away port. A device that was away hands its playback summaries in when it is home again.
+
 ## MCP
 
 `/mcp` is an MCP server (Streamable HTTP) for the catalog, name `cinevia`. Description of the
@@ -2565,6 +2605,7 @@ tools in `protocol/mcp.md`, test with Claude Code in docs/mcp-server-test.md.
   `notifications/resources/updated`.
 - Playback: `list_devices` and `cinevia://devices`, `start_playback`, `control_playback` (control). They send
   `device.command` to the paired app and wait for the state it reports.
+- `read_performance` reads the state of the machine and the stored performance checks and playbacks (section Performance check).
 - `help` and `list_jobs` offer the help topics and the jobs as tools, because many clients do not show resources to the model.
 
 Backup and migration: `cinevia-server export` / `import` and `GET /export` (permission

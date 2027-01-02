@@ -21,6 +21,10 @@ extension LegacyV1 {
         "device_not_home": "Das geht nur mit einem zu Hause gekoppelten Geraet. Dieses kam mit einer Einladung oder ist nicht mehr gekoppelt.",   // wire-compat for app build 18, remove after 2.0.0
         "away_off": "Der Zugriff aus dem Internet ist an diesem Server nicht eingerichtet. Schalte ihn in der Web-Oberflaeche unter Koppeln ein und trage eine Adresse ein.",   // wire-compat for app build 18, remove after 2.0.0
         "away_check_off": "Der Test von aussen ist an diesem Server nicht eingerichtet (awayCheck).",   // wire-compat for app build 18, remove after 2.0.0
+        "performance_busy": "Auf einem anderen Geraet laeuft schon eine Leistungspruefung. Versuche es in einer Minute noch einmal.",   // wire-compat for app build 18, remove after 2.0.0
+        "performance_playing": "Gerade schaut jemand. Die Pruefung wuerde den Film stoeren und falsch messen; starte sie, wenn nichts laeuft.",   // wire-compat for app build 18, remove after 2.0.0
+        "performance_run_unknown": "Diese Leistungspruefung ist beendet. Starte eine neue.",   // wire-compat for app build 18, remove after 2.0.0
+        "performance_no_film": "In der Mediathek gibt es keine Filmdatei, die fuer die Pruefung gelesen werden kann.",   // wire-compat for app build 18, remove after 2.0.0
         "away_no_tls": "Der Zugriff aus dem Internet braucht TLS, und dieser Server laeuft ohne.",   // wire-compat for app build 18, remove after 2.0.0
         "away_port_busy": "Port {port} liess sich nicht oeffnen, wahrscheinlich benutzt ihn ein anderes Programm. Waehle einen anderen.",   // wire-compat for app build 18, remove after 2.0.0
         "away_port_range": "Der Port muss zwischen 1024 und 65535 liegen und darf nicht {port} sein, der normale Port dieses Servers.",   // wire-compat for app build 18, remove after 2.0.0
@@ -65,6 +69,12 @@ extension LegacyV1 {
         "profile_default_switch": "Standard gibt man ab, indem man ein anderes Profil zum Standard macht.",   // wire-compat for app build 18, remove after 2.0.0
         "child_not_default": "Ein Kinderprofil kann nicht das Standardprofil sein.",   // wire-compat for app build 18, remove after 2.0.0
         "kids_area_off": "Der Kinderbereich ist ausgeschaltet; er beginnt mit einer Eltern-PIN.",   // wire-compat for app build 18, remove after 2.0.0
+        "child_hours": "Die Uhrzeiten brauchen die Form HH:MM, und das Ende muss nach dem Anfang liegen.",   // wire-compat for app build 18, remove after 2.0.0
+        "kids_times_off": "Fuer dieses Kind sind keine Zeitregeln eingeschaltet.",   // wire-compat for app build 18, remove after 2.0.0
+        "time_zone_unknown": "Unbekannte Zeitzone: {value}",   // wire-compat for app build 18, remove after 2.0.0
+        "kids_over_amount": "Fuer heute ist Schluss. Morgen geht es weiter.",   // wire-compat for app build 18, remove after 2.0.0
+        "kids_over_film": "Ein Film ist heute zu viel. Eine Folge passt noch.",   // wire-compat for app build 18, remove after 2.0.0
+        "kids_over_hours": "Schauen geht von {from} bis {to} Uhr.",   // wire-compat for app build 18, remove after 2.0.0
         "parent_pin_needed": "Dafuer ist die Eltern-PIN noetig.",   // wire-compat for app build 18, remove after 2.0.0
         "parent_pin_wrong": "Die Eltern-PIN ist falsch.",   // wire-compat for app build 18, remove after 2.0.0
         "release_rule": "rule: released, hidden oder null.",   // wire-compat for app build 18, remove after 2.0.0

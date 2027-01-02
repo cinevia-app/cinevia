@@ -331,6 +331,60 @@ struct DevicesTests {
         }
     }
 
+    /// A device whose clock is ahead (a year, or only half a minute) must not keep the others from saving. What a device
+    /// reports late with its own older time stays older.
+    @Test func futureClockDoesNotBlockOthers() async throws {
+        try await H.withServer { u in
+            let title = try #require(try readInto(SearchResult.self, try await H.curl(u, "/api/v2/titles")).items.first).id
+            let path = "/api/v2/progress/\(title)"
+            func put(_ position: Int, _ offset: Int64) async throws -> H.Response {
+                try await json(u, "PUT", path, #"{"position": \#(position), "duration": 3000, "changed_at": "\#(TimeFormat.iso(Posix.now + offset))"}"#, token: u.token)
+            }
+            for (i, ahead) in [Int64(365 * 86400), 30].enumerated() {
+                let a = try await put(100 + i, ahead)
+                #expect(a.status == 200)
+                #expect(try #require(TimeFormat.fromISO(readInto(PlaybackProgress.self, a).changedAt)) <= Posix.now)
+                #expect(try await put(700 + i, 0).status == 200, "\(ahead) s ahead")
+                #expect(try readInto(PlaybackProgress.self, try await H.curl(u, path)).position == Double(700 + i))
+                // offline until now
+                let late = try await put(5, -86400)
+                #expect(try late.status == 409 && readInto(Problem.self, late).current?["position"]?.number == Double(700 + i))
+            }
+        }
+    }
+
+    /// Positions from the future that are in the database from before: whoever is watching now replaces them, a late report
+    /// does not, and from then on they no longer block.
+    @Test func storedFutureProgressStopsBlocking() async throws {
+        try await H.withServer { u in
+            let k = u.services.catalog
+            let titles = try readInto(SearchResult.self, try await H.curl(u, "/api/v2/titles")).items.compactMap { AccessGrant.number($0.id, prefix: "tit-") }
+            let a = try #require(titles.first), b = try #require(titles.dropFirst().first)
+            let profile = try k.effectiveProfile(nil).number, future = Posix.now + 365 * 86400
+            for t in [a, b] { try k.db.withLock { try k.db.run("INSERT INTO progress (title, profile, position, duration, watched, changed) VALUES (\(t), \(profile), 100, 3000, 0, \(future))") } }
+            func put(_ title: Int64, _ position: Int, _ offset: Int64) async throws -> H.Response {
+                try await json(u, "PUT", "/api/v2/progress/tit-\(title)", #"{"position": \#(position), "duration": 3000, "changed_at": "\#(TimeFormat.iso(Posix.now + offset))"}"#, token: u.token)
+            }
+            func stored(_ title: Int64) throws -> (position: Double, changed: Int64) {
+                try k.progressSave()
+                return try k.db.withLock {
+                    let s = try k.db.instruction("SELECT position, changed FROM progress WHERE title = \(title) AND profile = \(profile)")
+                    #expect(try s.line())
+                    return (s.decimalOrNil(0) ?? -1, s.number(1))
+                }
+            }
+            // watching now, by a clock a few seconds behind
+            #expect(try await put(a, 700, -5).status == 200)
+            #expect(try stored(a).position == 700 && stored(a).changed <= Posix.now)
+            #expect(try await put(a, 710, 0).status == 200)
+            // reported late: the stored one stays, but its time is no longer in the future
+            #expect(try await put(b, 5, -86400).status == 409)
+            #expect(try stored(b).position == 100 && stored(b).changed <= Posix.now)
+            #expect(try await put(b, 720, 0).status == 200)
+            #expect(try stored(b).position == 720)
+        }
+    }
+
     @Test func progressAndReviewList() async throws {
         try await H.withServer { u in
             let z = u.services.access

@@ -101,7 +101,7 @@ enum Subtitle {
             let cells = TitleStream.cells(chain?.cells ?? [], angle: angle).filter { $0.lastSector >= $0.firstSector }
             var start: Int64 = 0
             let sections = stream.parts.enumerated().map { i, part -> StreamSubtitle.Segment in
-                defer { if i < cells.count { start += Int64((cells[i].duration * 1e9).rounded()) } }
+                defer { if i < cells.count { start += Int64(saturating: (cells[i].duration * 1e9).rounded()) } }
                 return .init(from: part.from, to: part.from + part.length, startNs: start)
             }
             return .init(reader: stream.reader(file), kind: .ps, sections: sections, tracks: vobsub(chain?.colorTable))

@@ -88,15 +88,18 @@ struct SidecarPerFile: Codable, Sendable, Equatable {
         let d = LegacyV1.storedData(Data(b))
         if var new = try? WireProtocol.decoder.decode(SidecarPerFile.self, from: d), formats.contains(new.format) {
             new.format = Sidecar.formatName
+            new.title = new.title.map { t in var t = t; t.identity.dropImpossibleNumbers(); return t }
             return new
         }
         if let old = try? WireProtocol.decoder.decode(OldSidecar.self, from: d), formats.contains(old.format) {
             let first = old.files.first
+            var identity = old.identity
+            identity.dropImpossibleNumbers()
             return SidecarPerFile(
                 file: FilePart(kind: first?.kind ?? TechnicalReader.fileKind(file), size: first?.size ?? 0,
                                  sha256: first?.sha256, paths: first?.paths ?? []),
                 title: [TitlePart(titleId: old.titleId, kind: old.kind, playlist: first?.playlist, duration: first?.duration,
-                                  identity: old.identity)],
+                                  identity: identity)],
                 writtenAt: old.writtenAt)
         }
         throw SidecarError.unreadable(p)
@@ -112,6 +115,16 @@ struct SidecarPerFile: Codable, Sendable, Equatable {
         // A sidecar under the old name is replaced by the new one.
         let old = file + LegacyV1.sidecarSuffix
         if Posix.info(old)?.isFile == true { try? FileManager.default.removeItem(atPath: old) }
+    }
+}
+
+extension Identity {
+    /// A sidecar is a file anybody can edit. What `PUT /titles/{id}/identity` refuses does not get in this way either:
+    /// the matching calculates with these numbers.
+    mutating func dropImpossibleNumbers() {
+        if let y = year, !(1870...2100).contains(y) { year = nil }
+        if let r = runtimeExpected, !(r >= 0 && PlaybackSeconds.plausible(r)) { runtimeExpected = nil }
+        if let t = tmdbId, t < 1 { tmdbId = nil }
     }
 }
 

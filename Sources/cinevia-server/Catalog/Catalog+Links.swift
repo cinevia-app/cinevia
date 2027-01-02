@@ -71,16 +71,21 @@ extension Catalog {
     }
 
     /// Does the file `path` (relative) of the source `source` lie behind a link whose target was missing at the last
-    /// read? Without lock (caller holds it or only reads).
+    /// read, or in a folder that scan could not look into (Catalog+Kept)? Without lock (caller holds it or only reads).
     func behindLinkWithoutTarget(source: String, path: String) -> Bool {
         (linked[source] ?? []).contains { $0.reason == .targetMissing && path != $0.path && Self.liesUnder(path, $0.path) }
+            || inKeptFolder(source: source, path: path)
     }
 
     /// Is the file's source there, and, if the file lies behind a folder link, its target too (checked
     /// now, not the status of the last read)? Otherwise delivery answers 503
     /// `source_unreachable` instead of 404: the disk behind the link is just not mounted right now.
     func sourceReachable(_ o: Place) -> Bool {
-        guard Posix.info(o.sourcePath)?.isDirectory == true else { return false }
+        guard Posix.info(o.sourcePath)?.isDirectory == true, !sourceAway(o.sourcePath) else { return false }
+        if Posix.info(o.fullPath) == nil {
+            // A disk that went away since the last scan leaves an empty folder; in a kept folder the file is only not there now
+            if Posix.nothingVisible(Posix.items(o.sourcePath)) || db.withLock({ inKeptFolder(source: o.sourcePath, path: o.path) }) { return false }
+        }
         let l = db.withLock { linked[o.sourcePath] } ?? []
         return !l.contains { $0.folder && o.path != $0.path && Self.liesUnder(o.path, $0.path) && Posix.info(o.sourcePath + "/" + $0.path) == nil }
     }

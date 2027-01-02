@@ -28,7 +28,7 @@ extension Catalog {
     static func oldMainChoice(_ playlist: String, _ disc: TechnicalReader.DiscHint?) -> String? {
         guard let disc, let main = disc.main, main != playlist,
               let now = disc.pieces.first(where: { $0.name == playlist }) else { return nil }
-        let longest = disc.pieces.map { Int($0.duration) }.max() ?? 0
-        return Int(now.duration) == longest ? main : nil
+        let longest = disc.pieces.map { Int(saturating: $0.duration) }.max() ?? 0
+        return Int(saturating: now.duration) == longest ? main : nil
     }
 }

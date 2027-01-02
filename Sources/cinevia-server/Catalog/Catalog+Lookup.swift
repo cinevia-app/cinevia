@@ -22,7 +22,7 @@ extension Catalog {
     /// Snapshot 14 (server session 65): parts of a variant (disc 1/2) together against the runtime (the sum is in the snapshot;
     /// if a part is added, the server looks up again), variant word in the name up to 25 % longer.
     static func lookupStatus(_ a: Lookup.Request, tmdb: Bool) -> String {
-        "14|\(Match.normal(a.title))|\(a.year.map(String.init) ?? "")|\(a.series ? "s" : "f")|\(a.wikidataId ?? "")|\(a.tmdbId.map(String.init) ?? "")|\(tmdb ? "t" : "")" + (a.parts.map { "|teile\($0.count):\(Int($0.sum.rounded()))" } ?? "")   // language-check: german-data
+        "14|\(Match.normal(a.title))|\(a.year.map(String.init) ?? "")|\(a.series ? "s" : "f")|\(a.wikidataId ?? "")|\(a.tmdbId.map(String.init) ?? "")|\(tmdb ? "t" : "")" + (a.parts.map { "|teile\($0.count):\(Int(saturating: $0.sum.rounded()))" } ?? "")   // language-check: german-data
     }
 
     /// Parts of a variant (server session 65): movies whose file names differ only in the part spec ("disc1",
@@ -235,6 +235,16 @@ extension Catalog {
         return Self.candidateImageSource(k).map(CandidateImage.address) ?? .without
     }
 
+    /// Suffix of the snapshot while Commons owes an image (`Lookup.imagesOpen`): the title is due again after `imageRetrySeconds`.
+    static let imagesOpenMark = "|images"
+
+    /// Is a lookup with this snapshot due? `stored`: what the last one left behind.
+    func lookupDue(_ snapshot: String, stored: String?, checked: Int64, now: Int64) -> (due: Bool, onlyImages: Bool) {
+        if stored == snapshot { return (false, false) }
+        guard stored == snapshot + Self.imagesOpenMark else { return (true, false) }
+        return (now - checked >= imageRetrySeconds, true)
+    }
+
     struct LookupResult: Sendable, Equatable {
         var checked = 0, matched = 0, fetches = 0
         var failure: String?
@@ -246,13 +256,13 @@ extension Catalog {
     func lookUp(_ a: Lookup, atMost: Int = .max) async -> LookupResult {
         var r = LookupResult()
         let before = a.store.fetches
-        struct Open { var n: Int64; var kind: TitleKind; var i: Identity; var request: Lookup.Request; var snapshot: String; var durations: [Double]? }
+        struct Open { var n: Int64; var kind: TitleKind; var i: Identity; var request: Lookup.Request; var snapshot: String; var durations: [Double]?; var onlyImages = false }
         let open: [Open]
         do {
             open = try db.withLock {
-                var statuses: [Int64: String] = [:]
-                let s = try db.instruction("SELECT title, snapshot FROM lookup")
-                while try s.line() { statuses[s.number(0)] = s.text(1) }
+                var statuses: [Int64: (snapshot: String, checked: Int64)] = [:]
+                let s = try db.instruction("SELECT title, snapshot, checked FROM lookup")
+                while try s.line() { statuses[s.number(0)] = (s.text(1), s.number(2)) }
                 var duration: [Int64: Double] = [:], pal = Set<Int64>(), name: [Int64: String] = [:]
                 // All durations per title; if an original variant has none, all disc sources remain (`withoutDuration`)
                 var durations: [Int64: [Double]] = [:], withoutDuration = Set<Int64>()
@@ -277,8 +287,9 @@ extension Catalog {
                 for (n, kind, i) in all {
                     let request = Lookup.request(i, kind: kind, duration: duration[n], pal: pal.contains(n), parts: parts[n])
                     let snapshot = Self.lookupStatus(request, tmdb: a.tmdbKey != nil)
-                    if statuses[n] != snapshot { o.append(Open(n: n, kind: kind, i: i, request: request, snapshot: snapshot,
-                                                         durations: withoutDuration.contains(n) ? nil : durations[n])) }
+                    let d = lookupDue(snapshot, stored: statuses[n]?.snapshot, checked: statuses[n]?.checked ?? 0, now: Posix.now)
+                    if d.due { o.append(Open(n: n, kind: kind, i: i, request: request, snapshot: snapshot,
+                                             durations: withoutDuration.contains(n) ? nil : durations[n], onlyImages: d.onlyImages)) }
                 }
                 return o
             }
@@ -286,8 +297,9 @@ extension Catalog {
             r.failure = "\(error)"
             return r
         }
-        var inEpisode = 0
+        var inEpisode = 0, imagesMissing = 0
         for o in open.prefix(atMost) {
+            if o.onlyImages, imagesMissing >= 3 { continue }   // Commons is gone: do not wait for it once per title
             let candidates: [Lookup.Candidate]
             do { candidates = try await a.candidates(o.request) } catch {
                 // Skip single timeouts (heavy searches); three in a row: service gone, continue later.
@@ -316,6 +328,8 @@ extension Catalog {
                 rated = k
             }
             let poster = withImages ? await a.poster(rated?.poster) : nil
+            let imagesOpen = withImages && a.imagesOpen(rated, poster: best?.poster)
+            imagesMissing = imagesOpen ? imagesMissing + 1 : 0
             do {
                 let changed: Identity? = try db.withLock {
                     try db.transaction {
@@ -337,7 +351,7 @@ extension Catalog {
                                                                  tmdb: a.tmdbKey != nil) } ?? o.snapshot
                         let withImage = o.request.wikidataId != nil || o.request.tmdbId != nil || new != nil
                         let s = try db.instruction("INSERT OR REPLACE INTO lookup (title, snapshot, candidates, poster, checked, backdrop) VALUES (?, ?, ?, ?, ?, ?)")
-                        s.bindTo(1, o.n); s.bindTo(2, snapshot); s.bindTo(3, try Self.json(withAttribution)); s.bindTo(4, withImage ? poster : nil); s.bindTo(5, Posix.now)
+                        s.bindTo(1, o.n); s.bindTo(2, snapshot + (withImage && imagesOpen ? Self.imagesOpenMark : "")); s.bindTo(3, try Self.json(withAttribution)); s.bindTo(4, withImage ? poster : nil); s.bindTo(5, Posix.now)
                         s.bindTo(6, withImage ? backdrop : nil)
                         try s.done()
                         return new

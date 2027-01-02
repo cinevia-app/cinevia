@@ -94,6 +94,7 @@ extension LegacyV1 {
         "clip_nach": "clip_after", // wire-compat for app build 18, remove after 2.0.0
         "clip_vor": "clip_before", // wire-compat for app build 18, remove after 2.0.0
         "code_laenge": "code_length", // wire-compat for app build 18, remove after 2.0.0
+        "darstellung": "rendering", // wire-compat for app build 18, remove after 2.0.0
         "datei": "file", // wire-compat for app build 18, remove after 2.0.0
         "datei_id": "file_id", // wire-compat for app build 18, remove after 2.0.0
         "datei_ids": "file_ids", // wire-compat for app build 18, remove after 2.0.0
@@ -361,6 +362,7 @@ extension LegacyV1 {
         "quelle_id": "source_id", // wire-compat for app build 18, remove after 2.0.0
         "quelle_offline": "source_offline", // wire-compat for app build 18, remove after 2.0.0
         "quellen": "sources", // wire-compat for app build 18, remove after 2.0.0
+        "rand": "border", // wire-compat for app build 18, remove after 2.0.0
         "rang": "rank", // wire-compat for app build 18, remove after 2.0.0
         "rechenstunden": "compute_hours", // wire-compat for app build 18, remove after 2.0.0
         "rechner": "computer", // wire-compat for app build 18, remove after 2.0.0
@@ -396,6 +398,7 @@ extension LegacyV1 {
         "sidecar_verwaist": "sidecar_orphaned", // wire-compat for app build 18, remove after 2.0.0
         "soll": "nominal", // wire-compat for app build 18, remove after 2.0.0
         "sortierung": "sort", // wire-compat for app build 18, remove after 2.0.0
+        "speicherort": "location", // wire-compat for app build 18, remove after 2.0.0
         "speicherort_id": "location_id", // wire-compat for app build 18, remove after 2.0.0
         "speicherorte": "locations", // wire-compat for app build 18, remove after 2.0.0
         "sperren": "lock", // wire-compat for app build 18, remove after 2.0.0
@@ -1311,6 +1314,7 @@ extension LegacyV1 {
         "before": "vor", // wire-compat for app build 18, remove after 2.0.0
         "bitrate_peak": "bitrate_spitze", // wire-compat for app build 18, remove after 2.0.0
         "bits_per_second": "bit_pro_s", // wire-compat for app build 18, remove after 2.0.0
+        "border": "rand", // wire-compat for app build 18, remove after 2.0.0
         "ca_file": "ca_datei", // wire-compat for app build 18, remove after 2.0.0
         "candidate": "kandidat", // wire-compat for app build 18, remove after 2.0.0
         "candidates": "kandidaten", // wire-compat for app build 18, remove after 2.0.0
@@ -1504,6 +1508,7 @@ extension LegacyV1 {
         "list_item": "liste_eintrag", // wire-compat for app build 18, remove after 2.0.0
         "list_store": "liste_ablage", // wire-compat for app build 18, remove after 2.0.0
         "load": "last", // wire-compat for app build 18, remove after 2.0.0
+        "location": "speicherort", // wire-compat for app build 18, remove after 2.0.0
         "location_id": "speicherort_id", // wire-compat for app build 18, remove after 2.0.0
         "locations": "speicherorte", // wire-compat for app build 18, remove after 2.0.0
         "lock": "sperren", // wire-compat for app build 18, remove after 2.0.0
@@ -1634,6 +1639,7 @@ extension LegacyV1 {
         "remains": "bleibt", // wire-compat for app build 18, remove after 2.0.0
         "removable": "entfernbar", // wire-compat for app build 18, remove after 2.0.0
         "removed": "entfernt", // wire-compat for app build 18, remove after 2.0.0
+        "rendering": "darstellung", // wire-compat for app build 18, remove after 2.0.0
         "report_id": "bericht_id", // wire-compat for app build 18, remove after 2.0.0
         "reports": "berichte", // wire-compat for app build 18, remove after 2.0.0
         "reset": "zuruecksetzen", // wire-compat for app build 18, remove after 2.0.0

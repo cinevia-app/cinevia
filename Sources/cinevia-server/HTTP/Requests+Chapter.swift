@@ -216,7 +216,7 @@ extension RequestHandler {
                 var h = HTTPHeaders()
                 h.add(name: "retry-after", value: before > 0 ? "30" : "5")
                 self.failure(context, k, .serviceUnavailable, "subtitle_being_read", Message("subtitle_being_read", [
-                    "file_id": .text(id), "percent": .whole(Int((fraction * 100).rounded(.down))), "before": .whole(before),
+                    "file_id": .text(id), "percent": .whole(Int(saturating: (fraction * 100).rounded(.down))), "before": .whole(before),
                 ]), header: h)
             case let .success(.not(offered)):
                 self.failure(context, k, .notAcceptable, "format_not_available", Message("format_not_available", ["offered": .list(offered.map { .text($0) })]))

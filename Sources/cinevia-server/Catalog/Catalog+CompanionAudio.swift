@@ -151,7 +151,7 @@ extension Catalog {
         guard Self.isCompanionAudio(n) else { return nil }
         let z = try db.withLock { try companionAudioLines("WHERE id = ?", n - Self.companionAudioBase).first }
         guard let z else { return nil }
-        return within(Place(id: n, source: z.source, path: z.path, size: UInt64(z.size), changed: z.changed,
+        return within(Place(id: n, source: z.source, path: z.path, size: UInt64(clamping: z.size), changed: z.changed,
                              fullPath: z.source + "/" + z.path, sourcePath: z.source))
     }
 

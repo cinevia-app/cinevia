@@ -74,6 +74,7 @@ key	breite	width
 key	bremse	throttle
 key	ca_datei	ca_file
 key	code_laenge	code_length
+key	darstellung	rendering
 key	datei	file
 key	datei_id	file_id
 key	datei_ids	file_ids
@@ -287,6 +288,7 @@ key	punkte	points
 key	quelle	source
 key	quelle_id	source_id
 key	quellen	sources
+key	rand	border
 key	rang	rank
 key	rechenstunden	compute_hours
 key	rechner	computer
@@ -318,6 +320,7 @@ key	sicherung_wiederhergestellt	backup_restored
 key	sidecar_verwaist	sidecar_orphaned
 key	soll	nominal
 key	sortierung	sort
+key	speicherort	location
 key	speicherort_id	location_id
 key	speicherorte	locations
 key	sprache	language

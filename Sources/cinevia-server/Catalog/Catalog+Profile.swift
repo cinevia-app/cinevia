@@ -1,4 +1,5 @@
 import CineviaProtocol
+import Foundation
 
 /// Profiles per server (server session 14, docs/server.md "Profiles"): table `profile`; progress,
 /// offset and lists belong to the profile (`progress.profile`, `offset.profile`, `list_item.account`
@@ -22,6 +23,7 @@ struct ProfileLine: Sendable, Equatable {
     var age: Int? = nil
     var onlyReleased = false
     var rules = ReleaseRules()
+    var times: ChildTimes? = nil
 
     var id: String { "pro-\(number)" }
     /// Account identifier for `list_item`.
@@ -30,7 +32,8 @@ struct ProfileLine: Sendable, Equatable {
     var proto: Profile {
         Profile(id: id, name: name, color: color, symbol: symbol, fsk: fsk, showWithoutFsk: fsk == nil ? nil : showWithoutFsk,
                pinSet: pin != nil, standard: standard, createdAt: TimeFormat.iso(created), changedAt: changed.map(TimeFormat.iso),
-               child: child ? true : nil, age: child ? age : nil, onlyReleased: child ? onlyReleased : nil)
+               child: child ? true : nil, age: child ? age : nil, onlyReleased: child ? onlyReleased : nil,
+               times: child ? times ?? .suggestion(age: age ?? 6) : nil)
     }
 }
 
@@ -126,14 +129,18 @@ extension Catalog {
         return try s.line() ? s.number(0) : nil
     }
 
-    private static let profileColumns = "id, name, color, symbol, fsk, show_without_fsk, pin, standard, created, changed, child, age, only_released"
+    private static let profileColumns = "id, name, color, symbol, fsk, show_without_fsk, pin, standard, created, changed, child, age, only_released, times"
 
     private static func profileLine(_ s: Instruction) -> ProfileLine {
         ProfileLine(number: s.number(0), name: s.text(1), color: s.textOrNil(2), symbol: s.textOrNil(3),
                     fsk: s.numberOrNil(4).map(Int.init), showWithoutFsk: s.number(5) != 0, pin: s.textOrNil(6),
                     standard: s.number(7) != 0, created: s.number(8), changed: s.numberOrNil(9),
-                    child: s.number(10) != 0, age: s.numberOrNil(11).map(Int.init), onlyReleased: s.number(12) != 0)
+                    child: s.number(10) != 0, age: s.numberOrNil(11).map(Int.init), onlyReleased: s.number(12) != 0,
+                    times: s.textOrNil(13).flatMap(timesRead))
     }
+
+    static func timesText(_ t: ChildTimes) -> String { String(decoding: JSON.encode(t), as: UTF8.self) }
+    private static func timesRead(_ s: String) -> ChildTimes? { try? WireProtocol.decoder.decode(ChildTimes.self, from: Data(s.utf8)) }
 
     func profileRaw() throws -> [ProfileLine] {
         if let p = profileMemory { return p }
@@ -253,7 +260,7 @@ extension Catalog {
         return p.number
     }
 
-    func profileChange(_ number: Int64, _ a: ProfileChange, age: Int? = nil, onlyReleased: Bool? = nil, now: Int64) throws -> ProfileResult {
+    func profileChange(_ number: Int64, _ a: ProfileChange, age: Int? = nil, onlyReleased: Bool? = nil, times: ChildTimes? = nil, now: Int64) throws -> ProfileResult {
         var name: String?
         if let n = a.name { guard let t = Self.checkName(n) else { return .invalid(field: "name", Message("profile_name")) }; name = t }
         if let f = a.color.value, !Self.checkColor(f) { return .invalid(field: "color", Message("profile_color")) }
@@ -275,15 +282,16 @@ extension Catalog {
                 if let new = pinNew { p.pin = new }
                 if let age { p.age = age }
                 if let onlyReleased { p.onlyReleased = onlyReleased }
+                if let times { p.times = times }
                 if a.standard == true, !p.standard {
                     try db.run("UPDATE profile SET standard = 0")
                     p.standard = true
                 }
                 p.changed = now
-                let s = try db.instruction("UPDATE profile SET name = ?, color = ?, symbol = ?, fsk = ?, show_without_fsk = ?, pin = ?, standard = ?, changed = ?, age = ?, only_released = ? WHERE id = ?")
+                let s = try db.instruction("UPDATE profile SET name = ?, color = ?, symbol = ?, fsk = ?, show_without_fsk = ?, pin = ?, standard = ?, changed = ?, age = ?, only_released = ?, times = ? WHERE id = ?")
                 s.bindTo(1, p.name); s.bindTo(2, p.color); s.bindTo(3, p.symbol); s.bindTo(4, p.fsk.map(Int64.init))
                 s.bindTo(5, Int64(p.showWithoutFsk ? 1 : 0)); s.bindTo(6, p.pin); s.bindTo(7, Int64(p.standard ? 1 : 0)); s.bindTo(8, now)
-                s.bindTo(9, p.age.map(Int64.init)); s.bindTo(10, Int64(p.onlyReleased ? 1 : 0)); s.bindTo(11, number)
+                s.bindTo(9, p.age.map(Int64.init)); s.bindTo(10, Int64(p.onlyReleased ? 1 : 0)); s.bindTo(11, p.times.map(Self.timesText)); s.bindTo(12, number)
                 try s.done()
                 profileMemory = nil
                 return p
@@ -303,7 +311,7 @@ extension Catalog {
                 guard !p.standard else { return .standard }
                 let s = try db.instruction("DELETE FROM profile WHERE id = ?")
                 s.bindTo(1, number); try s.done()
-                for t in ["progress", "offset", "kids_title", "kids_series"] {
+                for t in ["progress", "offset", "kids_title", "kids_series", "kids_day", "kids_watched"] {
                     let d = try db.instruction("DELETE FROM \(t) WHERE profile = ?")
                     d.bindTo(1, number); try d.done()
                 }
@@ -356,6 +364,27 @@ extension Catalog {
         }
     }
 
+    /// Like `sees(_:title:)`, but a title that is no longer in the catalog counts as locked: for texts about a title (jobs,
+    /// messages of devices) that outlive it.
+    func seesKnown(_ p: ProfileLine, title: Int64) throws -> Bool {
+        guard !p.seesEverything else { return true }
+        return try db.withLock { try seesKnownWithoutLock(p, title: title) }
+    }
+
+    func seesKnownWithoutLock(_ p: ProfileLine, title: Int64) throws -> Bool {
+        try accessPerTitle()[title].map { p.sees(title: title, fsk: $0.fsk, series: $0.series) } ?? false
+    }
+
+    /// What `p` gets of the state of a device. The message is free text from the app and may name the film or its file: only
+    /// with a title the profile sees. The IDs stay, they lead nowhere without the title.
+    func shown(_ z: PlaybackState, for p: ProfileLine) throws -> PlaybackState {
+        guard z.message != nil, !p.seesEverything else { return z }
+        if let n = z.titleId.flatMap({ AccessGrant.number($0, prefix: "tit-") }), try seesKnown(p, title: n) { return z }
+        var z = z
+        z.message = nil
+        return z
+    }
+
     /// Does the profile see a series? Locked if it sees none of its episodes (images and episode list,
     /// list 15 item 4). Unknown series: true (the caller answers 404).
     func sees(_ p: ProfileLine, series identifier: String) throws -> Bool {
@@ -376,6 +405,15 @@ extension Catalog {
     func sees(_ p: ProfileLine, variant: Int64) throws -> Bool {
         guard !p.seesEverything else { return true }
         return try db.withLock {
+            // Companion audio has an ID of its own and belongs to the title of its original; without the original nobody can say whose it is
+            let companion = Self.isCompanionAudio(variant)
+            var variant = variant
+            if companion {
+                let s = try db.instruction("SELECT variant FROM companion_audio WHERE id = ?")
+                s.bindTo(1, variant - Self.companionAudioBase)
+                guard try s.line() else { return true }
+                variant = s.number(0)
+            }
             let title: [Int64] = try {
                 let s = try db.instruction("SELECT title FROM variant WHERE id = ? OR place = (SELECT place FROM variant WHERE id = ?)")
                 s.bindTo(1, variant); s.bindTo(2, variant)
@@ -383,7 +421,7 @@ extension Catalog {
                 while try s.line() { r.append(s.number(0)) }
                 return r
             }()
-            guard !title.isEmpty else { return true }
+            guard !title.isEmpty else { return !companion }
             // look up only these titles instead of the set of all locked ones (list 15 item 3)
             let all = try accessPerTitle()
             return title.contains { n in all[n].map { p.sees(title: n, fsk: $0.fsk, series: $0.series) } ?? true }   // without a row: do not lock

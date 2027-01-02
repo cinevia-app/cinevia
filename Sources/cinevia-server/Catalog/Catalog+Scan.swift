@@ -8,6 +8,8 @@ enum ScanError: Error {
     case pathInvalid
     /// The folder does not exist (404).
     case folderMissing(String)
+    /// Too little space in the data folder (507): the catalog could break off while writing.
+    case spaceLow(Message)
 }
 
 /// Scans as jobs (server session 26, job 20 item 2). Like the converter's jobs, a scan is stored
@@ -37,9 +39,10 @@ extension Catalog {
         return parts.joined(separator: "/")
     }
 
-    /// Creates the scan (`waiting`) or throws `alreadyRunning`. Check and create in one transaction,
+    /// Creates the scan (`waiting`) or throws `alreadyRunning` or `spaceLow`. Check and create in one transaction,
     /// so that two concurrent requests do not create two scans of the same source.
     func scanCreate(_ q: Source, subfolder: String?, checksums: Bool, now: Int64) throws -> Job {
+        if let m = spaceLow?() { throw ScanError.spaceLow(m) }
         var p: [String: JSONValue] = [:]
         if let subfolder { p["path"] = .text(subfolder) }
         if checksums { p["checksums"] = .bool(true) }
@@ -193,7 +196,7 @@ extension Catalog {
                 """)
             h.bindTo(1, q.path)
             var sums: [String: (UInt64, Int64, String)] = [:]
-            while try h.line() { sums[h.text(0)] = (UInt64(h.number(1)), h.number(2), h.text(3)) }
+            while try h.line() { sums[h.text(0)] = (UInt64(clamping: h.number(1)), h.number(2), h.text(3)) }
             return (r, k, method, sums)
         }
         for i in items.indices {

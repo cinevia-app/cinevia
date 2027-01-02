@@ -46,16 +46,8 @@ extension RequestHandler {
     }
 
     func jobCreate(_ context: ChannelHandlerContext, _ k: HTTPRequestHead, _ content: [UInt8]) {
-        guard var a = readInto(JobCreation.self, context, k, content) else { return }
-        // protocol 3 names `target.frame_rate` and `target.tracks`; the server keeps them as `parameter.*`.
-        if let z = (try? JSON.decode(TargetAddition.self, content))?.target {
-            var p = a.parameter ?? [:]
-            if let b = z.frameRate, p["frame_rate"] == nil { p["frame_rate"] = .number(b) }
-            if let l = z.tracks, p["tracks"] == nil { p["tracks"] = .list(l.map { .whole($0) }) }
-            a.parameter = p.isEmpty ? nil : p
-        }
+        guard let creation = readInto(JobCreation.self, context, k, content) else { return }
         let catalog = services.catalog
-        let creation = a
         let pool = services.pool
         // convert_video reads the DVD title first (opens the disc image, outside the lock)
         let p = context.eventLoop.makePromise(of: (Job, Bool).self)
@@ -137,21 +129,24 @@ extension RequestHandler {
         }
     }
 
-    func jobsList(_ context: ChannelHandlerContext, _ k: HTTPRequestHead) {
+    /// The profile whose age rating applies to the jobs; a converter works for every title.
+    static func jobsProfile(_ t: AccessGrant.Token, _ d: Services) throws -> ProfileLine? { t.isConverter ? nil : try profile(t, d) }
+
+    func jobsList(_ context: ChannelHandlerContext, _ k: HTTPRequestHead, _ t: AccessGrant.Token) {
         let q = Query(k.uri)
         guard let (limit, fromPoint) = page(context, k, q) else { return }
         let status = q.all("status").map(JobStatus.init(rawValue:))
         let kind = q.earliest("kind").map(JobKind.init(rawValue:))
-        let catalog = services.catalog
-        inPool(context, k, { try catalog.jobs(status: status, kind: kind, limit: limit, fromPoint: fromPoint, now: Posix.now) }) { l in
+        let catalog = services.catalog, d = services
+        inPool(context, k, { try catalog.jobs(status: status, kind: kind, limit: limit, fromPoint: fromPoint, now: Posix.now, profile: try Self.jobsProfile(t, d)) }) { l in
             self.json(context, k, .ok, JSON.encode(l))
         }
     }
 
-    func jobRead(_ context: ChannelHandlerContext, _ k: HTTPRequestHead, _ id: String) {
+    func jobRead(_ context: ChannelHandlerContext, _ k: HTTPRequestHead, _ id: String, _ t: AccessGrant.Token) {
         guard let n = jobNumber(context, k, id) else { return }
-        let catalog = services.catalog
-        inPool(context, k, { try catalog.job(n) }) { a in
+        let catalog = services.catalog, d = services
+        inPool(context, k, { try catalog.job(n, profile: try Self.jobsProfile(t, d)) }) { a in
             guard let a else { return self.failure(context, k, .notFound, "not_found", Message("job_unknown", ["job_id": .text(id)])) }
             self.json(context, k, .ok, JSON.encode(a))
         }
@@ -432,7 +427,35 @@ extension RequestHandler {
 
     // MARK: Events (SSE)
 
+    /// Whether the profile of the token has an age rating now. In the pool; if it cannot be read, yes.
+    private static func limited(_ t: AccessGrant.Token, _ d: Services) -> Bool { (try? !profile(t, d).seesEverything) ?? true }
+
     func events(_ context: ChannelHandlerContext, _ k: HTTPRequestHead, _ token: AccessGrant.Token) {
+        // Only catching up needs the profile beforehand
+        guard k.headers.contains(name: "last-event-id") else { return events(context, k, token, limited: true) }
+        let d = services
+        inPool(context, k, { Self.limited(token, d) }) { limited in
+            guard context.channel.isActive else { return }
+            self.events(context, k, token, limited: limited)
+        }
+    }
+
+    /// Keeps the order of a stream while the form of an event is decided in the pool. Only on the event loop of the stream.
+    private final class EventOrder: @unchecked Sendable {
+        private var last: EventLoopFuture<Void>?
+
+        func now(_ work: @escaping @Sendable () -> Void) {
+            if let last { last.whenComplete { _ in work() } } else { work() }
+        }
+
+        func after(_ f: EventLoopFuture<Bool>, _ work: @escaping @Sendable (Bool) -> Void) {
+            let own = (last ?? f.eventLoop.makeSucceededVoidFuture()).flatMap { f }.recover { _ in true }.map(work)
+            last = own
+            own.whenComplete { _ in if self.last === own { self.last = nil } }
+        }
+    }
+
+    private func events(_ context: ChannelHandlerContext, _ k: HTTPRequestHead, _ token: AccessGrant.Token, limited: Bool) {
         let q = Query(k.uri)
         let types = q.all("types")
         var h = HTTPHeaders()
@@ -442,17 +465,22 @@ extension RequestHandler {
         writeHeader(context, k, .ok, h)
         let channel = context.channel
         let loop = context.eventLoop
-        let sendMessage: @Sendable ([UInt8]) -> Void = { block in
-            loop.assumeIsolated().execute {
-                guard channel.isActive else { return }
-                channel.writeAndFlush(HTTPServerResponsePart.body(.byteBuffer(channel.allocator.buffer(bytes: block))), promise: nil)
-            }
+        let v1 = legacyV1
+        let write: @Sendable ([UInt8]) -> Void = { block in
+            guard channel.isActive else { return }
+            let block = v1 ? LegacyV1.eventBlock(block) : block
+            channel.writeAndFlush(HTTPServerResponsePart.body(.byteBuffer(channel.allocator.buffer(bytes: block))), promise: nil)
+        }
+        let order = EventOrder(), d = services
+        let sendMessage: @Sendable ([UInt8]) -> Void = { block in loop.execute { order.now { write(block) } } }
+        let choose: Events.Choice = { full, short in
+            loop.execute { order.after(d.pool.runIfActive(eventLoop: loop) { Self.limited(token, d) }) { write($0 ? short : full) } }
         }
         // Revoked or unpaired: stream closed; the next login gets 401.
         let closeNow: @Sendable () -> Void = { channel.close(promise: nil) }
         let (subscription, catchUp, earliest) = services.events.subscribe(types: types, last: k.headers.first(name: "last-event-id"),
-                                                                     loop: loop, token: token.number, device: token.device,
-                                                                     closeNow: closeNow, sendMessage)
+                                                                     loop: loop, token: token.number, device: token.device, limited: limited,
+                                                                     closeNow: closeNow, choose: choose, sendMessage)
         self.subscription = subscription
         if earliest, let g = token.device { deviceConnection(g, connected: true) }
         // Keep reading so that the client closing shows up immediately (device `connected`). The
@@ -472,6 +500,7 @@ extension RequestHandler {
         // If a restart is pending, a client that opens its stream only now learns about it too (with the remaining time)
         // (when catching up with `Last-Event-ID` the event itself is in the blocks; `at` gives the time there)
         if case .blocks = catchUp {} else if let b = services.events.announcementBlock(types: types) { start += b }
+        if v1 { start = LegacyV1.eventBlock(start) }
         context.writeAndFlush(wrapOutboundOut(.body(.byteBuffer(context.channel.allocator.buffer(bytes: start)))), promise: nil)
         let live = Array(": alive\n\n".utf8)
         heartbeat = loop.scheduleRepeatedTask(initialDelay: .seconds(services.heartbeatSeconds),
@@ -494,12 +523,6 @@ extension RequestHandler {
 struct ClaimKinds: Decodable {
     struct Can: Decodable { var kinds: [JobKind]? }
     var supports: Can?
-}
-
-/// `ConversionTarget.frame_rate` and `.tracks` from protocol 3 (not yet in the package on main).
-struct TargetAddition: Decodable {
-    struct Target: Decodable { var frameRate: Double?; var tracks: [Int]? }
-    var target: Target?
 }
 
 /// `JobMessage.result_path` from protocol 3 (not yet in the CineviaProtocol package on main).

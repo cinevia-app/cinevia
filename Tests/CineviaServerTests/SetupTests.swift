@@ -170,6 +170,39 @@ struct SetupTests {
         }
     }
 
+    /// A damaged `sources.json` is not "no sources": the sources come back from the catalog, their titles stay, the
+    /// damaged file is kept as a copy before the first change writes a new one.
+    @Test func damagedSourcesFileIsReported() async throws {
+        try await withTempDirectory { v in
+            let data = v + "/data", file = data + "/sources.json"
+            for n in ["one", "two", "three"] { try writeFile(v + "/\(n)/Film \(n).mkv", Array(n.utf8)) }
+            try FileManager.default.createDirectory(atPath: data, withIntermediateDirectories: true)
+            let k = try Catalog(path: data + "/catalog.sqlite")
+            k.sidecarsOn = false
+            let first = SourceManagement(configured: [], dataDirectory: data)
+            _ = try first.add(v + "/one")
+            _ = try first.add(v + "/two")
+            try await k.ingest(first.sources)
+            let ids = try k.variantIds()
+            #expect(ids.count == 2)
+
+            let damaged = Array(try Data(contentsOf: URL(fileURLWithPath: file)).dropLast(20))
+            try writeFile(file, damaged)
+            let m = SourceManagement(configured: [], dataDirectory: data)
+            #expect(m.damaged && m.sources.isEmpty)
+            #expect(m.recover(try k.knownSources()) == [v + "/one", v + "/two"])   // as in `serve`
+            try await k.ingest(m.sources)
+            #expect(try k.variantIds() == ids && k.count == 2)
+            #expect(try Array(Data(contentsOf: URL(fileURLWithPath: file))) == damaged)   // reading alone changes nothing
+
+            _ = try m.add(v + "/three")
+            #expect(SourceManagement.readFile(file) == [v + "/one", v + "/two", v + "/three"])
+            #expect(try Array(Data(contentsOf: URL(fileURLWithPath: file + ".damaged"))) == damaged)
+            #expect(!SourceManagement(configured: [], dataDirectory: data).damaged)
+            #expect(!SourceManagement(configured: [], dataDirectory: v + "/one").damaged)   // no file at all
+        }
+    }
+
     @Test func waitingPairingsWithCode() async throws {
         try await HTTPTests.withServer { u in
             let p = try await HTTPTests.curl(u, "/api/v2/pairing", Self.json(#"{"device_name":"Living Room","device_kind":"tv","platform":"tvos"}"#), register: false)

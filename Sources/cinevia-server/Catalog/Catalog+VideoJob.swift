@@ -23,8 +23,13 @@ extension Catalog {
     static let crfStandard = 18
 
     /// Before `jobCreate`: for `convert_video` read the DVD title of the variant and complete `parameter`
-    /// (opening the disc image takes time, hence outside the lock). Other kinds unchanged.
-    func jobPrepare(_ a: JobCreation) async throws -> JobCreation {
+    /// (opening the disc image takes time, hence outside the lock). Other kinds unchanged, except that the
+    /// `target.frame_rate` and `target.tracks` of the protocol move to `parameter`, where the server keeps them; a value
+    /// already there (the older place) stays.
+    func jobPrepare(_ requested: JobCreation) async throws -> JobCreation {
+        var a = requested
+        if let r = a.target?.frameRate, a.parameter?["frame_rate"] == nil { a.parameter = a.parameter ?? [:]; a.parameter?["frame_rate"] = .number(r) }
+        if let t = a.target?.tracks, a.parameter?["tracks"] == nil { a.parameter = a.parameter ?? [:]; a.parameter?["tracks"] = .list(t.map { .whole($0) }) }
         if a.kind == .backdrop { return try await backgroundPrepare(a) }
         if Self.companionAudioRequested(a) { return try await companionAudioPrepare(a) }
         guard a.kind == .convertVideo || a.kind == .thumbnail else { return a }

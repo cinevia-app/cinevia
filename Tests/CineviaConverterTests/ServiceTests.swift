@@ -738,7 +738,7 @@ struct LongRunTests {
                 }
                 try await d.run(once: true)
                 #expect(search.all.count == 3)
-                #expect(log.all.first?.contains("ffmpeg is missing (Raspberry Pi and Debian: sudo apt install ffmpeg") == true, "\(log.all)")
+                #expect(log.all.first?.contains("ffmpeg is missing (Raspberry Pi and Debian: sudo apt update && sudo apt install -y ffmpeg") == true, "\(log.all)")
                 #expect(log.all.filter { $0.contains("ffmpeg is missing") }.count == 1)
                 #expect(x.with { x.messages.last?.status } == .done)
                 // while waiting, one message per round to the server that ffmpeg is missing (server session 33), and tesseract

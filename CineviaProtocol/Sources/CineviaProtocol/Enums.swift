@@ -318,6 +318,21 @@ public struct SourceLinkKind: OpenEnum {
     public static let known: [Self] = [.folder, .file]
 }
 
+/// Why the files of a folder stay although a scan did not find them (`KeptFiles.reason`).
+public struct KeptFilesReason: OpenEnum {
+    public let rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+
+    /// A disk was mounted here and is missing now.
+    public static let notMounted: Self = "not_mounted"
+    /// The folder had files and is completely empty: disk missing, or everything deleted.
+    public static let empty: Self = "empty"
+    /// The server cannot read the folder (permissions, read error).
+    public static let unreadable: Self = "unreadable"
+
+    public static let known: [Self] = [.notMounted, .empty, .unreadable]
+}
+
 /// Why the server does not follow a link in a source (`SourceLink.reason`).
 public struct SourceLinkReason: OpenEnum {
     public let rawValue: String
@@ -632,8 +647,12 @@ public struct ErrorCode: OpenEnum {
     public static let kidsAreaOff: Self = "kids_area_off"
     /// Unlock with the parent PIN first (403).
     public static let parentPinNeeded: Self = "parent_pin_needed"
+    /// The time rules of the child do not allow playing now (403).
+    public static let kidsTimeOver: Self = "kids_time_over"
+    /// Exceptions for today need time rules that are on (409).
+    public static let kidsTimesOff: Self = "kids_times_off"
 
-    public static let known: [Self] = [.invalidRequest, .notRegistered, .originRejected, .permissionMissing, .notFound, .titleLocked, .etagStale, .deviceUnreachable, .sourceUnreachable, .scanRunning, .progressStale, .pairingExpired, .codeWrong, .notSupported, .formatNotAvailable, .subtitleBeingRead, .methodNotAllowed, .rangeUnsatisfiable, .fileUnreadable, .fileMoving, .tooManyRequests, .variantPresent, .jobNotAssigned, .jobReassigned, .jobFinished, .jobNotRetryable, .alreadySetUp, .onlyLocalNetwork, .noUpdate, .updateRunning, .streamRunning, .channelUnreachable, .channelWithoutTls, .channelTrustConfiguration, .channelFingerprintMismatch, .sourceOverlap, .sourceFixed, .notCompatible, .tokenRenewed, .ageRating, .pinWrong, .profileStandard, .kidsAreaOff, .parentPinNeeded, .internalValue]
+    public static let known: [Self] = [.invalidRequest, .notRegistered, .originRejected, .permissionMissing, .notFound, .titleLocked, .etagStale, .deviceUnreachable, .sourceUnreachable, .scanRunning, .progressStale, .pairingExpired, .codeWrong, .notSupported, .formatNotAvailable, .subtitleBeingRead, .methodNotAllowed, .rangeUnsatisfiable, .fileUnreadable, .fileMoving, .tooManyRequests, .variantPresent, .jobNotAssigned, .jobReassigned, .jobFinished, .jobNotRetryable, .alreadySetUp, .onlyLocalNetwork, .noUpdate, .updateRunning, .streamRunning, .channelUnreachable, .channelWithoutTls, .channelTrustConfiguration, .channelFingerprintMismatch, .sourceOverlap, .sourceFixed, .notCompatible, .tokenRenewed, .ageRating, .pinWrong, .profileStandard, .kidsAreaOff, .parentPinNeeded, .kidsTimeOver, .kidsTimesOff, .internalValue]
 }
 
 /// Code of a reason during negotiation (`Reason.code`, list of the examples).

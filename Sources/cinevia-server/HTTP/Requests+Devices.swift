@@ -17,34 +17,34 @@ extension RequestHandler {
         return n
     }
 
-    /// Protocol form with connection and last state.
-    func device(_ g: AccessGrant.Device) -> Device {
-        Self.device(g, catalog: services.catalog, events: services.events, control: services.control)
+    /// Protocol form with connection and last state, as the profile of `t` may see it. Call in the pool.
+    static func device(_ g: AccessGrant.Device, _ t: AccessGrant.Token, _ d: Services) throws -> Device {
+        try device(g, catalog: d.catalog, events: d.events, control: d.control, for: try profile(t, d))
     }
 
     /// Also for MCP (`list_devices`, `cinevia://devices`).
-    static func device(_ g: AccessGrant.Device, catalog: Catalog, events: Events, control: Control) -> Device {
+    static func device(_ g: AccessGrant.Device, catalog: Catalog, events: Events, control: Control, for p: ProfileLine) throws -> Device {
         let f = g.capabilities.flatMap { try? JSON.decode(Capabilities.self, Array($0.utf8)) }
         return Device(id: g.id, name: g.name, kind: DeviceKind(rawValue: g.kind), platform: g.platform,
                       status: g.paired ? .paired : .unpaired, connected: events.connected(g.number), lastConnected: g.lastConnected.map(TimeFormat.iso),
-                      controllable: g.paired, capabilities: f, state: control.state(g.number),
+                      controllable: g.paired, capabilities: f, state: try control.state(g.number).map { try catalog.shown($0, for: p) },
                       profileId: (try? catalog.effectiveProfile(g.profile))?.id,
                       mayInvite: g.mayInvite ? true : nil, awayAllowed: g.awayAllowed ? true : nil, guest: g.guest ? true : nil)
     }
 
-    func devicesList(_ context: ChannelHandlerContext, _ k: HTTPRequestHead) {
-        let access = services.access
-        inPool(context, k, { try access.devices() }) { list in
-            self.json(context, k, .ok, JSON.encode(Listing(list.map(self.device))))
+    func devicesList(_ context: ChannelHandlerContext, _ k: HTTPRequestHead, _ t: AccessGrant.Token) {
+        let d = services
+        inPool(context, k, { try d.access.devices().map { try Self.device($0, t, d) } }) { list in
+            self.json(context, k, .ok, JSON.encode(Listing(list)))
         }
     }
 
-    func deviceRead(_ context: ChannelHandlerContext, _ k: HTTPRequestHead, _ id: String) {
+    func deviceRead(_ context: ChannelHandlerContext, _ k: HTTPRequestHead, _ id: String, _ t: AccessGrant.Token) {
         guard let n = deviceNumber(context, k, id) else { return }
-        let access = services.access
-        inPool(context, k, { try access.device(number: n) }) { g in
+        let d = services
+        inPool(context, k, { try d.access.device(number: n).map { try Self.device($0, t, d) } }) { g in
             guard let g else { return self.failure(context, k, .notFound, "not_found", Message("device_unknown", ["device_id": .text(id)])) }
-            self.json(context, k, .ok, JSON.encode(self.device(g)))
+            self.json(context, k, .ok, JSON.encode(g))
         }
     }
 
@@ -81,7 +81,7 @@ extension RequestHandler {
             self.services.logger.notice("Device \(id): \(text) (by \(t.id))")
             self.services.audit.writeFile("device_released", from: t.id, target: id, text)
             guard a.name == nil, a.capabilities == nil, a.profileId == nil else { return next() }
-            self.deviceRead(context, k, id)
+            self.deviceRead(context, k, id, t)
         }
     }
 
@@ -91,27 +91,21 @@ extension RequestHandler {
         if let choice = a.profileId {
             guard t.may(.control) else { return failure(context, k, .forbidden, "permission_missing", Message("permission_needed", ["permission": .text("control")])) }
             return profileChange(context, k, choice, pin: a.pin, from: t, device: n) {
-                guard a.name != nil || a.capabilities != nil else {
-                    let access = self.services.access
-                    return self.inPool(context, k, { try access.device(number: n) }) { g in
-                        guard let g else { return self.failure(context, k, .notFound, "not_found", Message("device_unknown", ["device_id": .text(id)])) }
-                        self.json(context, k, .ok, JSON.encode(self.device(g)))
-                    }
-                }
-                self.deviceChangeWithoutProfile(context, k, id, n, a)
+                guard a.name != nil || a.capabilities != nil else { return self.deviceRead(context, k, id, t) }
+                self.deviceChangeWithoutProfile(context, k, id, n, a, t)
             }
         }
-        deviceChangeWithoutProfile(context, k, id, n, a)
+        deviceChangeWithoutProfile(context, k, id, n, a, t)
     }
 
-    private func deviceChangeWithoutProfile(_ context: ChannelHandlerContext, _ k: HTTPRequestHead, _ id: String, _ n: Int64, _ a: DeviceChange) {
+    private func deviceChangeWithoutProfile(_ context: ChannelHandlerContext, _ k: HTTPRequestHead, _ id: String, _ n: Int64, _ a: DeviceChange, _ t: AccessGrant.Token) {
         let name = a.name?.withoutBorder(" ")
         if let name, name.isEmpty || name.count > 64 { return invalid(context, k, "name", Message("length", ["from": .whole(1), "to": .whole(64)])) }
         let f = a.capabilities.map { String(decoding: JSON.encode($0), as: UTF8.self) }
-        let access = services.access
-        inPool(context, k, { try access.deviceChange(number: n, name: name, capabilities: f) }) { g in
+        let d = services
+        inPool(context, k, { try d.access.deviceChange(number: n, name: name, capabilities: f).map { try Self.device($0, t, d) } }) { g in
             guard let g else { return self.failure(context, k, .notFound, "not_found", Message("device_unknown", ["device_id": .text(id)])) }
-            self.json(context, k, .ok, JSON.encode(self.device(g)))
+            self.json(context, k, .ok, JSON.encode(g))
         }
     }
 
@@ -130,15 +124,16 @@ extension RequestHandler {
         }
     }
 
-    func playbackStart(_ context: ChannelHandlerContext, _ k: HTTPRequestHead, _ id: String, _ content: [UInt8]) {
+    func playbackStart(_ context: ChannelHandlerContext, _ k: HTTPRequestHead, _ id: String, _ content: [UInt8], _ t: AccessGrant.Token) {
         guard let n = deviceNumber(context, k, id) else { return }
         guard let start = readInto(PlaybackStart.self, context, k, content) else { return }
-        if let p = start.position, p < 0 { return invalid(context, k, "position", Message("not_negative")) }
+        if let p = start.position, !(p >= 0) { return invalid(context, k, "position", Message("not_negative")) }
+        if let p = start.position, !PlaybackSeconds.plausible(p) { return invalid(context, k, "position", PlaybackSeconds.message) }
         guard let title = AccessGrant.number(start.titleId, prefix: "tit-") else {
             return failure(context, k, .notFound, "not_found", Message("title_unknown", ["title_id": .text(start.titleId)]))
         }
         let file = start.fileId.map { AccessGrant.number($0, prefix: "dat-") ?? -1 }
-        let catalog = services.catalog, access = services.access
+        let catalog = services.catalog, access = services.access, d = services
         inPool(context, k, { () throws -> (Message?, Double?) in
             guard try access.device(number: n) != nil else { return (Message("device_unknown", ["device_id": .text(id)]), nil) }
             guard try catalog.titleRaw(title) != nil else { return (Message("title_unknown", ["title_id": .text(start.titleId)]), nil) }
@@ -147,6 +142,9 @@ extension RequestHandler {
                     return (Message("file_not_from_title", ["file_id": .text(start.fileId ?? ""), "title_id": .text(start.titleId)]), nil)
                 }
             }
+            // The caller's own age rating: a child does not start a locked film on another device
+            let own = try Self.profile(t, d)
+            guard try catalog.sees(own, title: title) else { return (Message("age_rating", ["profile": .text(own.name)]), nil) }
             // Profile of the target device: age rating and saved progress (without position)
             let profile = try catalog.effectiveProfile(try access.profileNumber(device: n))
             guard try catalog.sees(profile, title: title) else { return (Message("age_rating", ["profile": .text(profile.name)]), nil) }
@@ -173,8 +171,11 @@ extension RequestHandler {
             return ("command", Message("value_unknown_known", ["value": .text(b.command.rawValue), "known": .list(DeviceCommand.known.map { .text($0.rawValue) })]))
         }
         return switch b.command {
-        case .jump where (b.position ?? -1) < 0: needs("position")
+        case .jump where !((b.position ?? -1) >= 0): needs("position")
+        case .jump where !PlaybackSeconds.plausible(b.position!): ("position", PlaybackSeconds.message)
         case .relative where b.seconds == nil: needs("seconds")
+        case .relative where !PlaybackSeconds.plausible(b.seconds!):
+            ("seconds", Message("range_seconds", ["from": .whole(-PlaybackSeconds.atMost), "to": .whole(PlaybackSeconds.atMost)]))
         case .chapters where (b.chapters ?? 0) < 1: needs("chapters")
         case .audioTrack where b.track == nil: needs("track")
         case .volume where !(0...1).contains(b.value ?? -1): needs("value")
@@ -215,8 +216,15 @@ extension RequestHandler {
         guard let z = readInto(PlaybackState.self, context, k, content) else { return }
         guard z.status.isKnown else { return invalid(context, k, "status", Message("value_unknown", ["value": .text(z.status.rawValue)])) }
         if let l = z.volume, !(0...1).contains(l) { return invalid(context, k, "volume", Message("range_between", ["from": .whole(0), "to": .whole(1)])) }
+        // Slightly negative is normal at the start of a film
+        for (field, s) in [("position", z.position), ("duration", z.duration)] {
+            if let s, !PlaybackSeconds.plausible(s) { return invalid(context, k, field, PlaybackSeconds.message) }
+        }
         services.control.report(n, z)
-        services.events.sendMessage(.playbackState, ["device_id": .text(id), "state": (try? JSONValue.off(z)) ?? .null])
+        func data(_ z: PlaybackState) -> [String: JSONValue] { ["device_id": .text(id), "state": (try? JSONValue.off(z)) ?? .null] }
+        var limited = z
+        limited.message = nil
+        services.events.sendMessage(.playbackState, data(z), limited: z.message == nil ? nil : data(limited))
         respond(context, k, .noContent, HTTPHeaders(), body: [])
     }
 }

@@ -12,6 +12,9 @@ extension Catalog {
     static let measurementAtMost = 10
 
     /// Movie duration of a `convert_video` job in seconds from its parameters (`only_seconds` shortens it).
+    /// `t` plus a duration from a report or a job, at most 100 years: a converter may name any number, and the schedule adds many of them.
+    static func later(_ t: Int64, _ seconds: Double) -> Int64 { t + Int64(saturating: min(max(seconds, 0), 3_200_000_000)) }
+
     static func movieSeconds(_ creation: JobCreation) -> Double? {
         let duration = creation.parameter?["duration"]?.number, only = creation.parameter?["only_seconds"]?.number
         switch (duration, only) {
@@ -82,7 +85,7 @@ extension Catalog {
             }
             let queue = try waitQueue().filter { waiting[$0] != nil }
             u.runningSince = running.compactMap(\.since).min().map(TimeFormat.iso)
-            u.nextDone = running.compactMap(\.rest).min().map { now + Int64($0.rounded()) }.map(TimeFormat.iso)
+            u.nextDone = running.compactMap(\.rest).min().map { Self.later(now, $0.rounded()) }.map(TimeFormat.iso)
             u.movieSeconds = running.reduce(0) { $0 + $1.movie } + waiting.values.reduce(0) { $0 + ($1.movie ?? 0) }
             if let tempo {
                 u.remainingTime = (running.reduce(0) { $0 + ($1.rest ?? $1.movie / tempo) } + waiting.values.reduce(0) { $0 + ($1.movie ?? 0) / tempo }).rounded()
@@ -91,7 +94,7 @@ extension Catalog {
             // Simulate the schedule: slots (concurrent, otherwise as many as are running now, at least one),
             // night window and daily limit; running jobs compute to completion beyond the window
             let spacesCount = conversionConcurrent ?? max(1, running.count)
-            var spaces: [Int64?] = running.map { $0.rest.map { now + Int64($0) } }.sorted { ($0 ?? .max) < ($1 ?? .max) }
+            var spaces: [Int64?] = running.map { $0.rest.map { Self.later(now, $0) } }.sorted { ($0 ?? .max) < ($1 ?? .max) }
             if spaces.count < spacesCount { spaces += Array(repeating: now, count: spacesCount - spaces.count) }
             var perDayCounted: [Int64: Int] = [day: u.startedToday]
             var end: Int64? = spaces.compactMap { $0 }.max() ?? now
@@ -117,7 +120,7 @@ extension Catalog {
                 }
                 if waiting[n]?.started != true { perDayCounted[NightWindow.startOfDay(t, window), default: 0] += 1 }
                 guard let tempo, let movie = waiting[n]?.movie else { end = nil; spaces[0] = nil; continue }
-                spaces[0] = t + Int64((movie / tempo).rounded())
+                spaces[0] = Self.later(t, (movie / tempo).rounded())
                 end = end.map { max($0, spaces[0]!) }
             }
             if tempo != nil, let end, !(queue.isEmpty && running.isEmpty) { u.eta = TimeFormat.iso(end) }
@@ -135,7 +138,7 @@ extension Catalog {
                     videoDuration += p.decimalOrNil(2) ?? 0
                 }
             }
-            if videoDuration > 0, u.movieSeconds > 0 { u.spaceEstimated = Int64(Double(u.usedVideo) / videoDuration * u.movieSeconds) }
+            if videoDuration > 0, u.movieSeconds > 0 { u.spaceEstimated = Int64(saturating: Double(u.usedVideo) / videoDuration * u.movieSeconds) }
 
             // Free space on the sources of the open originals (the result lands there next to the disc image)
             let q = try db.instruction("""

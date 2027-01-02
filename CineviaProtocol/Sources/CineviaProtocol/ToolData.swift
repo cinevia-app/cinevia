@@ -63,7 +63,9 @@ public enum ToolData {
         public static let continueWatching = "continue_watching"
         public static let logRead = "read_log"
         public static let prepareAction = "prepare_action"
-        public static let onlyServer = [diagnosis, reportCreate, pairingsWaiting, state, help, devicesList, jobsList, continueWatching, logRead, prepareAction]
+        /// Performance check: state of the machine, stored checks and stalls (`GET /performance/machine`, `/reports`).
+        public static let performanceRead = "read_performance"
+        public static let onlyServer = [diagnosis, reportCreate, pairingsWaiting, state, help, devicesList, jobsList, continueWatching, logRead, prepareAction, performanceRead]
 
         public static let all = [titleSearch, titleCheck, matchSet, matchConfirm, sourceScan,
                                   playbackStart, playbackControl, openMatches, jobCreate,

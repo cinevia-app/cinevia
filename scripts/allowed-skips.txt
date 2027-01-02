@@ -1,0 +1,42 @@
+# Tests that may be skipped in the CI: `Module.Suite/test() | reason`, checked by scripts/check-skipped-tests.py.
+# Never add a test that only misses ffmpeg or the generated media: the jobs provide both (scripts/ci-ffmpeg.sh, check/test-media.sh).
+
+# Real discs and movies
+CineviaCoreTests.BlurayDiscImageTests/clipsAndEntryPoints() | real disc image in ~/Testdaten, copyrighted, not on the runner
+CineviaCoreTests.BlurayDiscImageTests/mainMovie() | real disc image in ~/Testdaten, copyrighted, not on the runner
+CineviaCoreTests.DVDTests/gattacaFromTheDiscImage() | real disc image in ~/Testdaten, copyrighted, not on the runner
+CineviaCoreTests.DVDTests/gattacaStructure() | real disc image in ~/Testdaten, copyrighted, not on the runner
+CineviaCoreTests.RealDiscImagesTests/blurayAgainstMacOS() | real disc image in ~/Testdaten, copyrighted, not on the runner
+CineviaCoreTests.RealDiscImagesTests/dvdUDDiscoveryISOBridgeAgainstMacOS() | real disc image in ~/Testdaten, copyrighted, not on the runner
+CineviaCoreTests.RealDiscImagesTests/readsStructureStrict(path:) | real disc image in ~/Testdaten, copyrighted, not on the runner
+CineviaCoreTests.TitleStreamTests/gattacaOverFourVOBs() | real disc image in ~/Testdaten, copyrighted, not on the runner
+CineviaServerTests.ContentTests/chapterOneBluray() | real disc image in ~/Testdaten, copyrighted, not on the runner
+CineviaServerTests.HLSDiscImageTests/realBluray() | real disc image in ~/Testdaten, copyrighted, not on the runner
+CineviaServerTests.MatchTests/realDiscImage() | real disc image in ~/Testdaten, copyrighted, not on the runner
+CineviaServerTests.ThumbnailTests/overHTTP() | real disc image in ~/Testdaten, copyrighted, not on the runner
+CineviaServerTests.TitleUnitTests/techFromBlurayDiscImage() | real disc image in ~/Testdaten, copyrighted, not on the runner
+CineviaServerTests.TitleUnitTests/techRealMovies() | real movies in ~/Testdaten, copyrighted, not on the runner
+CineviaServerTests.VideoJobTests/batch() | real disc image in ~/Testdaten, copyrighted, not on the runner
+CineviaServerTests.VideoJobTests/createWaitQueueClaim() | real disc image in ~/Testdaten, copyrighted, not on the runner
+CineviaServerTests.VideoJobTests/enqueueOverREST() | real disc image in ~/Testdaten, copyrighted, not on the runner
+CineviaServerTests.VideoJobTests/parameterFromTheIFO() | real disc image in ~/Testdaten, copyrighted, not on the runner
+
+# A real server
+CineviaServerTests.PiDiscImageTests/discImageFromPi(_:) | disc images on a real server, needs PI_URL and CHECK_TOKEN
+CineviaServerTests.PiDiscImageTests/hlsFromPi(_:) | disc images on a real server, needs PI_URL and CHECK_TOKEN
+
+# Network
+CineviaServerTests.LookupTests/realWikidata() | asks the live Wikidata, only with CINEVIA_NETWORK=1
+CineviaServerTests.MetadataTests/realWikidata() | asks the live Wikidata, only with CINEVIA_NETWORK=1
+CineviaServerTests.WikidataLargeTests/manyObjects() | asks the live Wikidata, only with CINEVIA_NETWORK=1
+
+# Load and measurements
+CineviaMCPTests.LoadTestTests/tenThousandTitle() | load test, only with CINEVIA_LOAD=1
+CineviaServerTests.LoadTestTests/tenThousandTitle() | load test, only with CINEVIA_LOAD=1
+CineviaServerTests.IngestCostTests/techChecksumsAndIdle() | measurement, only with CINEVIA_MEASURE=1
+
+# Tools and systems the runner does not have
+CineviaConverterTests.TextRecognitionTests/realTesseract() | tesseract is not on the runner, and there is no pinned portable build for macOS
+CineviaCoreTests.StreamTests/channelsLikeFfprobe(_:) | clips of your own, named in CHANNEL_FILES
+CineviaServerTests.ProcReadTests/realProcFiles() | /proc exists only on Linux
+CineviaServerTests.ConversionTargetTests/rootSeesAcl() | Linux as root only, with the package acl and the user of the service

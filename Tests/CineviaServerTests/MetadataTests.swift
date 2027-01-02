@@ -191,6 +191,65 @@ struct MetadataTests {
         }
     }
 
+    /// TMDB fails for one title: it stays open, the next run fetches description and cast. What the run got is shown meanwhile.
+    @Test func failedRequestStaysOpen() async throws {
+        try await withTempDirectory { v in
+            try writeFile(v + "/movies/Gattaca (1997).mkv", [4, 5])
+            let k = try Catalog(path: v + "/k.sqlite")
+            k.sidecarsOn = false
+            try await k.ingest(Catalog.sources(off: [v + "/movies"]))
+            let n = try ExportTests.number(k, "gattaca")
+            _ = try k.identityChange(n, IdentityChange(tmdbId: .set(782), wikidataId: .set("Q491800")), ifEqual: nil, from: "test", now: 1)
+            let network = NetworkFallback([("Q491800", .init(status: 200, body: Array(metadataSparqlResponse.utf8))),
+                                   ("api.themoviedb.org", .init(status: 200, body: Array(#"{"overview": "Plot from TMDB"}"#.utf8)))])
+            let normal = network.fetcher()
+            let store = try Store(directory: v)
+            store.pauseWithoutSpec = 0
+            store.fetcher = { u, h, z in
+                if u.contains("themoviedb") { throw Fetch.Problem.time }
+                return try await normal(u, h, z)
+            }
+            let a = Lookup(store: store, tmdbKey: "key")
+            #expect(await k.metadataFetch(a).failure != nil)
+            #expect(try k.title(n, reachable: [:], language: "de")?.0.metadata?.director == ["Andrew Niccol"])   // from Wikidata
+
+            store.fetcher = normal
+            let r = await k.metadataFetch(a)
+            #expect(r.fetched == 1 && r.failure == nil, "\(r)")
+            #expect(try k.title(n, reachable: [:], language: "de")?.0.metadata?.content == "Plot from TMDB")
+            #expect(await k.metadataFetch(a).fetched == 0)
+        }
+    }
+
+    /// The same for the query of a single episode at Wikidata; a series without an answer of its own does not matter.
+    @Test func failedEpisodeQueryStaysOpen() async throws {
+        try await withTempDirectory { v in
+            try writeFile(v + "/movies/Part one.mkv", [2, 3])
+            let k = try Catalog(path: v + "/k.sqlite")
+            k.sidecarsOn = false
+            try await k.ingest(Catalog.sources(off: [v + "/movies"]))
+            let n = try ExportTests.number(k, "part one")
+            _ = try k.identityChange(n, IdentityChange(kind: .episode, series: .set(SeriesReference(wikidataId: "Q903", title: "Series", season: 1, episode: 1))),
+                                     ifEqual: nil, from: "test", now: 1)
+            let title = #"{"results":{"bindings":[{"episode":{"value":"http://www.wikidata.org/entity/Q904"},"p":{"value":"title"},"value":{"value":"Pilot"},"language":{"value":"en"}}]}}"#
+            let network = NetworkFallback([("P4908", .init(status: 200, body: Array(title.utf8))),
+                                           ("query.wikidata.org", .init(status: 200, body: Array(emptySparqlResponse.utf8)))])
+            let normal = network.fetcher()
+            let store = try Store(directory: v)
+            store.pauseWithoutSpec = 0
+            store.fetcher = { u, h, z in
+                if u.contains("P4908") { return .init(status: 503, body: []) }
+                return try await normal(u, h, z)
+            }
+            let a = Lookup(store: store, tmdbKey: nil)
+            var r = await k.metadataFetch(a)
+            #expect(r.failure != nil && r.fetched == 0, "\(r)")
+            store.fetcher = normal
+            r = await k.metadataFetch(a)
+            #expect(r.failure == nil && r.fetched == 1 && r.withData == 1, "\(r)")
+        }
+    }
+
     @Test(.enabled(if: ProcessInfo.processInfo.environment["CINEVIA_NETWORK"] == "1"))
 
     func realWikidata() async throws {

@@ -232,7 +232,7 @@ enum Negotiate {
     }
 
     static func number(_ d: Double) -> String {
-        d.rounded() == d ? String(Int(d)) : String((d * 1000).rounded() / 1000)
+        d.rounded() == d ? String(Int(saturating: d)) : String((d * 1000).rounded() / 1000)
     }
 
     /// Assesses a variant. `hls`: the server can repackage this file as HLS; `hlsWithoutAudio`: it

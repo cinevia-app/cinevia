@@ -38,6 +38,16 @@ and check point S50 (check CLI; sends only requests that must be rejected).
 | GET | `/away` | `manage` | 401 | 403 | 403 | 403 | 403 | 403 | through | 403 | 403 | access from the internet as configured |
 | PATCH | `/away` | `manage` | 401 | 403 | 403 | 403 | 403 | 403 | through | 403 | 403 | opens or closes the away port, only at home |
 | POST | `/away/check` | `manage` | 401 | 403 | 403 | 403 | 403 | 403 | through | 403 | 403 | asks the check service, only on request |
+| GET | `/performance/machine` | `read` | 401 | through | 403 | 403 | 403 | 403 | 403 | 403 | 403 | state of the server's machine, only at home |
+| POST | `/performance/runs` | `play` | 401 | 403 | through | 403 | 403 | 403 | 403 | 403 | 403 | start a performance check; 409 while another one or a film is running |
+| GET | `/performance/runs/{run_id}` | `play` | 401 | 403 | through | 403 | 403 | 403 | 403 | 403 | 403 | small answer for measuring the response time; only the device that started it |
+| DELETE | `/performance/runs/{run_id}` | `play` | 401 | 403 | through | 403 | 403 | 403 | 403 | 403 | 403 | check finished |
+| POST | `/performance/runs/{run_id}/disks` | `play` | 401 | 403 | through | 403 | 403 | 403 | 403 | 403 | 403 | reads from every source, writes nothing |
+| GET | `/performance/runs/{run_id}/memory` | `play` | 401 | 403 | through | 403 | 403 | 403 | 403 | 403 | 403 | random bytes from memory: network alone |
+| GET | `/performance/runs/{run_id}/film` | `play` | 401 | 403 | through | 403 | 403 | 403 | 403 | 403 | 403 | a piece of a random film: disk, server and network |
+| GET | `/performance/reports` | `read` | 401 | through | 403 | 403 | 403 | 403 | 403 | 403 | 403 | own device; with `manage` all devices |
+| POST | `/performance/reports` | `play` | 401 | 403 | through | 403 | 403 | 403 | 403 | 403 | 403 | result of a check or summary of a playback |
+| DELETE | `/performance/reports` | `play` | 401 | 403 | through | 403 | 403 | 403 | 403 | 403 | 403 | own device; with `manage` all devices |
 | GET | `/me` | Token | 401 | through | through | through | through | through | through | through | through |  |
 | POST | `/me/renew` | Token | 401 | through | through | through | through | through | through | through | through |  |
 | POST | `/me/away` | `play` | 401 | 403 | through | 403 | 403 | 403 | 403 | 403 | 403 | second access for outside; only a paired device released for it, only at home |
@@ -55,6 +65,9 @@ and check point S50 (check CLI; sends only requests that must be rejected).
 | POST | `/kids/profiles` | `control` | 401 | 403 | 403 | through | 403 | 403 | 403 | 403 | 403 | also needs the unlock with the parent PIN |
 | PATCH | `/kids/profiles/{profile_id}` | `control` | 401 | 403 | 403 | through | 403 | 403 | 403 | 403 | 403 | also needs the unlock with the parent PIN |
 | DELETE | `/kids/profiles/{profile_id}` | `control` | 401 | 403 | 403 | through | 403 | 403 | 403 | 403 | 403 | also needs the unlock with the parent PIN |
+| GET | `/kids/today` | `read` | 401 | through | 403 | 403 | 403 | 403 | 403 | 403 | 403 |  |
+| GET | `/kids/profiles/{profile_id}/today` | `control` | 401 | 403 | 403 | through | 403 | 403 | 403 | 403 | 403 | also needs the unlock with the parent PIN |
+| PATCH | `/kids/profiles/{profile_id}/today` | `control` | 401 | 403 | 403 | through | 403 | 403 | 403 | 403 | 403 | also needs the unlock with the parent PIN |
 | GET | `/kids/profiles/{profile_id}/releases` | `control` | 401 | 403 | 403 | through | 403 | 403 | 403 | 403 | 403 | also needs the unlock with the parent PIN |
 | GET | `/kids/releases/titles/{title_id}` | `control` | 401 | 403 | 403 | through | 403 | 403 | 403 | 403 | 403 | also needs the unlock with the parent PIN |
 | PUT | `/kids/releases/titles/{title_id}` | `control` | 401 | 403 | 403 | through | 403 | 403 | 403 | 403 | 403 | also needs the unlock with the parent PIN |

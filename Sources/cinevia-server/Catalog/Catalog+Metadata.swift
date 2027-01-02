@@ -27,6 +27,9 @@ extension Catalog {
         return "3|\(t(a.wikidataId))|\(t(a.tmdbId))|\(t(a.seriesWikidata))|\(t(a.seriesTmdb))|\(t(a.season))|\(t(a.episode))|\(tmdb ? "t" : "")"
     }
 
+    /// Before the snapshot of a title for which a request failed: shown as far as it goes, and still open.
+    static let metadataOpenMark = "open|"
+
     /// Without the lock.
     func metadataRaw(_ n: Int64) throws -> (MetadataRecord, fetched: Int64)? {
         let s = try db.instruction("SELECT data, fetched FROM metadata WHERE title = ?")
@@ -100,7 +103,9 @@ extension Catalog {
                     d.bindTo(1, n); try d.done()
                 }
                 forgetWithoutLock(title: without)
-                return Array(o.prefix(atMost))
+                // Those that already failed come last, otherwise a few that always fail would block all others
+                let failed = o.filter { statuses[$0.n] == Self.metadataOpenMark + $0.snapshot }
+                return Array((o.filter { statuses[$0.n] != Self.metadataOpenMark + $0.snapshot } + failed).prefix(atMost))
             }
         } catch {
             r.failure = "\(error)"
@@ -122,9 +127,10 @@ extension Catalog {
         }
 
         var inEpisode = 0
-        var done: [(Int64, String, MetadataRecord)] = []
+        var done: [(Int64, String, MetadataRecord)] = [], partial: [(Int64, String, MetadataRecord)] = []
         for o in open {
             var w: MetadataRecord?
+            var failed = false
             if o.request.series {
                 w = Self.episodeFromSeries(own: o.request.wikidataId.flatMap { wd[$0] }, series: o.request.seriesWikidata.flatMap { wd[$0] })
                 if let s = Lookup.validQ(o.request.seriesWikidata), let st = o.request.season, let f = o.request.episode {
@@ -140,6 +146,7 @@ extension Catalog {
                         }
                         inEpisode = 0
                     } catch {
+                        failed = true
                         inEpisode += 1
                         r.failure = "\(error)"
                     }
@@ -148,7 +155,8 @@ extension Catalog {
                 w = o.request.wikidataId.flatMap { wd[$0] }
             }
             var t: MetadataRecord?
-            do { t = try await a.tmdbMetadata(o.request); inEpisode = 0 } catch {
+            do { t = try await a.tmdbMetadata(o.request); if !failed { inEpisode = 0 } } catch {
+                failed = true
                 inEpisode += 1
                 r.failure = "\(error)"
             }
@@ -156,7 +164,8 @@ extension Catalog {
                 logger.warning("Metadata: three errors in a row (\(r.failure ?? "")), run interrupted")
                 break
             }
-            done.append((o.n, o.snapshot, Lookup.combine(w, t) ?? MetadataRecord()))
+            let m = Lookup.combine(w, t) ?? MetadataRecord()
+            if failed { partial.append((o.n, o.snapshot, m)) } else { done.append((o.n, o.snapshot, m)) }
         }
 
         do {
@@ -172,9 +181,21 @@ extension Catalog {
                         r.fetched += 1
                         if !m.empty { r.withData += 1 }
                     }
+                    // Data already there for the same IDs is at least as complete; nothing is written twice (SD card)
+                    let old = try db.instruction("SELECT snapshot FROM metadata WHERE title = ?")
+                    for (n, snapshot, m) in partial {
+                        guard try titleRaw(n) != nil else { continue }
+                        old.reset(); old.bindTo(1, n)
+                        func ids(_ s: String) -> Substring { s.drop { $0 != "|" } }
+                        let before = try old.line() ? old.text(0) : nil
+                        if let before, before == Self.metadataOpenMark + snapshot || ids(before) == ids(snapshot) { continue }
+                        s.reset()
+                        s.bindTo(1, n); s.bindTo(2, Self.metadataOpenMark + snapshot); s.bindTo(3, m.empty ? "{}" : try Self.json(m)); s.bindTo(4, now)
+                        try s.done()
+                    }
                 }
             }
-            if r.fetched > 0 { forget(title: done.map(\.0)) }
+            if !done.isEmpty || !partial.isEmpty { forget(title: (done + partial).map(\.0)) }
         } catch {
             r.failure = "\(error)"
             logger.error("Saving metadata: \(error)")

@@ -274,4 +274,33 @@ struct BackupTests {
             #expect(b.backupMinute == nil)
         }
     }
+
+    /// The trial restore fails for days (card defect): the last snapshot that can be restored stays.
+    @Test func unrestorableBackupsKeepTheLastGoodOne() async throws {
+        try await withTempDirectory { v in
+            let data = v + "/data", after = v + "/backups"
+            try FileManager.default.createDirectory(atPath: data, withIntermediateDirectories: true)
+            let k = try Catalog(path: data + "/catalog.sqlite")
+            _ = try k.profileCreate(ProfileCreation(name: "Kids"), now: 1_700_000_000)
+            let settings = SettingsStore(configuration: Configuration(), fromFile: [], path: nil, catalog: k)
+            /// One night; `good` false: the snapshot is damaged right after it was written.
+            @Sendable func night(_ day: Int64, good: Bool) throws -> Backup.Round {
+                try Backup.dailyRound(data: data, folder: after, keep: 2, settings: settings, catalog: k, now: 1_762_745_400 + day * 86400) { target in
+                    if !good { try? Data("x".utf8).write(to: URL(fileURLWithPath: target + "/catalog.sqlite")) }
+                    return Backup.dryRun(target)
+                }
+            }
+            #expect(try night(0, good: true).checked.result == BackupChecked.ok)
+            for day in 1...3 { #expect(try night(Int64(day), good: false).checked.result == BackupChecked.failure) }
+            let first = after + "/backup-2025-11-10T033000Z"
+            #expect(Backup.statuses(after).first == "backup-2025-11-10T033000Z")
+            #expect(Backup.dryRun(first).0.result == BackupChecked.ok)
+            #expect(settings.backupChecked.withLockedValue { $0 }?.result == BackupChecked.failure)   // /health: backup_not_restorable
+            // The damaged ones do not pile up: the two newest and the good one
+            #expect(Backup.statuses(after).count == 3)
+            // A good one again: back to the two newest
+            #expect(try night(4, good: true).checked.result == BackupChecked.ok)
+            #expect(Backup.statuses(after) == ["backup-2025-11-13T033000Z", "backup-2025-11-14T033000Z"])
+        }
+    }
 }

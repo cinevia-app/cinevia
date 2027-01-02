@@ -11,6 +11,7 @@ extension LegacyV1 {
     /// v2 -> v1, built once from the v1 -> v2 maps.
     static let segmentsBack = reversed(segments)
     static let toolsBack = reversed(tools)
+    static let pathsBack = reversed(paths)
 
     static func reversed(_ m: [String: String]) -> [String: String] {
         Dictionary(m.map { ($1, $0) }, uniquingKeysWith: { a, _ in a })
@@ -26,18 +27,58 @@ extension LegacyV1 {
     static func requestURI(_ uri: String) -> String {
         let parts = uri.split(separator: "?", maxSplits: 1, omittingEmptySubsequences: false)
         let path = String(parts[0].dropFirst(v1Prefix.count))
-        var r = v2Prefix + path.split(separator: "/", omittingEmptySubsequences: false)
-            .map { segments[String($0)] ?? values[String($0)] ?? String($0) }.joined(separator: "/")
+        var r = v2Prefix + (paths[path] ?? pathNames(path, files: "dateien", content: "inhalt") { segments[$0] ?? values[$0] })
         if parts.count > 1 {
             r += "?" + parts[1].split(separator: "&", omittingEmptySubsequences: false).map { item -> String in
                 let kv = item.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
                 let key = keys[String(kv[0])] ?? String(kv[0])
                 guard kv.count > 1 else { return key }
-                return key + "=" + queryValue(String(kv[1]), values)
+                if key == "types" { return key + "=" + eventTypes(String(kv[1])) }
+                return key + "=" + (wireFreeText.contains(key) ? String(kv[1]) : queryValue(String(kv[1]), values))
             }.joined(separator: "&")
         }
         return r
     }
+
+    /// Whole paths whose segments are ambiguous: `pruefen` is the review everywhere else.  // language-check: german-data
+    static let paths: [String: String] = [
+        "/aktualisierung/pruefen": "/update/check",   // wire-compat for app build 18, remove after 2.0.0
+    ]
+
+    /// Path segments through `name`. What follows `/files/{id}/content/` is a path on the disc: unchanged.
+    static func pathNames(_ path: String, files: String, content: String, _ name: (String) -> String?) -> String {
+        let all = path.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
+        let onDisc = all.count > 4 && all[1] == files && all[3] == content
+        return all.enumerated().map { i, s in onDisc && i > 3 ? s : name(s) ?? s }.joined(separator: "/")
+    }
+
+    /// Fields (v2 names) whose text is free: a search word, title, name or path that happens to be the name of a value
+    /// ("krieg", "film") stays as it is.  // language-check: german-data
+    static let wireFreeText: Set<String> = [
+        "search", "title", "original_title", "episode_title", "name", "device_name", "label", "path", "paths", "result_path", "folder",
+        "description", "episode_description", "note", "director", "cast", "author", "credit", "locked_by", "editor", "computer", "model", "pin",
+    ]
+
+    /// `types=geraet.,auftrag`: event types, also as prefixes that are no value of their own.  // language-check: german-data
+    static func eventTypes(_ v: String) -> String {
+        v.split(separator: ",", omittingEmptySubsequences: false).map { item -> String in
+            let s = String(item)
+            if s.contains("."), let m = values[s] { return m }
+            let area = s.hasSuffix(".") ? String(s.dropLast()) : s
+            guard !area.contains("."), let m = eventAreas[area] else { return s }
+            return s.hasSuffix(".") ? m + "." : m
+        }.joined(separator: ",")
+    }
+
+    /// First part of the event types, v1 -> v2, from the types in `values`.
+    static let eventAreas: [String: String] = {
+        let types = Set(EventType.known.map(\.rawValue))
+        var r: [String: String] = [:]
+        for (old, new) in values where types.contains(new) {
+            if let a = old.split(separator: ".").first, let b = new.split(separator: ".").first { r[String(a)] = String(b) }
+        }
+        return r
+    }()
 
     /// A query value: a list (`a,b`), each item with an optional `-` (descending sort).
     static func queryValue(_ v: String, _ map: [String: String]) -> String {
@@ -156,11 +197,27 @@ extension LegacyV1 {
         }
     }
 
+    // MARK: Events
+
+    /// One SSE block of `/api/v2/events` for a stream of `/api/v1/ereignisse`: name and JSON of protocol 1, `id:` as it is.  // language-check: german-data
+    static func eventBlock(_ block: [UInt8]) -> [UInt8] {
+        let lines = String(decoding: block, as: UTF8.self).split(separator: "\n", omittingEmptySubsequences: false).map { line -> String in
+            if line.hasPrefix("event: ") {
+                let type = String(line.dropFirst(7))
+                return "event: " + (valuesBack[type] ?? type)
+            }
+            guard line.hasPrefix("data: ") else { return String(line) }
+            return "data: " + String(decoding: responseBody(Array(line.dropFirst(6).utf8)), as: UTF8.self)
+        }
+        return Array(lines.joined(separator: "\n").utf8)
+    }
+
     // MARK: JSON
 
     /// Keys through `keys` (also `<field>_code` and `<field>_values`), strings through `values`.
-    /// With `paths`, `/api/v2/...` strings become `/api/v1/...` paths.
-    static func translate(_ v: JSONValue, keys: [String: String], values: [String: String], paths: Bool = false) -> JSONValue {
+    /// With `paths` (v2 -> v1), `/api/v2/...` strings become `/api/v1/...` paths. `free`: `v` is the value of a field in
+    /// `wireFreeText`, its texts are no enum values.
+    static func translate(_ v: JSONValue, keys: [String: String], values: [String: String], paths: Bool = false, free: Bool = false) -> JSONValue {
         switch v {
         case .object(let o):
             var r: [String: JSONValue] = [:]
@@ -169,15 +226,16 @@ extension LegacyV1 {
             for (k, x) in o {
                 if problem, k == "title" || k == "type" { r[k] = x; continue }
                 if paths, fieldKeys.contains(k) { r[key(k, keys)] = valueBack(x, keyNames: true); continue }
-                r[key(k, keys)] = translate(x, keys: keys, values: values, paths: paths)
+                let new = key(k, keys)
+                r[new] = translate(x, keys: keys, values: values, paths: paths, free: wireFreeText.contains(paths ? k : new))
             }
             return .object(r)
         case .list(let l):
-            return .list(l.map { translate($0, keys: keys, values: values, paths: paths) })
+            return .list(l.map { translate($0, keys: keys, values: values, paths: paths, free: free) })
         case .text(let t):
             let s = paths ? (v1DVDTitleName(t) ?? v1JobIds(t)) : t
             if paths, s.hasPrefix(v2Prefix + "/") { return .text(v1Path(s)) }
-            return .text(values[s] ?? s)
+            return .text(free ? s : values[s] ?? s)
         default:
             return v
         }
@@ -196,13 +254,14 @@ extension LegacyV1 {
     /// `/api/v2/files/dat-1/stream?access=x` -> `/api/v1/dateien/dat-1/stream?zugang=x`.
     static func v1Path(_ s: String) -> String {
         let parts = s.split(separator: "?", maxSplits: 1, omittingEmptySubsequences: false)
-        var r = v1Prefix + parts[0].dropFirst(v2Prefix.count).split(separator: "/", omittingEmptySubsequences: false)
-            .map { segmentsBack[String($0)] ?? valuesBack[String($0)] ?? String($0) }.joined(separator: "/")
+        let path = String(parts[0].dropFirst(v2Prefix.count))
+        var r = v1Prefix + (pathsBack[path] ?? pathNames(path, files: "files", content: "content") { segmentsBack[$0] ?? valuesBack[$0] })
         if parts.count > 1 {
             r += "?" + parts[1].split(separator: "&", omittingEmptySubsequences: false).map { item -> String in
                 let kv = item.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
                 let key = keysBack[String(kv[0])] ?? String(kv[0])
-                return kv.count > 1 ? key + "=" + queryValue(String(kv[1]), valuesBack) : key
+                guard kv.count > 1 else { return key }
+                return key + "=" + (wireFreeText.contains(String(kv[0])) ? String(kv[1]) : queryValue(String(kv[1]), valuesBack))
             }.joined(separator: "&")
         }
         return r

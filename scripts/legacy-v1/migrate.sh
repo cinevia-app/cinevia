@@ -41,6 +41,13 @@ LEGACY_V1_DATA_FILES=(katalog.sqlite katalog.sqlite-wal zugang.sqlite zugang.sql
     einstellungen.json quellen.json aktualisierung/kanal-vertrauen.json bilder untertitel)   # wire-compat for app build 18, remove after 2.0.0
 LEGACY_V1_CONVERTER_UNIT=0
 LEGACY_V1_CONVERTER_ACTIVE=0
+# The installation as it was before update.sh moved it from 1.x to 2.x (legacy_v1_save), for the way back
+LEGACY_V1_SAVED=/var/lib/${ID:-cinevia}-before-2.0
+LEGACY_V1_SAVED_NOW=0
+LEGACY_V1_SERVER_ACTIVE=0
+LEGACY_V1_UNITS=("${ID:-cinevia}-server.service" "${ID:-cinevia}-$LEGACY_V1_CONVERTER.service" "${ID:-cinevia}-$LEGACY_V1_HELPER.path")
+# Folders in the data folder that the server only renames (new:old); they stay in place and are not copied
+LEGACY_V1_DATA_FOLDERS=("images:bilder" "subtitles:untertitel" "backups:sicherungen")   # wire-compat for app build 18, remove after 2.0.0
 
 # Old -> new file names below /etc/cinevia, and old -> new drop-in names of the server unit
 LEGACY_V1_ETC_FILES=(
@@ -149,18 +156,153 @@ legacy_v1_migrate_filmhort() {
     say "Move done; the German file names follow in the next step"
 }
 
+# Is there an installation under the German names of 1.x (outside the data folder)?
+legacy_v1_old_names() {
+    local c=$LEGACY_V1_CONVERTER h=$LEGACY_V1_HELPER old_unit pair d e
+    old_unit=$ID-$c
+    for d in "$UNIT_DIR/$old_unit.service" "$UNIT_DIR/$ID-$h.path" "$BIN_DIR/$old_unit" "/var/lib/$old_unit" "$SHARE_DIR/werkzeug"; do   # language-check: german-data
+        [ -e "$(target "$d")" ] && [ ! -L "$(target "$d")" ] && return 0
+    done
+    for pair in "${LEGACY_V1_ETC_FILES[@]}"; do [ -e "$(target "$CONF_DIR/${pair%%:*}")" ] && return 0; done
+    for pair in "${LEGACY_V1_DROP_INS[@]}"; do [ -e "$(target "$UNIT_DIR/$SERVER_BIN.service.d/${pair%%:*}")" ] && return 0; done
+    for e in "$BIN_DIR/$SERVER_BIN.alt" "$SHARE_DIR/betrieb.md"; do [ -e "$(target "$e")" ] && return 0; done   # language-check: german-data
+    return 1
+}
+
+# Is the converter of 1.x installed under its old name?
+legacy_v1_old_converter() {
+    local b; b=$(target "$BIN_DIR/$ID-$LEGACY_V1_CONVERTER")
+    [ -f "$b" ] && [ ! -L "$b" ]
+}
+
+# What legacy_v1_save copies and legacy_v1_put_back replaces outside the data folder: old and new names
+legacy_v1_program_paths() {
+    local n
+    printf '%s\n' "$CONF_DIR" "$SHARE_DIR"
+    for n in "$SERVER_BIN.service" "$CONVERTER_BIN.service" "$ID-$LEGACY_V1_CONVERTER.service"; do
+        printf '%s\n' "$UNIT_DIR/$n" "$UNIT_DIR/$n.d" "$UNIT_DIR/$n.previous"
+    done
+    printf '%s\n' "$UNIT_DIR/$ID-update.path" "$UNIT_DIR/$ID-update.service" "$UNIT_DIR/$ID-$LEGACY_V1_HELPER.path" "$UNIT_DIR/$ID-$LEGACY_V1_HELPER.service"
+    for n in "$SERVER_BIN" "$CONVERTER_BIN" "$ID-$LEGACY_V1_CONVERTER"; do
+        printf '%s\n' "$BIN_DIR/$n" "$BIN_DIR/$n.previous" "$BIN_DIR/$n.alt"   # language-check: german-data
+    done
+}
+
+# Files of the data folder that the 2.x server renames or converts (databases, settings, keys, update state). Not: the audit
+# log (same name, only grows), lock files, folders that are only renamed, the update job and its archive.
+legacy_v1_data_paths() {
+    local d f; d=$(target "$DATA_DIR")
+    for f in "$d"/* "$d"/tls "$d"/aktualisierung; do   # language-check: german-data
+        case "$(basename "$f")" in audit.jsonl*|server.lock|server.sperre) continue ;; esac   # language-check: german-data
+        if [ -f "$f" ] && [ ! -L "$f" ]; then printf '%s\n' "$DATA_DIR/$(basename "$f")"; continue; fi
+        case "$(basename "$f")" in tls|aktualisierung) [ -d "$f" ] && printf '%s\n' "$DATA_DIR/$(basename "$f")" ;; esac   # language-check: german-data
+    done | sort -u
+}
+
+# Before update.sh moves a 1.x installation: stop its server (its databases are copied, and nothing is renamed under a
+# running server) and copy everything the way back needs. Aborts before any change if the space is missing.
+legacy_v1_save() {
+    local saved p need=0 have u
+    legacy_v1_old_names || return 0
+    saved=$(target "$LEGACY_V1_SAVED")
+    if [ "$DRY_RUN" = 1 ]; then printf '+ stop %s, copy the 1.x installation to %s\n' "$SERVER_BIN" "$saved"; return 0; fi
+    while IFS= read -r p; do
+        [ -e "$(target "$p")" ] && need=$((need + $(du -sk "$(target "$p")" | cut -f1)))
+    done < <(legacy_v1_program_paths; legacy_v1_data_paths)
+    have=$(df -Pk "$(dirname "$saved")" | awk 'NR == 2 { print $4 }')
+    [ "$have" -gt $((need + 51200)) ] || die "not enough space for a copy of the 1.x installation in $(dirname "$saved") ($((need / 1024 + 50)) MB needed, $((have / 1024)) MB free); nothing changed"
+    rm -rf "$saved"
+    mkdir -p "$saved/files" && chmod 0700 "$saved"
+    if [ -z "$ROOT_DIR" ]; then
+        for u in "${LEGACY_V1_UNITS[@]}"; do
+            printf '%s %s %s\n' "$u" "$(systemctl is-enabled "$u" 2>/dev/null || true)" "$(systemctl is-active "$u" 2>/dev/null || true)"
+        done > "$saved/units"
+        if systemctl is-active --quiet "$SERVER_BIN.service"; then LEGACY_V1_SERVER_ACTIVE=1; fi
+    fi
+    # From here on a failure starts the old server again (legacy_v1_put_back)
+    LEGACY_V1_SAVED_NOW=1
+    run_system systemctl stop "$SERVER_BIN.service"
+    while IFS= read -r p; do
+        [ -e "$(target "$p")" ] || [ -L "$(target "$p")" ] || continue
+        mkdir -p "$saved/files$(dirname "$p")"
+        cp -a "$(target "$p")" "$saved/files$p"
+    done < <(legacy_v1_program_paths; legacy_v1_data_paths)
+    rm -f "$saved/files$DATA_DIR"/aktualisierung/auftrag.json "$saved/files$DATA_DIR"/aktualisierung/*.tar.gz   # language-check: german-data
+    : > "$saved/complete"
+    say "Copy of the 1.x installation for the way back: $LEGACY_V1_SAVED"
+}
+
+# Is $1 (a binary) the server that legacy_v1_save copied?
+legacy_v1_is_saved_server() {
+    local saved; saved=$(target "$LEGACY_V1_SAVED")
+    [ -f "$saved/complete" ] && [ -f "$1" ] && cmp -s "$saved/files$BIN_DIR/$SERVER_BIN" "$1"
+}
+
+# Back to the 1.x installation from legacy_v1_save: programs, units, configuration under their old names, data as they were
+# before the update. What the 2.x server wrote since then moves to a folder in the data folder; nothing is deleted.
+legacy_v1_put_back() {
+    local saved data aside p f pair old new u enabled active bad=0; saved=$(target "$LEGACY_V1_SAVED") data=$(target "$DATA_DIR")
+    LEGACY_V1_SAVED_NOW=0
+    if [ "$DRY_RUN" = 1 ]; then printf '+ put the 1.x installation back from %s\n' "$saved"; return 0; fi
+    if [ ! -f "$saved/complete" ]; then
+        # the copy itself failed: nothing was moved yet
+        [ "$LEGACY_V1_SERVER_ACTIVE" = 1 ] && run_system systemctl start "$SERVER_BIN.service"
+        rm -rf "$saved"; return 0
+    fi
+    for u in "$ID-update.path" "$CONVERTER_BIN.service"; do
+        [ -f "$(target "$UNIT_DIR/$u")" ] && { run_system systemctl disable --now "$u" 2>/dev/null || true; }
+    done
+    run_system systemctl stop "$SERVER_BIN.service" || true
+    while IFS= read -r p; do
+        rm -rf "$(target "$p")"
+        [ -e "$saved/files$p" ] || [ -L "$saved/files$p" ] || continue
+        cp -a "$saved/files$p" "$(target "$p")" || bad=1
+    done < <(legacy_v1_program_paths)
+    legacy_v1_rename_user "$CONVERTER_USER" "$ID-$LEGACY_V1_CONVERTER" "/var/lib/$ID-$LEGACY_V1_CONVERTER"
+    if [ -L "$(target "/var/lib/$ID-$LEGACY_V1_CONVERTER")" ] && [ -d "$(target "$CONVERTER_DATA")" ]; then
+        rm -f "$(target "/var/lib/$ID-$LEGACY_V1_CONVERTER")"
+        mv "$(target "$CONVERTER_DATA")" "$(target "/var/lib/$ID-$LEGACY_V1_CONVERTER")"
+    fi
+
+    # Data: the 2.x server has renamed and converted the files if it came that far
+    if [ -e "$data/catalog.sqlite" ] || [ -e "$data/access.sqlite" ] || [ -e "$data/update" ] || [ -e "$data/tls/key.pem" ]; then
+        aside=$data/from-2.x-$(date -u +%Y-%m-%dT%H%M%SZ)
+        mkdir -p "$aside" && chmod 0700 "$aside"
+        for f in "$data"/{catalog,access,lookup}.sqlite{,-wal,-shm} "$data"/{settings,configuration,sources,restored,backup-checked,away}.json \
+            "$data"/running "$data"/update "$data"/tls; do
+            if [ -e "$f" ]; then mv "$f" "$aside/"; fi
+        done
+        run_system chown -h "$SERVICE_USER:$SERVICE_USER" "$aside"
+        say "What the 2.x server wrote (progress, pairings and settings since the update) is in $DATA_DIR/$(basename "$aside")"
+    fi
+    rm -f "$data/server.lock"
+    for pair in "${LEGACY_V1_DATA_FOLDERS[@]}"; do
+        new=$data/${pair%%:*} old=$data/${pair#*:}
+        if [ -d "$new" ] && [ ! -e "$old" ]; then mv "$new" "$old"; fi
+    done
+    if [ -d "$saved/files$DATA_DIR" ]; then
+        for f in "$saved/files$DATA_DIR"/*; do
+            if [ -e "$f" ] && [ ! -e "$data/$(basename "$f")" ]; then cp -a "$f" "$data/" || bad=1; fi
+        done
+    fi
+
+    if [ -z "$ROOT_DIR" ]; then
+        systemctl daemon-reload
+        while read -r u enabled active; do
+            [ "$enabled" = enabled ] && { systemctl enable "$u" 2>/dev/null || true; }
+            [ "$active" = active ] && { systemctl start "$u" || warn "$u does not start (journalctl -u $u -n 50)"; }
+        done < "$saved/units"
+    fi
+    [ "$bad" = 0 ] || return 1   # the copy stays
+    rm -rf "$saved"
+    say "The 1.x installation is back (programs, units, configuration and data as before the update)"
+}
+
 # German -> English names outside the data folder (2.0.0)
 legacy_v1_migrate_names() {
-    local c=$LEGACY_V1_CONVERTER h=$LEGACY_V1_HELPER old_unit pair old new d e changed=0
+    local c=$LEGACY_V1_CONVERTER h=$LEGACY_V1_HELPER old_unit pair old new e
     old_unit=$ID-$c
-    # Nothing under an old name: nothing to do
-    for d in "$UNIT_DIR/$old_unit.service" "$UNIT_DIR/$ID-$h.path" "$BIN_DIR/$old_unit" "/var/lib/$old_unit" "$SHARE_DIR/werkzeug"; do   # language-check: german-data
-        [ -e "$(target "$d")" ] && [ ! -L "$(target "$d")" ] && changed=1
-    done
-    for pair in "${LEGACY_V1_ETC_FILES[@]}"; do [ -e "$(target "$CONF_DIR/${pair%%:*}")" ] && changed=1; done
-    for pair in "${LEGACY_V1_DROP_INS[@]}"; do [ -e "$(target "$UNIT_DIR/$SERVER_BIN.service.d/${pair%%:*}")" ] && changed=1; done
-    for e in "$BIN_DIR/$SERVER_BIN.alt" "$SHARE_DIR/betrieb.md"; do [ -e "$(target "$e")" ] && changed=1; done   # language-check: german-data
-    [ "$changed" = 1 ] || return 0
+    legacy_v1_old_names || return 0   # nothing under an old name: nothing to do
     say "== Moving files and units to the English names (2.0.0)"
 
     # Units. The old helper's service may be the process that runs this script (self-update from 1.x): only its

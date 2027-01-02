@@ -14,6 +14,30 @@ private func json(_ u: H.Environment, _ method: String, _ path: String, _ text: 
 /// Brief 14 step 3: `GET /jobs?status=error` with `message_code`, `POST /jobs/{id}/retry`.
 @Suite("Retrying jobs", .serialized, .timeLimit(.minutes(3)))
 struct JobRetryTests {
+    /// protocol/openapi.yaml: `target.frame_rate` for smooth. `parameter.frame_rate`, the older place, stays valid and wins.
+    @Test func smoothToTheFrameRateOfTheTarget() async throws {
+        try await H.withServer { u in
+            let dat = try #require(u.ids["klein.mkv"])
+            let tech = #"{"container":"mkv","video":{"codec":"h264","width":320,"height":240,"frame_rate":25,"hdr":["sdr"]},"audio":[{"track":2,"codec":"dts","channels":6},{"track":3,"codec":"dts","channels":6}],"subtitles":[],"duration":10}"#
+            let k = u.services.catalog
+            try k.db.run("UPDATE variant SET tech = '\(tech)' WHERE id = \(try #require(AccessGrant.number(dat, prefix: "dat-")))")
+            k.forget()
+            func create(_ rest: String) async throws -> (Int, Job?) {
+                let r = try await json(u, "POST", "/api/v2/jobs", #"{"file_id": "\#(dat)", \#(rest)}"#)
+                return (r.status, try? WireProtocol.decoder.decode(Job.self, from: Data(r.body)))
+            }
+            let target = try await create(#""kind": "smooth", "target": {"frame_rate": 48}"#)
+            #expect(target.0 == 201 && target.1?.parameter?["frame_rate"] == 48, "\(target)")
+            #expect(try await create(#""kind": "smooth", "target": {"frame_rate": 59.94}"#).1?.parameter?["frame_rate"] == 59.94)
+            #expect(try await create(#""kind": "smooth", "parameter": {"frame_rate": 50}"#).1?.parameter?["frame_rate"] == 50)
+            #expect(try await create(#""kind": "smooth", "target": {"frame_rate": 48}, "parameter": {"frame_rate": 50}"#).1?.parameter?["frame_rate"] == 50)
+            #expect(try await create(#""kind": "smooth""#).1?.parameter?["frame_rate"] == 60)
+            #expect(try await create(#""kind": "smooth", "target": {"frame_rate": 25}"#).0 == 400)   // the movie has that already
+            let audio = try await create(#""kind": "convert_audio", "target": {"audio": "eac3", "tracks": [3]}"#)
+            #expect(audio.1?.parameter?["tracks"] == .list([.whole(3)]), "\(audio)")
+        }
+    }
+
     @Test func retryAfterCancelAndError() async throws {
         try await H.withServer { u in
             let dat = try #require(u.ids["klein.mkv"])

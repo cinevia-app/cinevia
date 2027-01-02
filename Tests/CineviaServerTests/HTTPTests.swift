@@ -66,7 +66,7 @@ struct HTTPTests {
                                                  settings: services.settings, diagnosisSituation: {
                 Diagnosis.Situation(dataDirectory: v, configuration: Configuration(), configurationFile: v + "/configuration.json",
                               sources: [q], backupFolder: v, runningSince: started, setUp: true)
-            }, control: services.control)
+            }, control: services.control, machine: { [services] in services.machineStatus(address: nil) })
             try adjust?(&services, v)
             let channel = try await Server.start(address: "127.0.0.1", port: 0, services: services,
                                                  tls: tls ? try Server.tlsContext(material) : nil,

@@ -117,6 +117,38 @@ struct MCPPlaybackTests {
         }
     }
 
+    /// A paired device could end the server: its position of 1e300 was kept, and the next `list_devices` wrote it as a time.
+    @Test func hugeDeviceStateDoesNotEndTheServer() async throws {
+        try await HTTPTests.withServer { u in
+            let z = u.services.access
+            let tv = try z.deviceCreate(name: "TV", kind: "tv", platform: "tvos", client: "", now: Posix.now)
+            let (_, token, _) = try z.createAfterPairing(name: "tv", device: tv.number, now: Posix.now)
+            let title = try #require((MCPTests.structure(try await MCPTests.call(u, "search_titles"))["items"] as? [[String: Any]])?.first?["id"] as? String)
+            let stream = try MediaStream(u, token: token, seconds: 60)
+            #expect(await stream.waitFor { u.services.events.connected(tv.number) })
+            func report(_ values: String) async throws -> Int {
+                try await HTTPTests.curl(u, "/api/v2/devices/\(tv.id)/state", ["-X", "PUT", "-H", "content-type: application/json", "--data-binary",
+                    #"{"status": "playing", "title_id": "\#(title)", \#(values), "time": "2026-12-29T15:00:00Z"}"#, "-H", "Authorization: Bearer \(token)"], register: false).status
+            }
+            #expect(try await report(#""position": 1e300, "duration": 1e300"#) == 400)
+            #expect(try await report(#""position": 5, "duration": 1e19"#) == 400)
+            // A player that has just opened a film may report a little less than zero
+            #expect(try await report(#""position": -0.02, "duration": 5400"#) == 204)
+            u.services.control.report(tv.number, PlaybackState(status: .playing, titleId: title, position: 1e300, duration: 1e300, time: "2026-12-29T15:00:00Z"))
+            let list = try await MCPTests.call(u, "list_devices")
+            #expect(list["isError"] as? Bool == false && MCPTests.text(list).contains("playing"), "\(MCPTests.text(list))")
+            _ = try await MCPTests.call(u, "control_playback", ["device": tv.id, "command": "pause"])
+            for (command, field) in [("jump", "position"), ("relative", "seconds")] {
+                let r = try await MCPTests.call(u, "control_playback", ["device": tv.id, "command": command, field: 1e300])
+                #expect(r["isError"] as? Bool == true && MCPTests.text(r).contains(field), "\(MCPTests.text(r))")
+            }
+            let start = try await MCPTests.call(u, "start_playback", ["title_id": title, "device": tv.id, "position": 1e300])
+            #expect(start["isError"] as? Bool == true && MCPTests.text(start).contains("position"), "\(MCPTests.text(start))")
+            await stream.closeHandle()
+            #expect(try await HTTPTests.curl(u, "/api/v2/server").status == 200)
+        }
+    }
+
     @Test func helpAndJobsAsTools() async throws {
         try await HTTPTests.withServer { u in
             let (_, reader) = try u.services.access.create(name: "read", permissions: [.read], now: Posix.now)
@@ -132,6 +164,39 @@ struct MCPPlaybackTests {
             #expect(jobs["isError"] as? Bool == false && (MCPTests.structure(jobs)["items"] as? [Any]) != nil, "\(jobs)")
             #expect(try await MCPTests.call(u, "list_jobs", ["kind": "cooking"], token: reader)["isError"] as? Bool == true)
             #expect(try await MCPTests.call(u, "list_jobs", ["after": "x"], token: reader)["isError"] as? Bool == true)
+        }
+    }
+
+    /// `kind` in the job list, over REST (also with `status`), as a tool and under the v1 names
+    @Test func jobsFilteredByKind() async throws {
+        try await HTTPTests.withServer { u in
+            let k = u.services.catalog
+            for (kind, status) in [("convert_audio", "waiting"), ("scan", "done"), ("convert_audio", "done")] {
+                try k.db.run("""
+                    INSERT INTO job (kind, status, title, variant, creation, progress, message, created)
+                    VALUES ('\(kind)', '\(status)', 1, 1, '{"kind":"\(kind)"}', 0, '', 1)
+                    """)
+            }
+            func ids(_ query: String) async throws -> [String] {
+                let r = try await HTTPTests.curl(u, "/api/v2/jobs?" + query)
+                #expect(r.status == 200, "\(query): \(String(decoding: r.body, as: UTF8.self))")
+                return r.status == 200 ? try WireProtocol.decoder.decode(Listing<Job>.self, from: Data(r.body)).items.map(\.id) : []
+            }
+            let all = try await ids("limit=10")
+            try #require(all.count == 3)   // newest first: convert_audio done, scan done, convert_audio waiting
+            #expect(try await ids("kind=convert_audio") == [all[0], all[2]])
+            #expect(try await ids("kind=convert_audio&status=waiting") == [all[2]])
+            #expect(try await ids("kind=scan&status=waiting").isEmpty)
+            #expect(try await ids("kind=convert_audio&limit=1") == [all[0]])
+            #expect(try await ids("kind=convert_audio&limit=1&after=s1") == [all[2]])
+
+            let tool = try await MCPTests.call(u, "list_jobs", ["kind": "convert_audio", "status": ["waiting"]])
+            #expect(tool["isError"] as? Bool == false, "\(tool)")
+            #expect((MCPTests.structure(tool)["items"] as? [[String: Any]])?.compactMap { $0["id"] as? String } == [all[2]])
+
+            let v1 = try await HTTPTests.curl(u, "/api/v1/auftraege?art=ton_umwandeln")   // language-check: german-data (v1 names)
+            let list = (try JSONSerialization.jsonObject(with: Data(v1.body)) as? [String: Any])?["eintraege"] as? [[String: Any]]   // language-check: german-data (v1 names)
+            #expect(v1.status == 200 && list?.count == 2, "\(String(decoding: v1.body, as: UTF8.self))")
         }
     }
 }

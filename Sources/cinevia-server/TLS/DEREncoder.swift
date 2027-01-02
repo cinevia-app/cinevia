@@ -52,7 +52,9 @@ enum DER {
     }
 
     /// Unix seconds -> (year, month, day, hour, minute, second), UTC (H. Hinnant, civil_from_days).
+    /// Limited to the years 0 to 9999, which is all the time formats can write.
     static func calendar(_ seconds: Int64) -> (Int, Int, Int, Int, Int, Int) {
+        let seconds = min(max(seconds, -62_167_219_200), 253_402_300_799)
         let days = Int(seconds / 86400 - (seconds % 86400 < 0 ? 1 : 0))
         let rest = Int(seconds - Int64(days) * 86400)
         let z = days + 719468

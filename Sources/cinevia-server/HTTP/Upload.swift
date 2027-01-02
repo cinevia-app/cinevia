@@ -172,7 +172,7 @@ final class Upload {
         state = .complete
         close(fd); fd = -1
         guard written == expected else {
-            return fail { self.handler.failure(self.context, self.header, .badRequest, "invalid_request", Message("less_than_length", ["actual": .whole(Int(self.written)), "should": .whole(Int(self.expected))])) }
+            return fail { self.handler.failure(self.context, self.header, .badRequest, "invalid_request", Message("less_than_length", ["actual": .whole(Int(self.written)), "should": .whole(Int(clamping: self.expected))])) }
         }
         let catalog = services.catalog
         let expected = self.expected

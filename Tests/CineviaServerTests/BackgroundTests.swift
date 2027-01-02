@@ -118,4 +118,51 @@ struct BackgroundTests {
             #expect(network.addresses.filter { $0.contains("Wide.png") }.count == before)
         }
     }
+
+    /// Commons not reachable during the lookup: the next one fetches the backdrop, for a movie and for a series.
+    @Test func backdropIsRetriedAfterNetworkError() async throws {
+        try await withTempDirectory { v in
+            try writeFile(v + "/movies/Wide (2001).mkv", [1])
+            try writeFile(v + "/movies/Part one.mkv", [2, 3])
+            let k = try Catalog(path: v + "/k.sqlite")
+            k.sidecarsOn = false
+            try await k.ingest(Catalog.sources(off: [v + "/movies"]))
+            let movie = try ExportTests.number(k, "wide"), episode = try ExportTests.number(k, "part one")
+            _ = try k.identityChange(movie, IdentityChange(wikidataId: .set("Q901")), ifEqual: nil, from: "test", now: 1)
+            _ = try k.identityChange(episode, IdentityChange(kind: .episode, series: .set(SeriesReference(wikidataId: "Q903", title: "Series", season: 1, episode: 1))),
+                                     ifEqual: nil, from: "test", now: 1)
+            func response(_ q: String, type: String, image: String) -> Fetch.Response {
+                .init(status: 200, type: "application/sparql-results+json", body: Array("""
+                    {"results":{"bindings":[{"item":{"value":"http://www.wikidata.org/entity/\(q)"},"itemLabel":{"value":"\(q)"},
+                     "type":{"value":"http://www.wikidata.org/entity/\(type)"},"image":{"value":"http://commons.wikimedia.org/wiki/Special:FilePath/\(image)"}}]}}
+                    """.utf8))
+            }
+            let network = NetworkFallback([("FilePath/", .init(status: 200, type: "image/png", body: Self.png(1600, 900))),
+                                   ("w/api.php", .init(status: 200, type: "application/json", body: Array(ImageVerdictTests.specs("Film posters", "x").utf8))),
+                                   ("wd%3AQ901", response("Q901", type: "Q11424", image: "Wide.png")),
+                                   ("wd%3AQ903", response("Q903", type: "Q5398426", image: "Series.png")),
+                                   ("query.wikidata.org", .init(status: 200, body: Array(emptySparqlResponse.utf8)))])
+            let store = try Store(directory: v)
+            let normal = network.fetcher()
+            store.fetcher = { u, h, z in
+                if u.contains("FilePath/") { throw Fetch.Problem.time }
+                return try await normal(u, h, z)
+            }
+            let a = Lookup(store: store, tmdbKey: nil)
+            _ = await k.lookUp(a)
+            #expect(try k.backgroundAddress(movie) == nil && k.seriesBackgroundAddress("ser-Q903") == nil)
+            let asked = store.fetches
+            _ = await k.lookUp(a)
+            #expect(store.fetches == asked)   // not again right away
+            k.imageRetrySeconds = 0
+
+            store.fetcher = normal
+            _ = await k.lookUp(a)
+            #expect(try k.backgroundAddress(movie)?.contains("Wide.png") == true)
+            #expect(try k.seriesBackgroundAddress("ser-Q903")?.contains("Series.png") == true)
+            let fetches = store.fetches
+            _ = await k.lookUp(a)
+            #expect(store.fetches == fetches)
+        }
+    }
 }

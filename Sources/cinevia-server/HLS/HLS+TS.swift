@@ -117,7 +117,7 @@ extension HLS {
             }
             var limits: [Marker] = []
             for m in all where limits.last.map({ ns(rel(m.pts) - rel($0.pts)) >= targetDuration }) ?? true { limits.append(m) }
-            let durationNs = Int64(duration * 1e9)
+            let durationNs = Int64(saturating: duration * 1e9)
             for (n, m) in limits.enumerated() {
                 known[n] = m
                 let next = n + 1 < limits.count ? limits[n + 1] : nil
@@ -130,7 +130,7 @@ extension HLS {
             // Roughly by bytes; the segment searches for its keyframe itself
             let gop = gopLength(units, v.identifier, v.format)
             let segment = max(Double(targetDuration) / 1e9, gop.map { $0 * 2.5 } ?? 20)
-            let count = max(1, Int((duration / segment).rounded()))
+            let count = max(1, Int(saturating: (duration / segment).rounded()))
             let span = size - first.position
             for n in 0..<count {
                 let p = n == 0 ? first.position
@@ -139,7 +139,7 @@ extension HLS {
             }
             known[0] = first
             for n in 0..<count {
-                let from = Int64(duration * 1e9 * Double(n) / Double(count)), to = Int64(duration * 1e9 * Double(n + 1) / Double(count))
+                let from = Int64(saturating: duration * 1e9 * Double(n) / Double(count)), to = Int64(saturating: duration * 1e9 * Double(n + 1) / Double(count))
                 sections.append(Segment(start: from, end: to, cluster: estimate[n], readTo: n + 1 < count ? estimate[n + 1] : size))
             }
         }
@@ -200,7 +200,7 @@ extension HLS {
         mv.width = vv.width
         mv.height = vv.height
         videoTrack.video = mv
-        videoTrack.frameDuration = vv.frameRate.map { Nanoseconds(1e9 / $0) }
+        videoTrack.frameDuration = vv.frameRate.map { Nanoseconds(saturating: 1e9 / $0) }
         let videoItem = FMP4.videoItem(hevc ? "hvc1" : "avc1", width: vv.width, height: vv.height,
                                              configuration: FMP4.box(hevc ? "hvcC" : "avcC", conf))
 
@@ -308,7 +308,7 @@ extension HLS {
             }
         }
         guard let t = audioTrack(i, prefix), let au = t.track.audio, let kind = q.audio[Int(t.track.number)] else { throw Problem.unknown(Message("hls_part_unknown", ["name": .text(prefix)])) }
-        let rate = Int64(au.sampleRate.rounded())
+        let rate = Int64(saturating: au.sampleRate.rounded())
         // Audio lies slightly before or after the video frame of the same time in the stream
         let border = UInt64(overlap)
         let from = k.position > border + UInt64(q.start) ? TSDemux.align(k.position - border, packet: q.packet, start: q.start) : UInt64(q.start)

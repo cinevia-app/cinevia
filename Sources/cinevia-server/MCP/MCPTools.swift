@@ -38,6 +38,8 @@ struct MCPTools: Sendable {
     /// Event streams and last states of the devices (`list_devices`, `start_playback`, `control_playback`); nil = tool error.
     var events: Events? = nil
     var control: Control? = nil
+    /// `read_performance`: state of the machine; nil = tool error.
+    var machine: (@Sendable () -> MachineStatus)? = nil
 
     /// Like `GET /pairing`; every read is recorded in the audit (the code is enough to pair a device).
     func pairingsWaiting(from t: AccessGrant.Token) throws -> Listing<PairingWaiting> {
@@ -285,8 +287,17 @@ struct MCPTools: Sendable {
         }
     }
 
-    func checkReportsRead(_ e: W.CheckReportReadInput) async throws -> W.CheckReportReadOutput {
+    /// Throws if the age rating locks the title for the profile; names the ID only, like `403 age_rating` of REST.
+    func unlocked(_ n: Int64, for profile: ProfileLine) async throws {
+        let k = catalog
+        guard try await inPool({ try k.sees(profile, title: n) }) else {
+            throw ToolError("Title \(Catalog.titleId(n)) is locked for the profile \(profile.name) (age rating).")
+        }
+    }
+
+    func checkReportsRead(_ e: W.CheckReportReadInput, profile: ProfileLine) async throws -> W.CheckReportReadOutput {
         let n = try Self.titleNumber(e.titleId)
+        try await unlocked(n, for: profile)
         let k = catalog
         guard let b = try await inPool({ try k.checkReports(n, model: e.model, fileId: e.fileId) }) else {
             throw ToolError("Title \(e.titleId) does not exist. Find the ID with search_titles.")
@@ -304,9 +315,7 @@ struct MCPTools: Sendable {
     func check(_ e: W.TitleCheckInput, profile: ProfileLine) async throws -> W.TitleCheckOutput {
         guard var t = try await title(e.titleId, language: try Self.language(e.language)) else { throw ToolError("Title \(e.titleId) does not exist.") }
         let n = try Self.titleNumber(e.titleId), k = catalog
-        guard try await inPool({ try k.sees(profile, title: n) }) else {
-            throw ToolError("Title \(e.titleId) is locked for the profile \(profile.name) (age rating).")
-        }
+        try await unlocked(n, for: profile)
         // Like GET /files/{id}/subtitles: subtitle files next to the variant as tracks from 10001 (with `file`)
         let variants = t.variants
         t.variants = try await inPool {
@@ -349,7 +358,7 @@ struct MCPTools: Sendable {
         }
         let original = t.variants.first { $0.role == .original } ?? t.variants.first
         if let expected = i.runtimeExpected, let actual = original?.tech.duration, abs(expected - actual) > 180 {
-            hints.append("Runtime differs by \(Int(abs(expected - actual) / 60)) min (file \(Int(actual / 60)) min, expected \(Int(expected / 60)) min).")
+            hints.append("Runtime differs by \(Int(saturating: abs(expected - actual) / 60)) min (file \(Int(saturating: actual / 60)) min, expected \(Int(saturating: expected / 60)) min).")
         }
         for d in t.variants {
             if let p = d.tech.playlist, let further = p.further, further > 0, t.kind == .movie {
@@ -368,13 +377,13 @@ struct MCPTools: Sendable {
                            evidenceItemsWithoutComparison: without, hints: hints)
     }
 
-    func open(_ e: W.OpenMatchesInput) async throws -> W.OpenMatchesOutput {
+    func open(_ e: W.OpenMatchesInput, profile: ProfileLine) async throws -> W.OpenMatchesOutput {
         let status = (e.status ?? [.open, .suggestion]).filter { $0 != .confirmed }
         let limit = min(max(e.limit ?? 50, 1), 500)
         let k = catalog
         let (list, open, suggestion) = try await inPool { () throws -> ([TitleSummary], Int, Int) in
             let reachable = k.reachability()
-            let all = try k.titleSearch(search: nil, status: [.open, .suggestion], kind: nil, series: nil, limit: Int.max, fromPoint: 0, reachable: reachable).items
+            let all = try k.titleSearch(search: nil, status: [.open, .suggestion], kind: nil, series: nil, profile: profile, limit: Int.max, fromPoint: 0, reachable: reachable).items
             return (all.filter { status.contains($0.status) }, all.filter { $0.status == .open }.count, all.filter { $0.status == .suggestion }.count)
         }
         // Reason and mismatched evidence need the identity; only for the page.
@@ -391,7 +400,7 @@ struct MCPTools: Sendable {
             let ra = a.title.status == .open ? 0 : 1, rb = b.title.status == .open ? 0 : 1
             return ra != rb ? ra < rb : (a.mismatchedEvidence ?? 0) > (b.mismatchedEvidence ?? 0)
         }
-        let same = try await inPool { try k.duplicatesList() }
+        let same = try await inPool { try k.duplicatesList(profile: profile) }
         return ReviewList(items: items, total: list.count, perStatus: .init(open: open, suggestion: suggestion),
                           duplicates: same.isEmpty ? nil : same)
     }
@@ -491,9 +500,9 @@ struct MCPTools: Sendable {
 
     // MARK: Sources and jobs
 
-    func sources() async throws -> [Source] {
+    func sources(profile: ProfileLine? = nil) async throws -> [Source] {
         let k = catalog
-        return try await inPool { try k.sourcesInfo() }
+        return try await inPool { try k.sourcesInfo(profile: profile) }
     }
 
     /// `scan_source`: creates a scan like `POST /sources/{id}/scan` and waits for its end
@@ -511,7 +520,7 @@ struct MCPTools: Sendable {
         let a: Job
         do { a = try await inPool { try k.scanCreate(q, subfolder: u, checksums: e.checksums == true, now: Posix.now) } } catch ScanError.alreadyRunning(let x) {
             throw ToolError(Message("scan_already_running", ["source_id": .text(q.id), "job_id": .text(x.id)]).text + " Status: resource cinevia://jobs.")
-        }
+        } catch ScanError.spaceLow(let m) { throw ToolError(m.text) }
         await report?(0, 1, "Reading \(q.id)\(u.map { "/" + $0 } ?? "")")
         let r: Job
         if e.checksums == true, let n = Catalog.jobNumber(a.id) {
@@ -629,7 +638,7 @@ struct MCPTools: Sendable {
     func cleanup(_ e: SourceCleanUpInput) async throws -> Cleanup {
         let k = catalog
         guard let q = k.source(e.sourceId) else { throw ToolError("Source \(e.sourceId) does not exist (GET /sources).") }
-        let r = try await inPool { try k.cleanup(q, probe: e.probe ?? false) }
+        let r = try await inPool { try k.cleanup(q, probe: e.probe ?? false, kept: e.kept ?? false) }
         if !r.probe { k.logger.notice("Cleanup \(q.name) (MCP): \(r.message)") }
         return r
     }
@@ -699,8 +708,8 @@ struct MCPTools: Sendable {
         } catch { throw Self.jobError(error, id) }
     }
 
-    func jobs() async throws -> Listing<Job> {
+    func jobs(profile: ProfileLine) async throws -> Listing<Job> {
         let k = catalog
-        return try await inPool { try k.jobs(status: [], kind: nil, limit: 200, fromPoint: 0, now: Posix.now) }
+        return try await inPool { try k.jobs(status: [], kind: nil, limit: 200, fromPoint: 0, now: Posix.now, profile: profile) }
     }
 }

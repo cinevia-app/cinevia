@@ -4,7 +4,7 @@ import Testing
 @testable import cinevia_server
 
 
-private let movieFile = FileManager.default.homeDirectoryForCurrentUser.path + "/Projekte/filmhort-app/Testdaten/h264_aac.mkv"
+private let movieFile = TestMedia.loose + "/h264_aac.mkv"
 
 /// MCP at `/mcp` against the real catalog, with curl like a client.
 @Suite("MCP on the server", .serialized, .timeLimit(.minutes(3)))
@@ -73,7 +73,7 @@ struct MCPTests {
                                    "cancel_job", "retry_job", "list_source_content", "get_source_findings", "check_update", "install_update",
                                    "open_stills", "approve_still", "discard_still", "diagnose", "create_report",
                                    "pending_pairings", "status", "help", "list_devices", "list_jobs",
-                                   "continue_watching", "read_log", "prepare_action",
+                                   "continue_watching", "read_log", "prepare_action", "read_performance",
                                    "start_playback", "control_playback"])
 
             // Token with read only: reading works, maintaining does not (as a tool error, so the model sees it)
@@ -345,6 +345,46 @@ struct MCPTests {
             #expect(try await readInto("cinevia://help/pairing?language=de")?.hasPrefix("# Geraet koppeln") == true)   // language-check: german-data
             #expect(try await readInto("cinevia://help/pairing")?.hasPrefix("# Pairing a device") == true)
             #expect(try await readInto("cinevia://help/does_not_exist") == nil)
+        }
+    }
+
+    /// Resources and the review list show a profile what `search_titles`, `check_title` and REST show it, and no more.
+    @Test func resourcesObeyTheAgeRating() async throws {
+        try await HTTPTests.withServer { u in
+            let k = u.services.catalog
+            let all = try k.titleSearch(search: nil, status: [], kind: nil, series: nil, limit: 10, fromPoint: 0, reachable: k.reachability()).items
+            let from6 = try #require(all.first { $0.title == "klein" }), from16 = try #require(all.first { $0.title == "gross" })   // language-check: german-data (fixture names)
+            try ProfileTests.fsk(k, from6.id, 6)
+            try ProfileTests.fsk(k, from16.id, 16)
+            // Both with one TMDB ID: a possible duplicate names both titles
+            for t in [from6, from16] {
+                let body = #"{"tmdb_id": 78, "status": "suggestion"}"#
+                #expect(try await HTTPTests.curl(u, "/api/v2/titles/\(t.id)/identity", ["-X", "PUT", "-H", "content-type: application/json", "--data-binary", body]).status == 200)
+            }
+            let profile = try await HTTPTests.curl(u, "/api/v2/profiles", ["-X", "POST", "-H", "content-type: application/json", "--data-binary", #"{"name": "Up to 12", "fsk": 12}"#])
+            let limited = try HTTPTests.decoder.decode(Profile.self, from: Data(profile.body))
+            let z = u.services.access, phone = try z.deviceCreate(name: "Phone", kind: "phone", platform: "ios", client: "", now: Posix.now)
+            let token = try z.createAfterPairing(name: "Phone", device: phone.number, now: Posix.now).secret
+            func readInto(_ uri: String, _ token: String?) async throws -> String {
+                String(decoding: try await Self.modern(u, "resources/read", ["uri": uri], name: uri, token: token).body, as: UTF8.self)
+            }
+            let one = "cinevia://titles/"
+            for uri in ["cinevia://catalog", "cinevia://review_list", one + from16.id] { #expect(try await readInto(uri, token).contains("gross"), "\(uri)") }   // language-check: german-data
+
+            #expect(try await HTTPTests.curl(u, "/api/v2/me", ["-X", "PATCH", "-H", "Authorization: Bearer \(token)", "-H", "content-type: application/json",
+                                                              "--data-binary", #"{"profile_id": "\#(limited.id)"}"#], register: false).status == 200)
+            for uri in ["cinevia://catalog", "cinevia://review_list", one + from6.id] {
+                let text = try await readInto(uri, token)
+                #expect(text.contains("klein") && !text.contains("gross"), "\(uri): \(text)")   // language-check: german-data
+            }
+            let locked = try await readInto(one + from16.id, token)
+            #expect(locked.contains("error") && !locked.contains("gross"), "\(locked)")   // language-check: german-data
+            let open = try await Self.call(u, "open_matches", token: token)
+            #expect(open["isError"] as? Bool == false && !"\(open)".contains("gross") && "\(open)".contains("klein"), "\(open)")   // language-check: german-data
+            let review = String(decoding: try await HTTPTests.curl(u, "/api/v2/review", ["-H", "Authorization: Bearer \(token)"], register: false).body, as: UTF8.self)
+            #expect(review.contains("klein") && !review.contains("gross"), "\(review)")   // language-check: german-data
+            // Without a limit nothing changes
+            #expect(try await readInto("cinevia://review_list", nil).contains("same_id_other_name"))
         }
     }
 

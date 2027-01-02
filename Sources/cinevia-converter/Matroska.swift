@@ -1,3 +1,4 @@
+import CineviaProtocol
 import Foundation
 
 /// Small, read-only Matroska reader for the converter: tracks, color information, packets in file order.
@@ -5,6 +6,9 @@ import Foundation
 /// Interim solution: the shared demuxer will later come from the core (docs/analyse.md 6.2, building block
 /// "EBML/Matroska demuxer"); this reader knows neither cues nor chapters nor attachments and does not seek.
 /// It reads the file memory-mapped, that is, without loading it.
+///
+/// A damaged file can hold any number in any field: positions stay within the parent element (`element`, `limit`), numbers that are
+/// passed on within what the consumers can take (`Limits`).
 struct MatroskaFile {
     enum Problem: Error, CustomStringConvertible {
         case noMatroska
@@ -63,6 +67,13 @@ struct MatroskaFile {
         var data: Data
     }
 
+    /// Limits of the values passed on. CoreMedia takes sizes and channels as 32 bits, times as Int64.
+    private enum Limits {
+        /// Largest time in ns, about 36 years; a few of them still add up.
+        static let time: Int64 = 1 << 60
+        static let dimension = 1 << 20, channels = 255, bitDepth = 64
+    }
+
     let data: Data
     private(set) var timeScale: UInt64 = 1_000_000
     private(set) var durationSeconds: Double?
@@ -74,17 +85,17 @@ struct MatroskaFile {
     init(path: String) throws {
         data = try Data(contentsOf: URL(fileURLWithPath: path), options: [.alwaysMapped])
         var p = 0
-        guard let (id, size, headerEnd) = Self.element(data, p), id == 0x1A45_DFA3 else { throw Problem.noMatroska }
-        p = headerEnd + Int(size)
-        guard let (segId, segSize, segHeader) = Self.element(data, p), segId == 0x1853_8067 else {
+        guard let (id, size, headerEnd) = Self.element(data, p, data.count), id == 0x1A45_DFA3, size != Self.unknown else { throw Problem.noMatroska }
+        p = Self.limit(headerEnd, size, data.count)
+        guard let (segId, segSize, segHeader) = Self.element(data, p, data.count), segId == 0x1853_8067 else {
             throw Problem.broken("Segment missing")
         }
         segmentStart = segHeader
-        segmentEnd = segSize == Self.unknown ? data.count : min(data.count, segHeader + Int(segSize))
+        segmentEnd = Self.limit(segHeader, segSize, data.count)
         p = segmentStart
         // Read header elements, stop at the first cluster; tracks can however also come after clusters (rare).
-        while p < segmentEnd, let (eid, eg, ek) = Self.element(data, p) {
-            let end = eg == Self.unknown ? segmentEnd : min(segmentEnd, ek + Int(eg))
+        while p < segmentEnd, let (eid, eg, ek) = Self.element(data, p, segmentEnd) {
+            let end = Self.limit(ek, eg, segmentEnd)
             switch eid {
             case 0x1549_A966: readInfo(ek, end)
             case 0x1654_AE6B: readTracks(ek, end)
@@ -104,16 +115,16 @@ struct MatroskaFile {
     /// Calls `visit` for each packet in file order; `false` stops.
     func packets(_ visit: (Packet) throws -> Bool) throws {
         guard var p = firstCluster else { return }
-        while p < segmentEnd, let (id, g, k) = Self.element(data, p) {
-            let end = g == Self.unknown ? segmentEnd : min(segmentEnd, k + Int(g))
+        while p < segmentEnd, let (id, g, k) = Self.element(data, p, segmentEnd) {
+            let end = Self.limit(k, g, segmentEnd)
             if id == 0x1F43_B675 {
                 var clusterTime: UInt64 = 0
                 var q = k
-                while q < end, let (cid, cg, ck) = Self.element(data, q) {
-                    if cg == Self.unknown { throw Problem.broken("unknown size in cluster") }
-                    let cende = min(end, ck + Int(cg))
-                    // For a cluster of unknown size: the next cluster ends this one.
+                while q < end, let (cid, cg, ck) = Self.element(data, q, end) {
+                    // For a cluster of unknown size: the next cluster ends this one, whether that knows its size or not.
                     if g == Self.unknown, cid == 0x1F43_B675 { break }
+                    if cg == Self.unknown { throw Problem.broken("unknown size in cluster") }
+                    let cende = Self.limit(ck, cg, end)
                     switch cid {
                     case 0xE7: clusterTime = Self.uint(data, ck, cende)
                     case 0xA3:
@@ -123,8 +134,8 @@ struct MatroskaFile {
                         var r = ck
                         var block: (Int, Int)?
                         var reference = false
-                        while r < cende, let (bid, bg, bk) = Self.element(data, r) {
-                            let bende = min(cende, bk + Int(bg))
+                        while r < cende, let (bid, bg, bk) = Self.element(data, r, cende) {
+                            let bende = Self.limit(bk, bg, cende)
                             if bid == 0xA1 { block = (bk, bende) }
                             if bid == 0xFB { reference = true }
                             r = bende
@@ -154,7 +165,9 @@ struct MatroskaFile {
         p += 3
         let isKey = keyFromFlag ? (flags & 0x80) != 0 : key
         let lacing = (flags >> 1) & 0x03
-        let timeNs = (Int64(clusterTime) + Int64(rel)) * Int64(timeScale)
+        guard let ticks = Int64(exactly: clusterTime), let timeNs = Self.time(ticks.addingSaturating(Int64(rel)), scale: timeScale) else {
+            throw Problem.broken("Timestamp")
+        }
         var sizes: [Int] = []
         if lacing == 0 {
             sizes = [end - p]
@@ -163,6 +176,7 @@ struct MatroskaFile {
             let count = Int(data[p]) + 1
             p += 1
             switch lacing {
+            case _ where count == 1: break   // the only frame takes the rest, no size is written
             case 1: // Xiph
                 for _ in 0..<(count - 1) {
                     var s = 0
@@ -176,13 +190,16 @@ struct MatroskaFile {
             case 3: // EBML
                 guard let (first, n1) = Self.vint(data, p, end) else { throw Problem.broken("EBML-Lacing") }
                 p += n1
-                sizes.append(Int(first))
+                // Compared before any sum: 255 sizes of 2^56 do not fit into Int
+                guard first <= UInt64(end - p) else { throw Problem.broken("Lace size") }
                 var last = Int(first)
+                sizes.append(last)
                 for _ in 1..<(count - 1) {
                     guard let (raw, nn) = Self.vint(data, p, end) else { throw Problem.broken("EBML-Lacing") }
                     p += nn
                     let diff = Int(raw) - ((1 << (7 * nn - 1)) - 1)
                     last += diff
+                    guard last >= 0, last <= end - p else { throw Problem.broken("Lace size") }
                     sizes.append(last)
                 }
             case 2: // fixed
@@ -193,10 +210,10 @@ struct MatroskaFile {
             let sum = sizes.reduce(0, +)
             sizes.append(end - p - sum)
         }
-        let duration = tracks.first { $0.number == track }?.standardDurationNs ?? 0
+        let duration = tracks.first { $0.number == track }?.standardDurationNs.map { Int64(clamping: $0) } ?? 0
         for (i, g) in sizes.enumerated() {
             guard g >= 0, p + g <= end else { throw Problem.broken("Lace size") }
-            let packet = Packet(track: track, timeNs: timeNs + Int64(i) * Int64(duration), key: isKey && i == 0,
+            let packet = Packet(track: track, timeNs: timeNs + Int64(i) * duration, key: isKey && i == 0,
                               data: data.subdata(in: p..<(p + g)))
             if try !visit(packet) { return false }
             p += g
@@ -208,10 +225,12 @@ struct MatroskaFile {
 
     private mutating func readInfo(_ start: Int, _ end: Int) {
         var p = start
-        while p < end, let (id, g, k) = Self.element(data, p) {
-            let e = min(end, k + Int(g))
+        while p < end, let (id, g, k) = Self.element(data, p, end) {
+            let e = Self.limit(k, g, end)
             switch id {
-            case 0x2AD7_B1: timeScale = Self.uint(data, k, e)
+            case 0x2AD7_B1:
+                let v = Self.uint(data, k, e)
+                if v > 0 { timeScale = v }
             case 0x4489: durationSeconds = Self.float(data, k, e)
             case 0x7BA9: title = Self.string(data, k, e)
             default: break
@@ -219,12 +238,13 @@ struct MatroskaFile {
             p = e
         }
         if let d = durationSeconds { durationSeconds = d * Double(timeScale) / 1e9 }
+        if let d = durationSeconds, !(d >= 0 && d <= Double(Limits.time) / 1e9) { durationSeconds = nil }
     }
 
     private mutating func readTracks(_ start: Int, _ end: Int) {
         var p = start
-        while p < end, let (id, g, k) = Self.element(data, p) {
-            let e = min(end, k + Int(g))
+        while p < end, let (id, g, k) = Self.element(data, p, end) {
+            let e = Self.limit(k, g, end)
             if id == 0xAE { tracks.append(readTrack(k, e)) }
             p = e
         }
@@ -233,25 +253,28 @@ struct MatroskaFile {
     private func readTrack(_ start: Int, _ end: Int) -> MediaTrack {
         var s = MediaTrack(number: 0, kind: .other, codecId: "")
         var p = start
-        while p < end, let (id, g, k) = Self.element(data, p) {
-            let e = min(end, k + Int(g))
+        while p < end, let (id, g, k) = Self.element(data, p, end) {
+            let e = Self.limit(k, g, end)
             switch id {
             case 0xD7: s.number = Self.uint(data, k, e)
-            case 0x83: s.kind = MediaTrack.Kind(rawValue: Int(Self.uint(data, k, e))) ?? .other
+            case 0x83: s.kind = MediaTrack.Kind(rawValue: Self.int(data, k, e, atMost: 255)) ?? .other
             case 0x86: s.codecId = Self.string(data, k, e)
             case 0x63A2: s.codecPrivate = data.subdata(in: k..<e)
             case 0x22B5_9C: if s.language == nil { s.language = Self.string(data, k, e) }
             case 0x22B5_9D: s.language = Self.string(data, k, e)
             case 0x88: s.standard = Self.uint(data, k, e) != 0
-            case 0x23E3_83: s.standardDurationNs = Self.uint(data, k, e)
+            case 0x23E3_83:
+                // Up to an hour per frame; 256 of them in one block still add up
+                let v = Self.uint(data, k, e)
+                s.standardDurationNs = v <= 3_600_000_000_000 ? v : nil
             case 0x536E: s.name = Self.string(data, k, e)
             case 0xE0:
                 var q = k
-                while q < e, let (vid, vg, vk) = Self.element(data, q) {
-                    let ve = min(e, vk + Int(vg))
+                while q < e, let (vid, vg, vk) = Self.element(data, q, e) {
+                    let ve = Self.limit(vk, vg, e)
                     switch vid {
-                    case 0xB0: s.width = Int(Self.uint(data, vk, ve))
-                    case 0xBA: s.height = Int(Self.uint(data, vk, ve))
+                    case 0xB0: s.width = Self.int(data, vk, ve, atMost: Limits.dimension)
+                    case 0xBA: s.height = Self.int(data, vk, ve, atMost: Limits.dimension)
                     case 0x55B0: s.color = readColor(vk, ve)
                     default: break
                     }
@@ -259,12 +282,14 @@ struct MatroskaFile {
                 }
             case 0xE1:
                 var q = k
-                while q < e, let (aid, ag, ak) = Self.element(data, q) {
-                    let ae = min(e, ak + Int(ag))
+                while q < e, let (aid, ag, ak) = Self.element(data, q, e) {
+                    let ae = Self.limit(ak, ag, e)
                     switch aid {
-                    case 0xB5: s.sampleRate = Self.float(data, ak, ae)
-                    case 0x9F: s.channels = Int(Self.uint(data, ak, ae))
-                    case 0x6264: s.bitDepth = Int(Self.uint(data, ak, ae))
+                    case 0xB5:
+                        let v = Self.float(data, ak, ae)
+                        s.sampleRate = v >= 1 && v <= 10_000_000 ? v : 0
+                    case 0x9F: s.channels = Self.int(data, ak, ae, atMost: Limits.channels)
+                    case 0x6264: s.bitDepth = Self.int(data, ak, ae, atMost: Limits.bitDepth)
                     default: break
                     }
                     q = ae
@@ -279,9 +304,9 @@ struct MatroskaFile {
     private func readColor(_ start: Int, _ end: Int) -> Color {
         var f = Color()
         var p = start
-        while p < end, let (id, g, k) = Self.element(data, p) {
-            let e = min(end, k + Int(g))
-            let u = Int(Self.uint(data, k, e))
+        while p < end, let (id, g, k) = Self.element(data, p, end) {
+            let e = Self.limit(k, g, end)
+            let u = Self.int(data, k, e, atMost: Int(Int32.max))
             switch id {
             case 0x55B1: f.matrix = u
             case 0x55B2: f.bitsPerChannel = u
@@ -293,8 +318,8 @@ struct MatroskaFile {
             case 0x55D0:
                 var m = Color.Mastering()
                 var q = k
-                while q < e, let (mid, mg, mk) = Self.element(data, q) {
-                    let me = min(e, mk + Int(mg))
+                while q < e, let (mid, mg, mk) = Self.element(data, q, e) {
+                    let me = Self.limit(mk, mg, e)
                     let v = Self.float(data, mk, me)
                     switch mid {
                     case 0x55D1: m.red.x = v
@@ -323,19 +348,31 @@ struct MatroskaFile {
 
     static let unknown = UInt64.max
 
-    /// Reads the ID and size of an element; returns (ID, size, data start).
-    static func element(_ d: Data, _ p: Int) -> (UInt64, UInt64, Int)? {
-        guard p < d.count else { return nil }
+    /// Reads the ID and size of an element within its parent, which ends at `end`; returns (ID, size, data start <= end).
+    static func element(_ d: Data, _ p: Int, _ end: Int) -> (UInt64, UInt64, Int)? {
+        guard p < end else { return nil }
         let first = d[p]
         guard first != 0 else { return nil }
         let idLength = first.leadingZeroBitCount + 1
-        guard idLength <= 4, p + idLength <= d.count else { return nil }
+        guard idLength <= 4, p + idLength <= end else { return nil }
         var id: UInt64 = 0
         for i in 0..<idLength { id = id << 8 | UInt64(d[p + i]) }
-        guard let (size, n) = vint(d, p + idLength, d.count) else { return nil }
+        guard let (size, n) = vint(d, p + idLength, end) else { return nil }
         // All ones = unknown size
         let allOnes = (UInt64(1) << (7 * UInt64(n))) - 1
         return (id, size == allOnes ? unknown : size, p + idLength + n)
+    }
+
+    /// End of the content that starts at `start`: at most the end of the parent, also for an unknown size.
+    static func limit(_ start: Int, _ size: UInt64, _ end: Int) -> Int {
+        size > UInt64(max(0, end - start)) ? end : start + Int(size)
+    }
+
+    /// `ticks` × `scale` in ns; nil if that is no usable time.
+    private static func time(_ ticks: Int64, scale: UInt64) -> Int64? {
+        guard let scale = Int64(exactly: scale) else { return nil }
+        let (t, overflow) = ticks.multipliedReportingOverflow(by: scale)
+        return !overflow && t >= -Limits.time && t <= Limits.time ? t : nil
     }
 
     /// VINT without marker bit; returns (value, length).
@@ -355,6 +392,8 @@ struct MatroskaFile {
         for i in a..<min(e, a + 8) { v = v << 8 | UInt64(d[i]) }
         return v
     }
+
+    static func int(_ d: Data, _ a: Int, _ e: Int, atMost: Int) -> Int { min(Int(clamping: uint(d, a, e)), atMost) }
 
     static func float(_ d: Data, _ a: Int, _ e: Int) -> Double {
         switch e - a {

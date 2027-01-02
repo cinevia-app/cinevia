@@ -189,6 +189,9 @@ final class LoadPressure: Sendable {
         var foreignIowait: Double?
         /// Share of the server in disk I/O since the previous measurement (percent).
         var ownIOFraction: Double?
+        /// Since the previous measurement, not smoothed (performance check: what is going on now).
+        var latest: Latest?
+        struct Latest: Sendable, Equatable { var foreignCPU, ownCPU, foreignIowait: Double }
     }
 
     let cores: Int
@@ -296,6 +299,7 @@ final class LoadPressure: Sendable {
             func smooth(_ old: Double?, _ new: Double) -> Double { old.map { $0 + a * (new - $0) } ?? new }
             z.snapshot.iowait = Self.round(iowait)
             z.snapshot.ownIOFraction = Self.round(fraction * 100)
+            z.snapshot.latest = .init(foreignCPU: max(0, used - own), ownCPU: own, foreignIowait: iowait * (1 - fraction))
             z.snapshot.foreignIowait = smooth(z.snapshot.foreignIowait, iowait * (1 - fraction))
             z.snapshot.foreignCPU = smooth(z.snapshot.foreignCPU, max(0, used - own))
             z.snapshot.ownCPU = smooth(z.snapshot.ownCPU, own)

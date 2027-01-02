@@ -2141,6 +2141,59 @@
       "idempotentHint" : true,
       "openWorldHint" : false,
       "readOnlyHint" : true,
+      "title" : "Read the performance check"
+    },
+    "description" : "Why a film stutters, stalls or starts slowly, and what to improve: the state of the server's machine right now (processor, memory, temperature, network port, disks, RAID, background work) and the stored results of the last 30 days, newest first. kind check: complete checks started in the app's settings, with the one bottleneck, further findings and whether DVD, Blu-ray and 4K play. kind playback: summaries of films watched, with every stall and its cause. This tool measures nothing itself: a check has to be started on the device where the film stutters. State only what the findings say. Without the permission manage only the reports of this access are included.",
+    "inputSchema" : {
+      "additionalProperties" : false,
+      "properties" : {
+        "kind" : {
+          "description" : "Default: both",
+          "enum" : [
+            "check",
+            "playback"
+          ],
+          "type" : "string"
+        },
+        "limit" : {
+          "default" : 10,
+          "maximum" : 50,
+          "minimum" : 1,
+          "type" : "integer"
+        }
+      },
+      "required" : [
+
+      ],
+      "type" : "object"
+    },
+    "name" : "read_performance",
+    "outputSchema" : {
+      "properties" : {
+        "machine" : {
+          "type" : "object"
+        },
+        "reports" : {
+          "items" : {
+            "type" : "object"
+          },
+          "type" : "array"
+        }
+      },
+      "required" : [
+        "machine",
+        "reports"
+      ],
+      "type" : "object"
+    },
+    "title" : "Read the performance check"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : true,
       "title" : "Prepare a change for the user to confirm"
     },
     "description" : "Prepares a change that only the user may make and returns a link: the user opens it in the browser that is signed in to the server, reads what will happen and confirms. Nothing is changed by this tool. add_source (path: folder on the server), create_profile (name, fsk as age limit), rename_device (device, name), remove_device (device; it loses its access), invite (name, days 1, 7 or 30: watching away from home), remote_access (enabled: access from the internet), pair_device (the page with the code of the waiting device, where the user approves it). Give the user the link and say what it does; afterwards check with status, list_devices or list_profiles whether it was confirmed. Requires the read permission.",
@@ -3277,10 +3330,14 @@
       "readOnlyHint" : false,
       "title" : "Clean up orphaned sidecars of a source"
     },
-    "description" : "Sidecars whose file was moved or deleted (like POST /sources/{id}/cleanup): moves them to the source's .orphaned folder (nothing is deleted) and removes their titles from the catalog. Titles with progress or a watchlist entry attached stay with their sidecar (remains). If the file comes back later, the server restores the sidecar from .orphaned. First show with probe true what would happen; without probe only when the user wants it. GET /sources/{id} (orphaned_sidecars) shows which sidecars are orphaned.",
+    "description" : "Sidecars whose file was moved or deleted (like POST /sources/{id}/cleanup): moves them to the source's .orphaned folder (nothing is deleted) and removes their titles from the catalog. Titles with progress or a watchlist entry attached stay with their sidecar (remains). If the file comes back later, the server restores the sidecar from .orphaned. First show with probe true what would happen; without probe only when the user wants it. GET /sources/{id} (orphaned_sidecars) shows which sidecars are orphaned. With kept true it also gives up the files of folders that are empty or whose disk is not mounted (kept_folders of the source), including progress and watchlist: only when the user confirms that these films were really deleted and no disk is missing.",
     "inputSchema" : {
       "additionalProperties" : false,
       "properties" : {
+        "kept" : {
+          "description" : "Also remove the titles of empty or not mounted folders (kept_folders); default false",
+          "type" : "boolean"
+        },
         "probe" : {
           "description" : "Only count, move nothing",
           "type" : "boolean"

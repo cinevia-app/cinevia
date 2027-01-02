@@ -1,6 +1,7 @@
 import CineviaCore
 import CineviaProtocol
 import Foundation
+import NIOConcurrencyHelpers
 import Testing
 @testable import cinevia_server
 
@@ -212,6 +213,36 @@ struct SourceScanTests {
             // Permission manage, not maintain
             let (_, maintain) = try u.services.access.create(name: "maintain", permissions: [.read, .maintain], now: Posix.now)
             #expect(try await H.curl(u, "/api/v2/sources/\(q.id)/content", ["-H", "Authorization: Bearer \(maintain)"], register: false).status == 403)
+        }
+    }
+
+    /// With `space_low` the schedule does not ingest; neither does a scan on request (`507` with the reason).
+    @Test func scanWithSpaceLowIsRefused() async throws {
+        let free = NIOLockedValueBox<Int64>(100 << 20)
+        try await H.withServer(adjust: { d, v in
+            let w = SpaceWatch(folder: [.init(path: v, reason: .spaceLow)], atLeast: 1 << 30, freeSpace: { _ in free.withLockedValue { $0 } })
+            w.check()
+            d.spaceWatch = w
+            d.catalog.spaceLow = { w.shortage(.spaceLow) }   // as in `serve`
+        }) { u in
+            let k = u.services.catalog
+            let q = try #require(k.sources.first)
+            try writeFile(q.path + "/new/Film (2020).mkv", Array(repeating: 7, count: 2048))
+            let count = k.count
+            let r = try await Self.post(u, "/api/v2/sources/\(q.id)/scan")
+            try #require(r.status == 507, "\(r.status)")
+            let f = try WireProtocol.decoder.decode(Problem.self, from: Data(r.body))
+            #expect(f.detailCode == "space_low", "\(r.status) \(f)")
+            try await Task.sleep(for: .milliseconds(300))
+            #expect(k.count == count)
+            let m = try await MCPTests.call(u, "scan_source", ["source_id": q.id])
+            #expect(m["isError"] as? Bool == true, "\(m)")
+            #expect(k.count == count)
+            // space again: the scan runs
+            free.withLockedValue { $0 = 10 << 30 }
+            u.services.spaceWatch?.check()
+            let a = try await Self.waitDone(u, try WireProtocol.decoder.decode(Job.self, from: Data(try await Self.post(u, "/api/v2/sources/\(q.id)/scan").body)).id)
+            #expect(a.status == .done && k.count == count + 1, "\(a)")
         }
     }
 }

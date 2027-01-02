@@ -92,7 +92,7 @@ public enum PermissionMatrix {
     static let exampleValues: [(String, String)] = [
         ("pairing_id", "pair-check"), ("invitation_id", "inv-check"), ("profile_id", "pro-check"), ("title_id", "tit-1"), ("series_id", "ser-check"), ("image_kind", "poster"), ("candidate", "Q1"),
         ("file_id", "dat-1"), ("inner_path", "BDMV/index.bdmv"), ("hls_path", "master.m3u8"), ("track", "3"),
-        ("number", "1"), ("source_id", "q-1"), ("list", "watchlist"), ("job_id", "job-1"),
+        ("number", "1"), ("source_id", "q-1"), ("list", "watchlist"), ("job_id", "job-1"), ("run_id", "pr-check"),
     ]
 
     public static let allPermissions: [Permission] = [.read, .play, .control, .maintain, .convert, .manage, .measure, .invite]
@@ -123,6 +123,16 @@ public enum PermissionMatrix {
         Row("GET", "/away", .permission(.manage), "access from the internet as configured"),
         Row("PATCH", "/away", .permission(.manage), "opens or closes the away port, only at home"),
         Row("POST", "/away/check", .permission(.manage), "asks the check service, only on request"),
+        Row("GET", "/performance/machine", .permission(.read), "state of the server's machine, only at home"),
+        Row("POST", "/performance/runs", .permission(.play), "start a performance check; 409 while another one or a film is running"),
+        Row("GET", "/performance/runs/{run_id}", .permission(.play), "small answer for measuring the response time; only the device that started it"),
+        Row("DELETE", "/performance/runs/{run_id}", .permission(.play), "check finished"),
+        Row("POST", "/performance/runs/{run_id}/disks", .permission(.play), "reads from every source, writes nothing"),
+        Row("GET", "/performance/runs/{run_id}/memory", .permission(.play), "random bytes from memory: network alone"),
+        Row("GET", "/performance/runs/{run_id}/film", .permission(.play), "a piece of a random film: disk, server and network"),
+        Row("GET", "/performance/reports", .permission(.read), "own device; with `manage` all devices"),
+        Row("POST", "/performance/reports", .permission(.play), "result of a check or summary of a playback"),
+        Row("DELETE", "/performance/reports", .permission(.play), "own device; with `manage` all devices"),
         Row("GET", "/me", .token),
         Row("POST", "/me/renew", .token),
         Row("POST", "/me/away", .permission(.play), "second access for outside; only a paired device released for it, only at home"),
@@ -140,6 +150,9 @@ public enum PermissionMatrix {
         Row("POST", "/kids/profiles", .permission(.control), "also needs the unlock with the parent PIN"),
         Row("PATCH", "/kids/profiles/{profile_id}", .permission(.control), "also needs the unlock with the parent PIN"),
         Row("DELETE", "/kids/profiles/{profile_id}", .permission(.control), "also needs the unlock with the parent PIN"),
+        Row("GET", "/kids/today", .permission(.read)),
+        Row("GET", "/kids/profiles/{profile_id}/today", .permission(.control), "also needs the unlock with the parent PIN"),
+        Row("PATCH", "/kids/profiles/{profile_id}/today", .permission(.control), "also needs the unlock with the parent PIN"),
         Row("GET", "/kids/profiles/{profile_id}/releases", .permission(.control), "also needs the unlock with the parent PIN"),
         Row("GET", "/kids/releases/titles/{title_id}", .permission(.control), "also needs the unlock with the parent PIN"),
         Row("PUT", "/kids/releases/titles/{title_id}", .permission(.control), "also needs the unlock with the parent PIN"),

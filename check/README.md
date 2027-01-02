@@ -77,8 +77,8 @@ The reports of 08.11.2026 (example server levels A to C, server on `main` with a
 
 `test-media.sh` generates small, copyright-free media with known expected values in `test-media/` and
 verifies them against these values right afterwards (docs/test-bench.md, layer c). Needs `ffmpeg`,
-`ffprobe` and `python3`; the tools in `tools/` use only the standard library. Runs in about 12 s and
-stores about 70 MB. Only the expected values (`<name>.expected.json`) are checked in.
+`ffprobe` and `python3`; the tools in `tools/` use only the standard library. Runs in about 45 s and
+stores about 250 MB. Only the expected values (`<name>.expected.json`) are checked in.
 
 ```bash
 check/test-media.sh                               # generate and verify all of them
@@ -99,6 +99,7 @@ python3 check/tools/test_media.py verify          # verify only
 | `bdmv-subtitles/` | like `bdmv-two-clips`, plus PGS `deu` (PID 0x1200, displays at 1.0 and 7.0 s, the second in the second clip) and `eng` (0x1201, 4.0 s) in STN and CLPI |
 | `dvd-pal-angles/` | one title with two angles: cell 1 (6.0 s) without angles, then an angle block of two interleaved cells (four ILVUs of two VOBUs each, alternating, DSI with SML_PBI/SML_AGLI); angle 2 counts from 1000 and has the second subtitle at a different position; the expected values give size and SHA-256 of the stream of angle 1 |
 | `bdmv-angles/` | like `bdmv-two-clips` with one PGS track `deu` (1.0 and 7.0 s); PlayItem 1 is multi-angle, angle 2 is clip `00002` (counter from 1000, subtitle at 60,80) |
+| `loose/` | files for the reader tests without expected values (`tools/loose.py`): `h264_aac.mkv`, `hevc10_hdr10_ac3_aac_eac3.mkv` (three audio tracks, SRT, chapters), `mpeg2_ac3.mkv`, the same as M2TS and DVB TS, and four NTSC VOBs (soft pulldown, plain 29.97, hard telecine, real fields) |
 
 Every frame carries a strip at the top: on the left a bit field (marker white/black, then 24 bits of the
 frame number, white = 1), next to it a flash field that is white in the first frame of every full

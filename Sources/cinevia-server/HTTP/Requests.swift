@@ -108,6 +108,8 @@ struct Services: Sendable {
     var crashBefore = false
     /// Counters for `GET /metrics` and uptime for `GET /health`.
     let measuredValues = MeasuredValues()
+    /// Performance check (Performance/PerformanceService.swift).
+    var performance = PerformanceService()
 
     /// Is a stream running right now (media request or delivered block in the last 20 s)?
     func streamRunning() -> Bool {
@@ -126,7 +128,7 @@ struct Services: Sendable {
 }
 
 /// Paths of the API under `/api/v2` and who may call them.
-enum ApprovalReference { case title(Int64), file(Int64), series(String) }
+enum ApprovalReference { case title(Int64), file(Int64), series(String), job(Int64) }
 
 enum Target: Equatable {
     case server
@@ -146,6 +148,14 @@ enum Target: Equatable {
     /// `GET`, `PATCH /away`, `POST /away/check`
     case away
     case awayCheck
+    /// `/performance…` (Requests+Performance.swift)
+    case performanceMachine
+    case performanceRuns
+    case performanceRun(String)
+    case performanceDisks(String)
+    case performanceMemory(String)
+    case performanceFilm(String)
+    case performanceReports
     case tokens
     case token(String)
     case titleList
@@ -223,6 +233,10 @@ enum Target: Equatable {
     case childProfiles
     /// `PATCH`/`DELETE /kids/profiles/{id}`
     case childProfile(String)
+    /// `GET /kids/today`
+    case kidsToday
+    /// `GET`/`PATCH /kids/profiles/{id}/today`
+    case childToday(String)
     /// `GET /kids/profiles/{id}/releases`
     case childReleases(String)
     /// `GET`/`PUT /kids/releases/titles/{id}`
@@ -286,6 +300,13 @@ enum Target: Equatable {
         case (3, "pairing") where t[2] == "approve": self = .pairingApprove(t[1])
         case (1, "away"): self = .away
         case (2, "away") where t[1] == "check": self = .awayCheck
+        case (2, "performance") where t[1] == "machine": self = .performanceMachine
+        case (2, "performance") where t[1] == "runs": self = .performanceRuns
+        case (2, "performance") where t[1] == "reports": self = .performanceReports
+        case (3, "performance") where t[1] == "runs": self = .performanceRun(t[2])
+        case (4, "performance") where t[1] == "runs" && t[3] == "disks": self = .performanceDisks(t[2])
+        case (4, "performance") where t[1] == "runs" && t[3] == "memory": self = .performanceMemory(t[2])
+        case (4, "performance") where t[1] == "runs" && t[3] == "film": self = .performanceFilm(t[2])
         case (1, "invitations"): self = .invitations
         case (2, "invitations") where t[1] == "challenge": self = .invitationChallenge
         case (2, "invitations") where t[1] == "redeem": self = .invitationRedeem
@@ -352,6 +373,8 @@ enum Target: Equatable {
         case (2, "kids") where t[1] == "unrated": self = .kidsUnrated
         case (2, "kids") where t[1] == "profiles": self = .childProfiles
         case (3, "kids") where t[1] == "profiles": self = .childProfile(t[2])
+        case (2, "kids") where t[1] == "today": self = .kidsToday
+        case (4, "kids") where t[1] == "profiles" && t[3] == "today": self = .childToday(t[2])
         case (4, "kids") where t[1] == "profiles" && t[3] == "releases": self = .childReleases(t[2])
         case (4, "kids") where t[1] == "releases" && t[2] == "titles": self = .titleRelease(t[3])
         case (4, "kids") where t[1] == "releases" && t[2] == "series": self = .seriesRelease(t[3])
@@ -404,6 +427,13 @@ enum Target: Equatable {
         case .pairingApprove: "/pairing/{pairing_id}/approve"
         case .away: "/away"
         case .awayCheck: "/away/check"
+        case .performanceMachine: "/performance/machine"
+        case .performanceRuns: "/performance/runs"
+        case .performanceRun: "/performance/runs/{run_id}"
+        case .performanceDisks: "/performance/runs/{run_id}/disks"
+        case .performanceMemory: "/performance/runs/{run_id}/memory"
+        case .performanceFilm: "/performance/runs/{run_id}/film"
+        case .performanceReports: "/performance/reports"
         case .invitations: "/invitations"
         case .invitation: "/invitations/{invitation_id}"
         case .invitationApprove: "/invitations/{invitation_id}/approve"
@@ -463,6 +493,8 @@ enum Target: Equatable {
         case .childProfiles: "/kids/profiles"
         case .childProfile: "/kids/profiles/{profile_id}"
         case .childReleases: "/kids/profiles/{profile_id}/releases"
+        case .kidsToday: "/kids/today"
+        case .childToday: "/kids/profiles/{profile_id}/today"
         case .titleRelease: "/kids/releases/titles/{title_id}"
         case .seriesRelease: "/kids/releases/series/{series_id}"
         case .audit: "/audit"
@@ -493,11 +525,23 @@ enum Target: Equatable {
         }
     }
 
-    /// Reference for the profile's age rating (title or file), otherwise nil.
-    var approvalReference: ApprovalReference? {
+    /// File whose picture and sound are requested; the time rules of a child apply to these paths only.
+    var stream: Int64? {
         switch self {
+        case .stream, .hls, .content, .titleStream: mediaFile
+        default: nil
+        }
+    }
+
+    /// Reference for the profile's age rating (title or file), otherwise nil.
+    /// Identity and check reports: reading only; writing needs `maintain`, which no child has.
+    func approvalReference(_ method: HTTPMethod) -> ApprovalReference? {
+        switch self {
+        case let .identity(id) where method == .GET || method == .HEAD, let .checkReports(id) where method == .GET || method == .HEAD:
+            AccessGrant.number(id, prefix: "tit-").map(ApprovalReference.title)
         case let .variants(id), let .image(id, _), let .candidateImage(id, _): AccessGrant.number(id, prefix: "tit-").map(ApprovalReference.title)
         case let .file(id): AccessGrant.number(id, prefix: "dat-").map(ApprovalReference.file)
+        case let .job(id) where method == .GET || method == .HEAD: Catalog.jobNumber(id).map(ApprovalReference.job)
         case let .seriesImage(id, _), let .seriesEpisodes(id): .series(id)
         default: mediaFile.map(ApprovalReference.file)
         }
@@ -509,6 +553,8 @@ enum Target: Equatable {
     var withoutRequestLimit: Bool {
         switch self {
         case .events, .claim, .progress, .result, .image, .candidateImage, .seriesImage, .stillImage: true
+        // A check holds the only place; its requests come in quick succession on purpose
+        case .performanceRun, .performanceDisks, .performanceMemory, .performanceFilm: true
         default: mediaFile != nil
         }
     }
@@ -533,7 +579,8 @@ enum Target: Equatable {
         case .profile: [.GET, .HEAD, .PATCH, .DELETE]
         case .kids: [.GET, .HEAD, .PATCH]
         case .kidsUnlock: [.POST, .DELETE]
-        case .kidsUnrated, .childReleases: [.GET, .HEAD]
+        case .kidsUnrated, .childReleases, .kidsToday: [.GET, .HEAD]
+        case .childToday: [.GET, .HEAD, .PATCH]
         case .childProfiles: [.POST]
         case .childProfile: [.PATCH, .DELETE]
         case .titleRelease, .seriesRelease: [.GET, .HEAD, .PUT]
@@ -544,6 +591,10 @@ enum Target: Equatable {
         case .invitation: [.DELETE]
         case .tokens, .jobs, .invitations: [.GET, .HEAD, .POST]
         case .away: [.GET, .HEAD, .PATCH]
+        case .performanceMachine, .performanceMemory, .performanceFilm: [.GET, .HEAD]
+        case .performanceRuns, .performanceDisks: [.POST]
+        case .performanceRun: [.GET, .HEAD, .DELETE]
+        case .performanceReports: [.GET, .HEAD, .POST, .DELETE]
         case .token: [.DELETE]
         case .identity, .checkReports: [.GET, .HEAD, .PUT]
         case .events: [.GET]
@@ -568,6 +619,9 @@ enum Target: Equatable {
         case .invitations, .invitation: .either(.invite, .manage)
         case .invitationApprove, .away, .awayCheck: .permission(.manage)
         case .meAway: .permission(.play)
+        case .performanceMachine: .permission(.read)
+        case .performanceRuns, .performanceRun, .performanceDisks, .performanceMemory, .performanceFilm: .permission(.play)
+        case .performanceReports: m == .GET || m == .HEAD ? .permission(.read) : .permission(.play)
         case .pairing: m == .POST ? .none : .permission(.manage)
         case .pairingApprove: .permission(.manage)
         case .setupDrives, .update, .checkForUpdate, .installUpdate, .updateChannelCertificate,
@@ -591,8 +645,9 @@ enum Target: Equatable {
         case .me: m == .PATCH ? .permission(.control) : .token
         case .profiles, .profile: m == .GET || m == .HEAD ? .permission(.read) : .permission(.maintain)
         case .kids: m == .PATCH ? .permission(.control) : .permission(.read)
+        case .kidsToday: .permission(.read)
         // plus the unlock with the parent PIN, checked by the endpoint
-        case .kidsUnlock, .kidsUnrated, .childProfiles, .childProfile, .childReleases, .titleRelease, .seriesRelease: .permission(.control)
+        case .childToday, .kidsUnlock, .kidsUnrated, .childProfiles, .childProfile, .childReleases, .titleRelease, .seriesRelease: .permission(.control)
         case .continueWatching, .check: .permission(.read)
         case .sources, .source: m == .GET || m == .HEAD ? .permission(.read) : .permission(.manage)
         case .duplicates: .permission(.maintain)
@@ -644,6 +699,8 @@ final class RequestHandler: ChannelInboundHandler, RemovableChannelHandler {
 
     /// Largest accepted request body (JSON of pairing and token creation).
     static let atMostBody = 64 * 1024
+    /// Summary of a playback with 20 stalls and the seconds before each of them.
+    static let atMostReport = 128 * 1024
     /// For a thumbnail (`PUT /jobs/{id}/result` with `image/jpeg`).
     static let atMostImage = 2 << 20
 
@@ -706,10 +763,15 @@ final class RequestHandler: ChannelInboundHandler, RemovableChannelHandler {
             header = h; body = nil; tooLarge = false; limit = Self.atMostBody
             // Result as a stream, except as a JSON reference to a file the converter wrote into the source
             // itself, or as a thumbnail (JPEG, in memory up to 2 MiB)
+            if entrance == .home, h.method == .POST, Target(uri: h.uri) == .performanceReports { limit = Self.atMostReport }
             if entrance == .home, h.method == .PUT, case let .result(id)? = Target(uri: h.uri) {
                 if Self.isJPEG(h.headers) { limit = Self.atMostImage }
                 else if Self.isWebVTT(h.headers) { limit = Catalog.detectedAtMost }
-                else if !Self.isJSON(h.headers) { beginUpload(context, h, id) }
+                else if !Self.isJSON(h.headers) {
+                    // The upload answers, also when it refuses at once: the end of the request must not lead to a second response
+                    header = nil
+                    beginUpload(context, h, id)
+                }
             }
         case var .body(b):
             if let hl = upload { return hl.data(b) }
@@ -806,32 +868,38 @@ final class RequestHandler: ChannelInboundHandler, RemovableChannelHandler {
         guard let secret = Self.bearer(k.headers) else {
             if let z = Query(k.uri).earliest("access"), let file = target.mediaFile {
                 return mediaRegister(context, k, target, z, file: file) { token in
-                    self.approved(context, k, .file(file), token) { self.runFrom(context, k, target, content, token: token) }
+                    self.approved(context, k, .file(file), token, target) { self.runFrom(context, k, target, content, token: token) }
                 }
             }
             return notRegistered(context, k, Message("token_missing"))
         }
         if entrance == .home, secret.hasPrefix(PlaceKey.prefix) { return placeRegister(context, k, target, secret, content) }
         register(context, k, target, secret) { token in
-            guard let reference = target.approvalReference else { return self.runFrom(context, k, target, content, token: token) }
-            self.approved(context, k, reference, token) { self.runFrom(context, k, target, content, token: token) }
+            guard let reference = target.approvalReference(k.method) else { return self.runFrom(context, k, target, content, token: token) }
+            self.approved(context, k, reference, token, target) { self.runFrom(context, k, target, content, token: token) }
         }
     }
 
     /// If the token's active profile does not see the title or the file (age rating): `403 age_rating`.
     /// Unknown IDs pass through (the handler answers 404).
-    func approved(_ context: ChannelHandlerContext, _ k: HTTPRequestHead, _ reference: ApprovalReference, _ t: AccessGrant.Token, _ next: @escaping () -> Void) {
-        let catalog = services.catalog, d = services
-        inPool(context, k, { () throws -> ProfileLine? in
+    func approved(_ context: ChannelHandlerContext, _ k: HTTPRequestHead, _ reference: ApprovalReference, _ t: AccessGrant.Token, _ target: Target,
+                  _ next: @escaping () -> Void) {
+        let catalog = services.catalog, d = services, stream = target.stream, now = Posix.now
+        inPool(context, k, { () throws -> (ProfileLine, Catalog.KidsRefusal?)? in
             let p = try Self.profile(t, d)
-            guard !p.seesEverything else { return nil }
-            switch reference {
-            case let .title(n): return try catalog.sees(p, title: n) ? nil : p
-            case let .file(n): return try catalog.sees(p, variant: n) ? nil : p
-            case let .series(id): return try catalog.sees(p, series: id) ? nil : p
+            guard !p.seesEverything || p.child else { return nil }
+            let sees = switch reference {
+            case let .title(n): try catalog.sees(p, title: n)
+            case let .file(n): try catalog.sees(p, variant: n)
+            case let .series(id): try catalog.sees(p, series: id)
+            case let .job(n): try t.isConverter || catalog.sees(p, job: n)
             }
+            guard sees else { return (p, nil) }
+            guard let stream, let r = try catalog.kidsRefuses(p, .stream(variant: stream), now: now) else { return nil }
+            return (p, r)
         }) { locked in
-            guard let p = locked else { return next() }
+            guard let (p, time) = locked else { return next() }
+            if let time { return self.kidsTimeOver(context, k, p, time) }
             self.failure(context, k, .forbidden, "age_rating", Message("age_rating", ["profile": .text(p.name)]))
         }
     }
@@ -910,6 +978,16 @@ final class RequestHandler: ChannelInboundHandler, RemovableChannelHandler {
         case (.away, .PATCH): awayChange(context, k, content, token!)
         case (.away, _): awayInfo(context, k)
         case (.awayCheck, _): awayCheck(context, k, token!)
+        case (.performanceMachine, _): performanceMachine(context, k)
+        case (.performanceRuns, _): performanceBegin(context, k, token!)
+        case let (.performanceRun(id), .DELETE): performanceEnd(context, k, id, token!)
+        case let (.performanceRun(id), _): performancePing(context, k, id, token!)
+        case let (.performanceDisks(id), _): performanceDisks(context, k, id, token!)
+        case let (.performanceMemory(id), _): performanceMemory(context, k, id, token!)
+        case let (.performanceFilm(id), _): performanceFilm(context, k, id, token!)
+        case (.performanceReports, .POST): performanceReportAdd(context, k, content, token!)
+        case (.performanceReports, .DELETE): performanceReportsRemove(context, k, token!)
+        case (.performanceReports, _): performanceReports(context, k, token!)
         case (.invitations, .POST): invitationCreate(context, k, content, token!)
         case (.invitations, _): invitationsList(context, k, token!)
         case let (.invitationApprove(id), _): invitationApprove(context, k, id, token!)
@@ -963,9 +1041,9 @@ final class RequestHandler: ChannelInboundHandler, RemovableChannelHandler {
         case let (.subtitleImage(id, track, number), _): subtitleRead(context, k, id, track, image: number)
         case (.events, _): events(context, k, token!)
         case (.jobs, .POST): jobCreate(context, k, content)
-        case (.jobs, _): jobsList(context, k)
+        case (.jobs, _): jobsList(context, k, token!)
         case let (.job(id), .DELETE): jobCancel(context, k, id)
-        case let (.job(id), _): jobRead(context, k, id)
+        case let (.job(id), _): jobRead(context, k, id, token!)
         case (.claim, _): jobClaim(context, k, content, token!)
         case (.batch, _): jobBatch(context, k, content)
         case let (.jobRetry(id), _): jobRetry(context, k, id, token!)
@@ -974,11 +1052,11 @@ final class RequestHandler: ChannelInboundHandler, RemovableChannelHandler {
         case let (.result(id), .PUT) where Self.isJPEG(k.headers): thumbnailAccept(context, k, id, content, token!)
         case let (.result(id), .PUT) where Self.isWebVTT(k.headers): subtitleAccept(context, k, id, content, token!)
         case let (.result(id), .PUT): resultReference(context, k, id, content, token!)
-        case (.devices, _): devicesList(context, k)
+        case (.devices, _): devicesList(context, k, token!)
         case let (.device(id), .PATCH): deviceChange(context, k, id, content, token!)
         case let (.device(id), .DELETE): deviceUnpair(context, k, id, token!)
-        case let (.device(id), _): deviceRead(context, k, id)
-        case let (.devicePlayback(id), _): playbackStart(context, k, id, content)
+        case let (.device(id), _): deviceRead(context, k, id, token!)
+        case let (.devicePlayback(id), _): playbackStart(context, k, id, content, token!)
         case let (.deviceCommands(id), _): commandSend(context, k, id, content)
         case let (.deviceState(id), _): stateReport(context, k, id, content, token!)
         case (.continueWatching, _): progressList(context, k, token!)
@@ -1014,6 +1092,9 @@ final class RequestHandler: ChannelInboundHandler, RemovableChannelHandler {
         case (.childProfiles, _): childCreate(context, k, content, token!)
         case let (.childProfile(id), .DELETE): childDelete(context, k, id, token!)
         case let (.childProfile(id), _): childChange(context, k, id, content, token!)
+        case (.kidsToday, _): kidsToday(context, k, token!)
+        case let (.childToday(id), .PATCH): childTodayChange(context, k, id, content, token!)
+        case let (.childToday(id), _): childTodayRead(context, k, id, token!)
         case let (.childReleases(id), _): childReleases(context, k, id, token!)
         case let (.titleRelease(id), .PUT): releaseChange(context, k, id, series: false, content, token!)
         case let (.titleRelease(id), _): releaseRead(context, k, id, series: false, token!)

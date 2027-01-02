@@ -152,6 +152,7 @@ struct LinkFolderTests {
             let a = v + "/raid/archive", b = v + "/raid2/archive"
             try writeFile(b + "/eps/Epsilon (2005).mkv", [5, 5])
             try Self.folder(a)
+            try writeFile(a + "/notes.txt", [1])   // a completely empty source counts as not mounted
             let k = try Catalog(path: v + "/catalog.sqlite")
             let sources = Catalog.sources(off: [a, b])
             try await k.ingest(sources)

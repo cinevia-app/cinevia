@@ -54,8 +54,12 @@ enum Move {
         }
     }
 
-    /// For commands without a logger (token, export, backup ...): move as at start, line on stderr.
-    static func report(_ new: String) {
+    /// For commands without a logger (token, export, backup ...): move as at start, line on stderr. Throws while a server
+    /// before 2.0 runs there: the command would create empty databases under the new names next to the old ones.
+    static func report(_ new: String) throws {
+        guard !LegacyV1.oldServerRuns(new) else {
+            throw Backup.Problem.no("A server before 2.0 is still running with \(new) (lock \(LegacyV1.lockFile)): stop it first, or use its own program")
+        }
         if let u = beforeStart(new) { fputs(u + "\n", stderr) }
     }
 

@@ -122,18 +122,20 @@ extension RequestHandler {
 
     /// `GET /sources` (all) and `GET /sources/{id}` (`only`); `root` only with `maintain` or `manage`.
     func sourcesList(_ context: ChannelHandlerContext, _ k: HTTPRequestHead, _ t: AccessGrant.Token, only: String?) {
-        let catalog = services.catalog, management = services.sourceManagement
+        let catalog = services.catalog, management = services.sourceManagement, d = services
         let root = t.may(.maintain) || t.may(.manage)
         inPool(context, k, { () throws -> ([CineviaProtocol.Source], CineviaProtocol.Source?) in
             // `removable`: added with POST /sources (server session 31)
-            let all = try catalog.sourcesInfo(withRoot: root).map { q in
+            let p = try Self.profile(t, d)
+            let all = try catalog.sourcesInfo(withRoot: root, profile: p).map { q in
                 var q = q
                 q.removable = catalog.source(q.id).map { management?.removable($0.path) ?? false } ?? false
                 return q
             }
             // Single source with the orphaned sidecars (reads them, hence not in the list)
             guard let only, var q = all.first(where: { $0.id == only }) else { return (all, nil) }
-            if let k = catalog.source(only) { q.orphanedSidecars = try catalog.orphanedInfo(k) }
+            // They name films whose file is gone: not with an age rating
+            if p.seesEverything, let k = catalog.source(only) { q.orphanedSidecars = try catalog.orphanedInfo(k) }
             return (all, q)
         }) { all, q in
             guard let only else { return self.json(context, k, .ok, JSON.encode(Listing(all))) }
@@ -152,12 +154,17 @@ extension RequestHandler {
             guard ["1", "0", "true", "false"].contains(p) else { return invalid(context, k, "probe", Message("one_of", ["values": .list([.text("1"), .text("0")])])) }
             probe = p == "1" || p == "true"
         }
+        var kept = false
+        if let p = Query(k.uri).earliest("kept") {
+            guard ["1", "0", "true", "false"].contains(p) else { return invalid(context, k, "kept", Message("one_of", ["values": .list([.text("1"), .text("0")])])) }
+            kept = p == "1" || p == "true"
+        }
         let catalog = services.catalog
         guard let q = catalog.source(id) else {
             return failure(context, k, .notFound, "not_found", Message("source_unknown", ["source_id": .text(id)]))
         }
-        let onlyCount = probe
-        inPool(context, k, { try catalog.cleanup(q, probe: onlyCount) }) { a in
+        let onlyCount = probe, alsoKept = kept
+        inPool(context, k, { try catalog.cleanup(q, probe: onlyCount, kept: alsoKept) }) { a in
             if !a.probe {
                 self.services.logger.notice("Cleanup \(q.name): \(a.message)")
                 self.services.audit.writeFile("cleanup", from: t.id, target: q.id,
@@ -217,6 +224,8 @@ extension RequestHandler {
                 self.json(context, k, .accepted, JSON.encode(a), header: h)
             case let .failure(ScanError.alreadyRunning(a)):
                 self.failure(context, k, .conflict, "scan_running", Message("scan_already_running", ["source_id": .text(q.id), "job_id": .text(a.id)]), jobId: a.id)
+            case let .failure(ScanError.spaceLow(m)):
+                self.failure(context, k, .insufficientStorage, "internal", m)
             case let .failure(f):
                 self.services.logger.error("Scan \(q.name): \(f)")
                 self.failure(context, k, .internalServerError, "internal", Message("internal"))

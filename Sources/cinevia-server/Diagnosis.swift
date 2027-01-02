@@ -160,7 +160,7 @@ enum Diagnosis {
             }
             if access(q, R_OK | X_OK) != 0 {
                 extra("folder", name, .problem, "\(q) not readable for \(username)",
-                     "mount the disk under /srv or grant read permission (sudo setfacl -R -m u:\(Product.identifier):rX \(q)); docs/operations.md, disks")
+                     "mount the disk under /srv or grant read permission (sudo setfacl -R -m u:\(Product.identifier):rX \(q); \(aclMissing)); docs/operations.md, disks")
                 continue
             }
             let videos = countVideos(q, atMost: 2000)
@@ -293,7 +293,8 @@ enum Diagnosis {
         for n in Posix.items(q).sorted().prefix(500) where !n.hasPrefix(".") && Posix.info(q + "/" + n)?.isDirectory == true {
             targets.append(q + "/" + n)
         }
-        let no = targets.filter { !serviceMayWrite($0) }
+        let may = serviceMayWrite(targets)
+        let no = targets.filter { !may.contains($0) }
         let who = serviceUser?.name ?? username
         guard let earliest = no.first else {
             return (.ok, "converter results: \(who) may write to \(targets.count) folders (root, .conversions, first level)", nil)
@@ -305,13 +306,13 @@ enum Diagnosis {
         if let d = serviceUser, let st = Posix.fileStatus(earliest), d.groups.contains(st.st_gid) {
             step = no.count == 1 ? "sudo chmod g+w \(earliest)" : "sudo chmod -R g+w \(q) (folders only: sudo find \(q) -type d -exec chmod g+w {} +)"
         } else {
-            step = "sudo setfacl -R -m u:\(who):rwX \(no.count == 1 ? earliest : q) (package acl); or give the folder to group \(who) and g+w"
+            step = "sudo setfacl -R -m u:\(who):rwX \(no.count == 1 ? earliest : q) (\(aclMissing)); or give the folder to group \(who) and g+w"
         }
         return (.hint, text, step)
     }
 
     /// The user of the service (`cinevia`) with its groups; nil if it does not exist (then the own process applies).
-    static var serviceUser: (name: String, uid: uid_t, groups: [gid_t])? {
+    static var serviceUser: (name: String, uid: uid_t, gid: gid_t, groups: [gid_t])? {
         guard let pw = getpwnam(Product.identifier) else { return nil }
         let uid = pw.pointee.pw_uid, gid = pw.pointee.pw_gid
         var n: Int32 = 64
@@ -324,16 +325,36 @@ enum Diagnosis {
         _ = getgrouplist(Product.identifier, gid, &g, &n)
         let groups = Array(g.prefix(Int(max(0, n))))
         #endif
-        return (Product.identifier, uid, groups.isEmpty ? [gid] : groups)
+        return (Product.identifier, uid, gid, groups.isEmpty ? [gid] : groups)
     }
 
-    /// May the service create entries in `folder`? As root (diagnose with sudo) by owner, groups and permission bits of
-    /// the service user (ACLs do not count then); otherwise the probe of the own process.
-    static func serviceMayWrite(_ folder: String) -> Bool {
-        guard geteuid() == 0, let d = serviceUser, let st = Posix.fileStatus(folder) else { return Posix.writeProbe(folder) == nil }
+    /// Fresh Debian systems come without `setfacl` and without package lists.
+    static let aclMissing = "if setfacl is missing: sudo apt update && sudo apt install -y acl"
+
+    /// The folders in which the service may create entries. As root (diagnose with sudo) the system answers for the
+    /// service user, so ACLs, folders above and read-only disks count; without `setpriv` owner, groups and permission
+    /// bits have to do. Otherwise the probe of the own process.
+    static func serviceMayWrite(_ folders: [String]) -> Set<String> {
+        guard geteuid() == 0, let d = serviceUser else { return Set(folders.filter { Posix.writeProbe($0) == nil }) }
+        return askedAsService(folders, d.uid, d.gid) ?? Set(folders.filter { bitsAllowWriting($0, uid: d.uid, groups: d.groups) })
+    }
+
+    /// One process for all folders; it prints the positions of the writable ones. nil: could not be asked.
+    private static func askedAsService(_ folders: [String], _ uid: uid_t, _ gid: gid_t) -> Set<String>? {
+        guard let setpriv = ["/usr/bin/setpriv", "/bin/setpriv"].first(where: { Posix.info($0) != nil }) else { return nil }
+        let script = #"i=0; for f; do [ -w "$f" ] && [ -x "$f" ] && echo $i; i=$((i+1)); done; echo done"#
+        guard let r = try? Updater.run(setpriv, ["--reuid", "\(uid)", "--regid", "\(gid)", "--init-groups", "/bin/sh", "-c", script, "sh"] + folders,
+                                       timeout: 20), r.status == 0 else { return nil }
+        let lines = r.output.split(separator: "\n")
+        guard lines.last == "done" else { return nil }
+        return Set(lines.compactMap { Int($0) }.filter(folders.indices.contains).map { folders[$0] })
+    }
+
+    private static func bitsAllowWriting(_ folder: String, uid: uid_t, groups: [gid_t]) -> Bool {
+        guard let st = Posix.fileStatus(folder) else { return false }
         let m = st.st_mode
-        if st.st_uid == d.uid { return m & S_IWUSR != 0 && m & S_IXUSR != 0 }
-        if d.groups.contains(st.st_gid) { return m & S_IWGRP != 0 && m & S_IXGRP != 0 }
+        if st.st_uid == uid { return m & S_IWUSR != 0 && m & S_IXUSR != 0 }
+        if groups.contains(st.st_gid) { return m & S_IWGRP != 0 && m & S_IXGRP != 0 }
         return m & S_IWOTH != 0 && m & S_IXOTH != 0
     }
 

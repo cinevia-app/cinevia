@@ -112,4 +112,31 @@ struct ConversionTargetTests {
             }
         }
     }
+
+    /// `sudo cinevia-server diagnose` after the recommended `setfacl`: needs root, the user of the service and the package acl.
+    static let asRoot = Posix.isRoot && Diagnosis.serviceUser != nil
+        && ["/usr/bin/setfacl", "/usr/bin/setpriv"].allSatisfy { Posix.info($0) != nil }
+
+    @Test(.enabled(if: asRoot)) func rootSeesAcl() async throws {
+        try await withTempDirectory { v in
+            chmod(v, 0o755)
+            let q = v + "/It's a \"Movie\" $HOME", sub = q + "/Film (2020)"
+            try writeFile(sub + "/Film (2020).iso", [1])
+            chmod(q, 0o755); chmod(sub, 0o755)
+            let (state, text, step) = Diagnosis.conversionTargets(q)
+            #expect(state == .hint && text.contains("2 of 2") && step?.contains("setfacl") == true && step?.contains("install -y acl") == true, "\(text) \(step ?? "-")")
+
+            // only one of the two folders, then the recommended command
+            _ = try Updater.run("/usr/bin/setfacl", ["-m", "u:\(Product.identifier):rwX", sub], timeout: 10)
+            #expect(Diagnosis.serviceMayWrite([q, sub]) == [sub])
+            _ = try Updater.run("/usr/bin/setfacl", ["-R", "-m", "u:\(Product.identifier):rwX", q], timeout: 10)
+            #expect(Diagnosis.conversionTargets(q).0 == .ok)
+
+            // the mask takes the permission away again, and a closed folder above blocks as well
+            _ = try Updater.run("/usr/bin/setfacl", ["-m", "m::rx", sub], timeout: 10)
+            #expect(Diagnosis.serviceMayWrite([q, sub]) == [q])
+            chmod(v, 0o700)
+            #expect(Diagnosis.serviceMayWrite([q, sub]).isEmpty)
+        }
+    }
 }

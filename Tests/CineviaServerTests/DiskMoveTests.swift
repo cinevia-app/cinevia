@@ -102,6 +102,7 @@ struct DiskMoveTests {
             let q = v + "/source", method = v + "/method"
             try writeFile(q + "/Alpha (2001).iso", MoveTests.large(1))
             try writeFile(q + "/Beta (2002).iso", MoveTests.large(2))
+            try writeFile(q + "/Stays (2003).mkv", [3])   // a source without any file counts as not mounted
             try LinkFolderTests.folder(method)
             let k = try Catalog(path: v + "/catalog.sqlite")
             let sources = Catalog.sources(off: [q])

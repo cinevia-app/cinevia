@@ -26,6 +26,37 @@ struct MCPEverydayTests {
         }
     }
 
+    /// A paired device could end the server: its duration of 1e300 was stored, and the next `continue_watching` turned it
+    /// into minutes. Values that are already in the database must be harmless as well.
+    @Test func hugeTimesInProgressDoNotEndTheServer() async throws {
+        try await HTTPTests.withServer { u in
+            let items = try #require(MCPTests.structure(try await MCPTests.call(u, "search_titles"))["items"] as? [[String: Any]])
+            let ids = items.compactMap { $0["id"] as? String }
+            try #require(ids.count >= 2)
+            let k = u.services.catalog, profile = try k.effectiveProfile(nil).number, now = TimeFormat.iso(Posix.now)
+            func put(_ id: String, _ values: String) async throws -> Int {
+                try await HTTPTests.curl(u, "/api/v2/progress/\(id)", ["-X", "PUT", "-H", "content-type: application/json",
+                                                                       "--data-binary", "{\(values), \"changed_at\": \"\(now)\"}"]).status
+            }
+            #expect(try await put(ids[0], #""position": 1, "duration": 1e300"#) == 400)
+            #expect(try await put(ids[1], #""position": 1e300"#) == 400)
+            // What real players send stays: a position a little past the end, a duration that is not known yet
+            #expect(try await put(ids[0], #""position": 5402.5, "duration": 5400, "watched": false"#) == 200)
+            #expect(try await put(ids[0], #""position": 12, "duration": 0"#) == 200)
+
+            // Stored before the check existed
+            for (id, position, duration) in [(ids[0], 1.0, 1e300), (ids[1], 1e300, nil)] as [(String, Double, Double?)] {
+                _ = try k.progressSet(title: try #require(AccessGrant.number(id, prefix: "tit-")), profile: profile,
+                                      .init(position: position, duration: duration, watched: false, changedAt: now), changed: Posix.now, variant: nil, device: nil)
+            }
+            try k.progressSave()
+            let r = try await MCPTests.call(u, "continue_watching")
+            #expect(r["isError"] as? Bool == false && MCPTests.structure(r)["total"] as? Int == 2, "\(MCPTests.text(r))")
+            for id in ids.prefix(2) { #expect(try await MCPTests.call(u, "check_title", ["title_id": id])["isError"] as? Bool == false) }
+            #expect(try await HTTPTests.curl(u, "/api/v2/health", register: false).status == 200)
+        }
+    }
+
     @Test func log() async throws {
         Diagnosis.rememberLine("info", "Film opened, token mh1_abcdefghijklmnopqrstuvwxyz")
         Diagnosis.rememberLine("warning", "disk is slow")

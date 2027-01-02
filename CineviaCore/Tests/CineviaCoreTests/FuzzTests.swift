@@ -239,6 +239,17 @@ struct FuzzTests {
         }
     }
 
+    /// The sample rate is a floating-point number in the file; converted to an integer, a damaged one ended the program.
+    @Test func matroskaSampleRate() async throws {
+        func el(_ id: [UInt8], _ content: [UInt8]) -> [UInt8] { id + [0x40 | UInt8(content.count >> 8), UInt8(content.count & 0xFF)] + content }
+        func bits(_ x: Double) -> [UInt8] { (0..<8).map { UInt8(x.bitPattern >> (56 - 8 * UInt64($0)) & 0xFF) } }
+        for (rate, read) in [(48_000, 48_000), (192_000, 192_000), (1e300, 8000), (-1, 8000), (0, 8000), (.nan, 8000), (.infinity, 8000), (5e-324, 8000)] as [(Double, Double)] {
+            let track = el([0xAE], el([0xD7], [1]) + el([0x83], [2]) + el([0x86], Array("A_AC3".utf8)) + el([0xE1], el([0xB5], bits(rate)) + el([0x9F], [6])))
+            let file = el([0x1A, 0x45, 0xDF, 0xA3], el([0x42, 0x82], Array("matroska".utf8))) + el([0x18, 0x53, 0x80, 0x67], el([0x16, 0x54, 0xAE, 0x6B], track))
+            #expect(try await Matroska.header(MemoryReader(file)).tracks.first?.audio?.sampleRate == read, "\(rate)")
+        }
+    }
+
     @Test func matroska() async throws {
         func el(_ id: [UInt8], _ content: [UInt8]) -> [UInt8] { id + [0x40 | UInt8(content.count >> 8), UInt8(content.count & 0xFF)] + content }
         func u(_ id: [UInt8], _ v: UInt64) -> [UInt8] { el(id, (0..<8).map { UInt8(v >> (56 - 8 * UInt64($0)) & 0xFF) }) }

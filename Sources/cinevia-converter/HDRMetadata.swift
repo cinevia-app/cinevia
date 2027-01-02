@@ -1,3 +1,4 @@
+import CineviaProtocol
 import Foundation
 
 /// Static HDR10 metadata as found in the HEVC stream (SEI), in Matroska (Colour) and in MP4 (colr, mdcv, clli).
@@ -72,9 +73,9 @@ struct HDRMetadata: Equatable, CustomStringConvertible {
         if matrix == 2 { matrix = 1 }
         fullRange = f?.range == 2
         if let m = f?.mastering, m.luminanceMax > 0 {
-            func s(_ p: (x: Double, y: Double)) -> (UInt16, UInt16) { (UInt16((p.x / 0.00002).rounded()), UInt16((p.y / 0.00002).rounded())) }
+            func s(_ p: (x: Double, y: Double)) -> (UInt16, UInt16) { (UInt16(saturating: (p.x / 0.00002).rounded()), UInt16(saturating: (p.y / 0.00002).rounded())) }
             mastering = MasteringDisplay(green: s(m.green), blue: s(m.blue), red: s(m.red), white: s(m.white),
-                                         max: UInt32((m.luminanceMax / 0.0001).rounded()), min: UInt32((m.luminanceMin / 0.0001).rounded()))
+                                         max: UInt32(saturating: (m.luminanceMax / 0.0001).rounded()), min: UInt32(saturating: (m.luminanceMin / 0.0001).rounded()))
         }
         if let cll = f?.maxCLL, let caseItem = f?.maxCase, cll > 0 || caseItem > 0 {
             lightLevel = LightLevel(maxCLL: UInt16(clamping: cll), maxCase: UInt16(clamping: caseItem))

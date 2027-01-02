@@ -107,7 +107,7 @@ else
     die "Cinevia as a service runs on Linux; on $SYSTEM: Docker (docs/installation.md) or a dry run with --dry-run"
 fi
 for w in tar sha256sum; do
-    command -v "$w" >/dev/null || [ "$w" = sha256sum ] || die "$w is missing (sudo apt install $w)"
+    command -v "$w" >/dev/null || [ "$w" = sha256sum ] || die "$w is missing (sudo apt update && sudo apt install -y $w)"
 done
 sha() { if command -v sha256sum >/dev/null; then sha256sum "$1" | cut -d' ' -f1; else shasum -a 256 "$1" | cut -d' ' -f1; fi; }
 
@@ -131,7 +131,7 @@ fi
 if [ -z "$BUNDLE" ] && [ "$UNINSTALL" = 0 ]; then
     WORK=$(mktemp -d "${TMPDIR:-/tmp}/cinevia-install.XXXXXX")
     if [ -z "$ARCHIVE" ]; then
-        command -v curl >/dev/null || die "curl is missing (sudo apt install curl)"
+        command -v curl >/dev/null || die "curl is missing (sudo apt update && sudo apt install -y curl)"
         say "== Downloading from $URL"
         curl -fsSL -o "$WORK/SHA256SUMS" "$URL/SHA256SUMS" || die "$URL/SHA256SUMS is not reachable"
         ARCHIVE_NAME=$(awk -v a="$ARCH" '$2 ~ "^cinevia-[0-9][^ ]*-linux-" a "\\.tar\\.gz$" { print $2 }' "$WORK/SHA256SUMS" | tail -1)

@@ -145,7 +145,7 @@ enum IdentityResult {
 extension Catalog {
     /// Per source folder: is it present right now? Once per request.
     func reachability() -> [String: Bool] {
-        Dictionary(sources.map { ($0.path, Posix.info($0.path)?.isDirectory == true) }, uniquingKeysWith: { a, _ in a })
+        Dictionary(sources.map { ($0.path, Posix.info($0.path)?.isDirectory == true && !sourceAway($0.path)) }, uniquingKeysWith: { a, _ in a })
     }
 
     static func etag(_ title: Int64, _ version: Int64) -> String { "\"\(titleId(title))-v\(version)\"" }
@@ -543,7 +543,7 @@ extension Catalog {
             while try double.line() {
                 places.append(Location(id: Self.placeId(double.number(0)), sourceId: names[double.text(1)] ?? "qu-?", path: double.text(2),
                                         size: double.number(3), sha256: sha256, lastSeen: TimeFormat.iso(max(double.number(4), lastLook[double.text(1)] ?? 0)),
-                                        reachable: reachable[double.text(1)] == true))
+                                        reachable: reachable[double.text(1)] == true && !inKeptFolder(source: double.text(1), path: double.text(2))))
             }
             r.append(File(id: Self.fileId(s.number(0)), titleId: Self.titleId(s.number(1)), kind: FileKind(rawValue: s.text(2)),
                            role: FileRole(rawValue: s.text(3)), derivedFrom: s.numberOrNil(4).map(Self.fileId),
@@ -738,6 +738,8 @@ extension Catalog {
                                                  origin: conversion == nil ? nil : .converter, conversion: conversion, tech: tech), title: parts,
                                     writtenAt: TimeFormat.iso(now))
             for o in [place] + further {
+                // Never into the empty mount point of a missing disk; caught up when it is back
+                guard sourceReachable(o) else { failed += 1; continue }
                 do {
                     try sc.writeFile(for: o.fullPath)
                     written += 1

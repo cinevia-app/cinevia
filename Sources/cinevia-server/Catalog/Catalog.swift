@@ -71,6 +71,8 @@ final class Catalog: @unchecked Sendable {
     }
 
     static let schemaVersion = 4
+    /// Schema number of the database when a newer server wrote it (rollback to this version), otherwise nil.
+    let newerSchema: Int?
     let db: Database
     private(set) var sources: [Source] = []
     var lastRun: Int64 = 0
@@ -148,6 +150,8 @@ final class Catalog: @unchecked Sendable {
     /// Per source path the links of the last ingest (Catalog+Links.swift); also in `meta` (`linked`), so that the targets
     /// are served after a restart even before the first ingest.
     var linked: [String: [Linked]] = [:]
+    /// Per source path what the last scan found out about mounted and kept folders (Catalog+Kept.swift); also in `meta`.
+    var sourceState: [String: SourceState] = [:]
     /// Titles whose sidecar could not be written last time (Catalog+CatchUp.swift); also in `meta`
     /// (`sidecar_open`), so that a restart does not forget them. nil = not yet read from `meta`.
     var sidecarOpen: Set<Int64>?
@@ -165,6 +169,10 @@ final class Catalog: @unchecked Sendable {
     /// Observer: if an ingest is pending for the source (path) after a change to the file (full path), in
     /// how many seconds (Catalog+Motion.swift). nil = no observer.
     var pending: (@Sendable (_ source: String, _ file: String) -> Int64?)?
+    /// How long after a lookup whose images Commons did not deliver the title is asked again.
+    var imageRetrySeconds: Int64 = 3600
+    /// Reason not to ingest because the data folder is short of space (`SpaceWatch`); nil = no limit.
+    var spaceLow: (@Sendable () -> Message?)?
     /// Sources (paths) whose ingest the observer triggered, with the time (monotonic clock).
     let triggeredStatus = NIOLockedValueBox<[String: Double]>([:])
     /// Runs of `ingest` since startup, for `GET /metrics` (server session 36).
@@ -221,6 +229,7 @@ final class Catalog: @unchecked Sendable {
 
     init(path: String) throws {
         db = try Database(path: path)
+        newerSchema = try db.texts("SELECT value FROM meta WHERE key = ?", "schema").first.flatMap { Int($0) }.flatMap { $0 > Self.schemaVersion ? $0 : nil }
         // Whoever reads or changes the playback state table first sees the pending ones in it
         db.prework = .init(pattern: ["FROM progress", "INTO progress", "JOIN progress", "UPDATE progress"]) { [unowned self] in
             try self.progressSaveInLock()
@@ -324,10 +333,12 @@ final class Catalog: @unchecked Sendable {
                 INSERT OR IGNORE INTO meta VALUES ('schema', '\(Self.schemaVersion)');
                 """)
             try checkReportTable()
+            try performanceReportTable()
             try integrityTable()
             try metadataTable()
             try profileTable()
             try kidsTable()
+            try kidsTimesTable()
             try storeTables()
             try languageCodesRewrite()
             // Schema 1 -> 2: tech status per file
@@ -501,13 +512,25 @@ final class Catalog: @unchecked Sendable {
                     INSERT OR REPLACE INTO meta VALUES ('display_ts', '1')
                     """)
             }
+            // Pulldown of NTSC program streams above about 6 Mbit/s went undetected, films counted as interlaced: re-read those once
+            if try db.texts("SELECT value FROM meta WHERE key = ?", "pulldown_bitrate").first != "1" {
+                try db.run("""
+                    UPDATE file SET tech_status = NULL WHERE (lower(path) LIKE '%.vob' OR lower(path) LIKE '%.mpg' OR lower(path) LIKE '%.mpeg'
+                        OR lower(path) LIKE '%.iso' OR lower(path) LIKE '%.img')
+                      AND id IN (SELECT place FROM variant WHERE json_extract(tech, '$.video.codec') = 'mpeg2' AND json_extract(tech, '$.video.height') IN (240, 480)
+                          AND json_extract(tech, '$.video.movie_frame_rate') IS NULL);
+                    INSERT OR REPLACE INTO meta VALUES ('pulldown_bitrate', '1')
+                    """)
+            }
             // Schema 2 -> 3: do not reassign IDs after deletion
             try db.transaction { for t in ["file", "title", "variant", "job"] { try db.withAutoincrement(t) } }
-            try db.run("UPDATE meta SET value = '\(Self.schemaVersion)' WHERE key = 'schema'")
+            // Never lower the number of a newer server: it would take its data for old and convert it once more
+            if newerSchema == nil { try db.run("UPDATE meta SET value = '\(Self.schemaVersion)' WHERE key = 'schema'") }
             let s = try db.instruction("SELECT coalesce(max(watched), 0) FROM file")
             if try s.line() { lastRun = s.number(0) }
         }
         linkedLoad()
+        keptLoad()
     }
 
     func columnPresent(_ table: String, _ column: String) throws -> Bool {
@@ -661,21 +684,43 @@ final class Catalog: @unchecked Sendable {
         // always; targets outside only when switched on, never into the data directory or a system folder, and only
         // links owned by root, by the server's user or by the owner of the source folder.
         let rule = LinkRule(roots: sources.compactMap { Posix.realPath($0.path) }, locked: linkLocked, afterOutside: linksAfterOutside)
-        typealias Discovery = (files: [(path: String, info: Posix.FileInfo)], orphaned: [String], links: [Linked])
-        let read = (only.map { [$0] } ?? sources).map { q -> (Source, Discovery?) in
+        let found = (only.map { [$0] } ?? sources).map { q -> (Source, Posix.Pass?) in
             guard Posix.info(q.path)?.isDirectory == true else { return (q, nil) }
             guard let u = subfolder else { return (q, Posix.pass(under: q.path, rule: rule, source: q.path)) }
             // Only the subfolder: paths relative to the source again
-            let g = Posix.pass(under: q.path + "/" + u, rule: rule, source: q.path)
-            return (q, (g.files.map { (u + "/" + $0.path, $0.info) }, g.orphaned.map { u + "/" + $0 },
-                        g.links.map { var l = $0; l.path = u + "/" + l.path; return l }))
+            var g = Posix.pass(under: q.path + "/" + u, rule: rule, source: q.path)
+            func at(_ p: String) -> String { p.isEmpty ? u : u + "/" + p }
+            g.files = g.files.map { (at($0.path), $0.info) }
+            g.orphaned = g.orphaned.map(at)
+            g.links = g.links.map { var l = $0; l.path = at(l.path); return l }
+            g.unreadable = g.unreadable.map(at); g.mounts = g.mounts.map(at)
+            // An ordinary subfolder that is empty is just that; only the target of a link may be a mount point
+            g.empty = g.empty.filter { !$0.isEmpty || Posix.isLink(q.path + "/" + u) }.map(at)
+            return (q, g)
         }
+        let moves = try movesSearch(found.map { ($0.0, $0.1?.files) }, sources: sources)
+        // Where the scan could not really look, the files stay (Catalog+Kept): a kept source counts as unreachable, in a
+        // folder without its disk nothing is read
+        var kept: [String: [String]] = [:], states: [(Source, SourceState)] = []
+        let read = try found.map { q, g -> (Source, Posix.Pass?) in
+            guard var g else { return (q, nil) }
+            let s = try keptSearch(q, g, subfolder: subfolder, moves: moves)
+            states.append((q, s))
+            if s.kept.contains(where: { $0.path.isEmpty }) { return (q, nil) }
+            kept[q.path] = s.kept.map(\.path)
+            for k in s.kept where k.reason == .notMounted {
+                g.files.removeAll { Self.liesUnder($0.path, k.path) }
+                g.orphaned.removeAll { Self.liesUnder($0, k.path) }
+                g.links.removeAll { $0.path != k.path && Self.liesUnder($0.path, k.path) }
+            }
+            return (q, g)
+        }
+        try keptRemember(states, all: only == nil ? sources : nil)
         // Linked folders whose target is missing (disk not mounted): their files stay in the catalog, as with a
         // source that is unreachable
         let withoutTarget = Dictionary(read.map { ($0.0.path, ($0.1?.links ?? []).filter { $0.reason == .targetMissing }.map(\.path)) }, uniquingKeysWith: { a, _ in a })
         try linksRemember(read.map { ($0.0, $0.1?.links) }, subfolder: subfolder, all: only == nil ? sources : nil)
         let discoveries = read.map { ($0.0, $0.1?.files) }
-        let moves = try movesSearch(discoveries, sources: sources)
         // Once, only on a full run over reachable sources and only when switched on (Catalog+Double)
         var repairDue = doubleRepairOn && only == nil && read.allSatisfy { $0.1 != nil }
         if repairDue { repairDue = try db.meta(Self.doubleRepairMeta) != Self.doubleRepairStatus }
@@ -697,10 +742,14 @@ final class Catalog: @unchecked Sendable {
                     let remains = old.filter { v in method.contains { Self.liesUnder(v, $0) && v != $0 } }
                     orphanedSidecars[q.path] = Array(Set((orphanedSidecars[q.path] ?? []) + remains)).sorted()
                 }
+                if let old = orphanedBefore[q.path], let folders = kept[q.path], !folders.isEmpty {
+                    let remains = old.filter { v in folders.contains { Self.liesUnder(v, $0) } }
+                    orphanedSidecars[q.path] = Array(Set((orphanedSidecars[q.path] ?? []) + remains)).sorted()
+                }
             }
             // Sparing the SD card (server session 42): otherwise the run marks on every file that it has seen it,
             // and thereby rewrites the whole table every ten minutes. If it changes nothing else, it writes nothing.
-            if moves.isEmpty, repairs.isEmpty, let total = try ingestUnchanged(read.map { ($0.0, $0.1.map { ($0.files, $0.orphaned) }) }, only: only, subfolder: subfolder, withoutTarget: withoutTarget) {
+            if moves.isEmpty, repairs.isEmpty, let total = try ingestUnchanged(read.map { ($0.0, $0.1.map { ($0.files, $0.orphaned) }) }, only: only, subfolder: subfolder, withoutTarget: withoutTarget, kept: kept) {
                 if due { try db.run("INSERT OR REPLACE INTO meta VALUES ('\(Self.doubleRepairMeta)', '\(Self.doubleRepairStatus)')") }
                 let now = Posix.now
                 for (q, g) in read {
@@ -740,7 +789,7 @@ final class Catalog: @unchecked Sendable {
                         if try search.line() {
                             let id = search.number(0)
                             if search.numberOrNil(3) != nil { e.againPresent += 1 }
-                            if UInt64(search.number(1)) != d.info.size || search.number(2) != d.info.changed {
+                            if UInt64(clamping: search.number(1)) != d.info.size || search.number(2) != d.info.changed {
                                 e.changed += 1
                             }
                             act.reset()
@@ -771,6 +820,13 @@ final class Catalog: @unchecked Sendable {
                     for p in paths {
                         behindLink.reset(); behindLink.bindTo(1, run); behindLink.bindTo(2, q); behindLink.bindTo(3, p)
                         try behindLink.done()
+                    }
+                }
+                let inKept = try db.instruction("UPDATE file SET watched = ?1 WHERE source = ?2 AND watched <> ?1 AND (path = ?3 OR substr(path, 1, length(?3) + 1) = ?3 || '/')")
+                for (q, paths) in kept {
+                    for p in paths {
+                        inKept.reset(); inKept.bindTo(1, run); inKept.bindTo(2, q); inKept.bindTo(3, p)
+                        try inKept.done()
                     }
                 }
                 e.doubleRepaired = try wrongDoubleApply(repairs, run: run)
@@ -805,7 +861,7 @@ final class Catalog: @unchecked Sendable {
     /// and does not count as missing, if every row without a file already counts as missing and stays so (sidecar still
     /// there, own variant, no double), and if no row belongs to a source that no longer exists.
     func ingestUnchanged(_ read: [(Source, (files: [(path: String, info: Posix.FileInfo)], orphaned: [String])?)],
-                              only: Source?, subfolder: String?, withoutTarget: [String: [String]] = [:]) throws -> Int? {
+                              only: Source?, subfolder: String?, withoutTarget: [String: [String]] = [:], kept: [String: [String]] = [:]) throws -> Int? {
         struct Row { var size: Int64; var changed: Int64; var node: String; var missing: Bool; var remainsMissing: Bool }
         var lines: [String: [String: Row]] = [:]
         let s = try db.instruction("""
@@ -827,7 +883,7 @@ final class Catalog: @unchecked Sendable {
             guard g.files.count <= known.count else { return nil }
             var present = Set<String>()
             for d in g.files {
-                guard let z = known[d.path], !z.missing, UInt64(z.size) == d.info.size, z.changed == d.info.changed,
+                guard let z = known[d.path], !z.missing, UInt64(clamping: z.size) == d.info.size, z.changed == d.info.changed,
                       z.node == d.info.node, present.insert(d.path).inserted else { return nil }
             }
             if present.count < known.count {
@@ -836,6 +892,8 @@ final class Catalog: @unchecked Sendable {
                 for (p, z) in known where !present.contains(p) {
                     // behind a link without a target: stays as it is
                     if behindLink.contains(where: { p != $0 && Self.liesUnder(p, $0) }) { continue }
+                    // in a folder the scan could not look into: likewise
+                    if kept[q.path]?.contains(where: { Self.liesUnder(p, $0) }) == true { continue }
                     guard z.missing, z.remainsMissing, orphans.contains(p) else { return nil }
                 }
             }
@@ -1093,7 +1151,8 @@ final class Catalog: @unchecked Sendable {
     /// `GET /sources` and resource `cinevia://sources`: per source ID, name, folder, reachability,
     /// files (locations) and the last ingest run. `root` only with `withRoot` (permission `maintain`
     /// or `manage`; playback clients do not need the server's folder).
-    func sourcesInfo(withRoot: Bool = true) throws -> [CineviaProtocol.Source] {
+    /// `profile`: with an age rating without the links, their paths may name a locked film.
+    func sourcesInfo(withRoot: Bool = true, profile: ProfileLine? = nil) throws -> [CineviaProtocol.Source] {
         let reachable = reachability()
         var count: [String: Int] = [:]
         try db.withLock {
@@ -1101,10 +1160,13 @@ final class Catalog: @unchecked Sendable {
             while try s.line() { count[s.text(0)] = Int(s.number(1)) }
         }
         let run = lastRun > 0 ? TimeFormat.iso(lastRun) : nil
-        return sources.map { q in
+        return try sources.map { q in
             var a = CineviaProtocol.Source(id: q.id, name: q.name, kind: .local, root: withRoot ? q.path : nil, reachable: reachable[q.path] == true,
                                              lastScanned: run, files: count[q.path] ?? 0)
-            a.links = linksInfo(q, withTarget: withRoot)
+            if profile?.seesEverything ?? true {   // links and kept folders carry names of files and folders
+                a.links = linksInfo(q, withTarget: withRoot)
+                a.keptFolders = try keptInfo(q)
+            }
             if let n = unreadable[q.path]?.count, n > 0 { a.unreadable = n }
             if let n = notObservable[q.path]?.count, n > 0 { a.unreadableFolder = n }
             return a
@@ -1147,7 +1209,7 @@ final class Catalog: @unchecked Sendable {
                     """, variant)
         }
         if let location { return all.first { Self.placeId($0.id) == location }.flatMap(within) }
-        return (all.first { Posix.info($0.sourcePath)?.isDirectory == true } ?? all.first).flatMap(within)
+        return (all.first { sourceReachable($0) } ?? all.first).flatMap(within)
     }
 
     /// Path (relative to the source) -> `dat-<n>` of the first variant; for tests and tools.
@@ -1156,6 +1218,16 @@ final class Catalog: @unchecked Sendable {
             let s = try db.instruction("SELECT d.path, min(f.id) FROM variant f JOIN file d ON d.id = f.place GROUP BY d.id")
             var r: [String: String] = [:]
             while try s.line() { r[s.text(0)] = Self.fileId(s.number(1)) }
+            return r
+        }
+    }
+
+    /// Paths of the sources the catalog has files of.
+    func knownSources() throws -> [String] {
+        try db.withLock {
+            let s = try db.instruction("SELECT DISTINCT source FROM file ORDER BY source")
+            var r: [String] = []
+            while try s.line() { r.append(s.text(0)) }
             return r
         }
     }
@@ -1212,7 +1284,7 @@ final class Catalog: @unchecked Sendable {
         while try s.line() {
             let q = s.text(1), p = s.text(2)
             r.append(Place(id: s.number(0), source: names[q] ?? q, path: p,
-                         size: UInt64(s.number(3)), changed: s.number(4), fullPath: q + "/" + p, sourcePath: q))
+                         size: UInt64(clamping: s.number(3)), changed: s.number(4), fullPath: q + "/" + p, sourcePath: q))
         }
         return r
     }

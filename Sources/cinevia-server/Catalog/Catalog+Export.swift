@@ -189,7 +189,8 @@ struct CatalogExport: Codable, Sendable, Equatable {
             /// Old title number or series ID; true: released, false: hidden
             var titles: [Int64: Bool]
             var series: [String: Bool]
-            enum CodingKeys: String, CodingKey { case age, onlyReleased = "only_released", titles, series }
+            var times: ChildTimes? = nil
+            enum CodingKeys: String, CodingKey { case age, onlyReleased = "only_released", titles, series, times }
         }
         enum CodingKeys: String, CodingKey { case child, nr, name, color, symbol, fsk, showWithoutFsk = "show_without_fsk", pin, standard, created, changed }
     }
@@ -379,7 +380,7 @@ extension Catalog {
             let profiles = try profileRaw().map {
                 CatalogExport.Profile(nr: $0.number, name: $0.name, color: $0.color, symbol: $0.symbol, fsk: $0.fsk, showWithoutFsk: $0.showWithoutFsk,
                                      pin: $0.pin, standard: $0.standard, created: $0.created, changed: $0.changed,
-                                     child: $0.child ? .init(age: $0.age, onlyReleased: $0.onlyReleased, titles: $0.rules.title, series: $0.rules.series) : nil)
+                                     child: $0.child ? .init(age: $0.age, onlyReleased: $0.onlyReleased, titles: $0.rules.title, series: $0.rules.series, times: $0.times) : nil)
             }
             let p = try db.instruction("SELECT title, key, checked_at, report FROM check_report ORDER BY id")
             while try p.line() {
@@ -665,9 +666,10 @@ extension Catalog {
             } else if let n = present[p.name] {
                 numbers[p.nr] = n
             } else {
-                let s = try db.instruction("INSERT INTO profile (name, color, symbol, fsk, show_without_fsk, pin, created, changed, child, age, only_released) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+                let s = try db.instruction("INSERT INTO profile (name, color, symbol, fsk, show_without_fsk, pin, created, changed, child, age, only_released, times) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
                 bindTo(s)
                 s.bindTo(9, Int64(p.child == nil ? 0 : 1)); s.bindTo(10, p.child?.age.map(Int64.init)); s.bindTo(11, Int64(p.child?.onlyReleased == true ? 1 : 0))
+                s.bindTo(12, p.child?.times.map(Self.timesText))
                 try s.done()
                 numbers[p.nr] = db.lastLine
             }

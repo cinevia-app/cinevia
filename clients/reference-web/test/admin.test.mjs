@@ -30,7 +30,7 @@ function dummy(rules) {
   return { f, calls };
 }
 const now = new Date("2026-11-10T12:00:00Z");
-const INSTALL_TESSERACT = "sudo apt install tesseract-ocr tesseract-ocr-deu tesseract-ocr-eng (macOS: brew install tesseract tesseract-lang)";
+const INSTALL_TESSERACT = "sudo apt update && sudo apt install -y tesseract-ocr tesseract-ocr-deu tesseract-ocr-eng (macOS: brew install tesseract tesseract-lang)";
 
 test("Jobs: page with status and after, overview", async () => {
   const { f, calls } = dummy([
@@ -70,7 +70,7 @@ test("Jobs: page with status and after, overview", async () => {
     { name: "Mac", last: "2026-11-10T20:00:00Z", kinds: ["smooth", "convert_audio"] }] }, { language: "en", now }));
   const last = t("admin.last", { when: timestampText("2026-11-10T20:00:00Z", now) });
   assert.equal(withConverters[`${t("admin.converter", { name: "Pi" })} (0.3.0)`],
-    t("admin.converter_nothing", { missing: "ffmpeg", install: "sudo apt install ffmpeg", last }));
+    t("admin.converter_nothing", { missing: "ffmpeg", install: "sudo apt update && sudo apt install -y ffmpeg", last }));
   assert.equal(withConverters[t("admin.converter", { name: "Mac" })], t("admin.converter_ready", { kinds: "smooth, convert_audio", last }));
 });
 
@@ -178,6 +178,7 @@ test("Sources: list, orphaned sidecars, cleanup with preview", async () => {
     ["GET", /\/sources\/qu-a$/, 200, { id: "qu-a", name: "A", kind: "local", reachable: true, orphaned_sidecars: [sidecar] }],
     ["POST", /\/sources\/qu-a\/cleanup\?probe=1$/, 200, probe],
     ["POST", /\/sources\/qu-a\/cleanup$/, 200, { ...probe, probe: false, error: ["C.iso"] }],
+    ["POST", /\/sources\/qu-a\/cleanup\?probe=1&kept=1$/, 200, probe],
   ]);
   const v = new Connection({ token: "t", fetch: f });
   assert.equal((await getSources(v))[0].files, 3);
@@ -194,6 +195,8 @@ test("Sources: list, orphaned sidecars, cleanup with preview", async () => {
   assert.notEqual(de[0], probe.message);
   const r = await cleanUp(v, "qu-a");
   assert.equal(calls[3].url, "/api/v2/sources/qu-a/cleanup");
+  await cleanUp(v, "qu-a", { probe: true, kept: true });
+  assert.equal(calls[4].url, "/api/v2/sources/qu-a/cleanup?probe=1&kept=1");
   assert.equal(cleanUpLines(r).at(-1), t("admin.not_moved", { error: "C.iso" }));
 });
 
@@ -603,7 +606,7 @@ test("recognize_subtitles: next step with missing: tesseract from the overview",
   const u = { converter: [piWithoutTesseract] };
   const w = nextStep(detect, u);
   assert.equal(w, t("admin.missing_tool", { tool: "tesseract", who: ` (${t("admin.converter", { name: "Converter-Pi" })})`, install: INSTALL_TESSERACT }));
-  assert.match(w, /sudo apt install tesseract-ocr tesseract-ocr-deu tesseract-ocr-eng/);
+  assert.match(w, /sudo apt update && sudo apt install -y tesseract-ocr tesseract-ocr-deu tesseract-ocr-eng/);
   // another converter can do it: nothing to do
   assert.equal(nextStep(detect, { converter: [piWithoutTesseract, { name: "Mac", kinds: ["recognize_subtitles"] }] }), null);
   // convert_video on the same Pi: nothing to do

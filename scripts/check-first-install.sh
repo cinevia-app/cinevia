@@ -253,7 +253,7 @@ if [ "$(uname -s)" = Linux ] && [ -x "$CONVERTER" ] && [ -s "$W/converter.token"
     UPID=$!
     for _ in $(seq 1 20); do grep -q "ffmpeg is missing" "$W/converter.log" && break; sleep 0.25; done
     sleep 1
-    check "converter without ffmpeg: message with apt install" grep -q "sudo apt install ffmpeg" "$W/converter.log"
+    check "converter without ffmpeg: message with apt install" grep -q "sudo apt update && sudo apt install -y ffmpeg" "$W/converter.log"
     check "converter without ffmpeg keeps running" kill -0 "$UPID"
 else
     echo "--   converter without ffmpeg: only on Linux (macOS can smooth)"

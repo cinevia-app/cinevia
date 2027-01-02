@@ -152,7 +152,7 @@ extension RequestHandler {
         guard let n = profileNumber(context, k, id), let a = readInto(ChildChange.self, context, k, content) else { return }
         let catalog = services.catalog, now = Posix.now
         unlocked(context, k, t, { try catalog.childChange(n, a, now: now) }) { e in
-            if case let .ok(p) = e, a.age != nil || a.fsk != nil || a.onlyReleased != nil {
+            if case let .ok(p) = e, a.age != nil || a.fsk != nil || a.onlyReleased != nil || a.times != nil {
                 self.services.audit.writeFile("profile_changed", from: t.id, target: p.id,
                                               "age rating \(p.fsk.map(String.init) ?? "none")\(p.onlyReleased ? ", only released titles" : "")")
             }
@@ -167,6 +167,46 @@ extension RequestHandler {
             guard try d.catalog.profile(n)?.child == true else { return (.missing, []) }
             return try Self.profileRemove(n, d)
         }) { e, guests in self.profileDeleted(context, k, id, e, guests, t) }
+    }
+
+    // MARK: Time rules
+
+    /// `403 kids_time_over` with the reason as a sentence, also for apps that do not know the rules.
+    func kidsTimeOver(_ context: ChannelHandlerContext, _ k: HTTPRequestHead, _ p: ProfileLine, _ r: Catalog.KidsRefusal) {
+        let n = KidsClock.now(Posix.now, zone: p.times?.timeZone), rule = p.times.map { KidsClock.rule($0, n) }
+        failure(context, k, .forbidden, "kids_time_over", r.reason == .hours && rule != nil
+            ? Message("kids_over_hours", ["from": .text(rule!.from), "to": .text(rule!.to)]) : Message(r.tooMuch ? "kids_over_film" : "kids_over_amount"))
+    }
+
+    /// The day of whoever uses this device; the child may know what is left.
+    func kidsToday(_ context: ChannelHandlerContext, _ k: HTTPRequestHead, _ t: AccessGrant.Token) {
+        let d = services, now = Posix.now
+        inPool(context, k, { try d.catalog.kidsToday(try Self.profile(t, d), now: now) }) { self.json(context, k, .ok, JSON.encode($0)) }
+    }
+
+    func childTodayRead(_ context: ChannelHandlerContext, _ k: HTTPRequestHead, _ id: String, _ t: AccessGrant.Token) {
+        guard let n = profileNumber(context, k, id) else { return }
+        let catalog = services.catalog, now = Posix.now
+        unlocked(context, k, t, { () throws -> ChildToday? in
+            guard let p = try catalog.profile(n), p.child else { return nil }
+            return try catalog.kidsToday(p, now: now)
+        }) { s in
+            guard let s else { return self.profileResponse(context, k, .missing, id) }
+            self.json(context, k, .ok, JSON.encode(s))
+        }
+    }
+
+    func childTodayChange(_ context: ChannelHandlerContext, _ k: HTTPRequestHead, _ id: String, _ content: [UInt8], _ t: AccessGrant.Token) {
+        guard let n = profileNumber(context, k, id), let a = readInto(ChildTodayChange.self, context, k, content) else { return }
+        let catalog = services.catalog, now = Posix.now
+        unlocked(context, k, t, { () throws -> (found: Bool, today: ChildToday?) in
+            guard let p = try catalog.profile(n), p.child else { return (false, nil) }
+            return (true, try catalog.kidsTodayChange(p, a, now: now))
+        }) { r in
+            guard r.found else { return self.profileResponse(context, k, .missing, id) }
+            guard let s = r.today else { return self.failure(context, k, .conflict, "kids_times_off", Message("kids_times_off")) }
+            self.json(context, k, .ok, JSON.encode(s))
+        }
     }
 
     // MARK: Decisions

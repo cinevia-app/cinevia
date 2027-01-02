@@ -116,10 +116,11 @@ extension Catalog {
 
     func childChange(_ number: Int64, _ a: ChildChange, now: Int64) throws -> ProfileResult {
         if let age = a.age, !Profile.childAges.contains(age) { return .invalid(field: "age", Self.ageMessage) }
+        if let t = a.times, let x = KidsClock.invalid(t) { return .invalid(field: x.field, x.1) }
         guard try profile(number)?.child == true else { return .missing }
         let fsk = a.fsk ?? a.age.map(Profile.fskLevel(age:))
         return try profileChange(number, ProfileChange(name: a.name, color: a.color.map { .set($0) } ?? .remains, symbol: a.symbol.map { .set($0) } ?? .remains,
-                                                       fsk: fsk.map { .set($0) } ?? .remains), age: a.age, onlyReleased: a.onlyReleased, now: now)
+                                                       fsk: fsk.map { .set($0) } ?? .remains), age: a.age, onlyReleased: a.onlyReleased, times: a.times, now: now)
     }
 
     private static var ageMessage: Message {

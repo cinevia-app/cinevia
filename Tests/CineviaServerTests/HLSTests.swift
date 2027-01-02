@@ -97,7 +97,7 @@ struct HLSTests {
             let p = o + "/\(prefix).mp4"
             try Data(b).write(to: URL(fileURLWithPath: p))
             let pr = Process(), off = Pipe()
-            pr.executableURL = URL(fileURLWithPath: ffmpeg!.replacing("ffmpeg", with: "ffprobe"))
+            pr.executableURL = URL(fileURLWithPath: testTool("ffprobe")!)
             pr.arguments = ["-v", "error", "-count_frames", "-show_entries", "stream=nb_read_frames", "-of", "csv=p=0", p]
             pr.standardOutput = off
             try pr.run()

@@ -230,8 +230,9 @@ extension Catalog {
 
     /// `duplicates` of the review list (`GET /review`, MCP `open_matches`); with `onlyTitle`
     /// only groups that contain one of them.
-    func duplicatesList(onlyTitle: Set<String> = []) throws -> [Duplicates] {
-        let lines = Dictionary(try db.withLock { try self.lines() }.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+    /// `profile`: without the titles its age rating locks; a group needs two that are left.
+    func duplicatesList(onlyTitle: Set<String> = [], profile: ProfileLine? = nil) throws -> [Duplicates] {
+        let lines = Dictionary(try db.withLock { try self.lines() }.filter { l in profile.map { $0.sees(l) } ?? true }.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         let reachable = reachability()
         return try duplicatesSuggestions().compactMap { g -> Duplicates? in
             let short = g.title.compactMap { lines[$0].map { Self.short($0, reachable: reachable) } }

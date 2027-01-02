@@ -23,7 +23,7 @@ extension MCPTools {
             return ContinueOutput(items: l.compactMap { f in
                 known[f.titleId].map { t in
                     .init(title: t, position: f.position, duration: f.duration,
-                          minutesLeft: f.duration.map { max(0, Int((($0 - f.position) / 60).rounded(.up))) }, changedAt: f.changedAt)
+                          minutesLeft: f.duration.map { max(0, Int(saturating: (($0 - f.position) / 60).rounded(.up))) }, changedAt: f.changedAt)
                 }
             }, total: total)
         }

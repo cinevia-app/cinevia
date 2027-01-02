@@ -35,7 +35,7 @@ extension Catalog {
             let t = parts[i]
             let next = i + 1 < parts.count ? parts[i + 1].start : duration
             let fraction = next > t.start ? min(1, max(0, (second - t.start) / (next - t.start))) : 0
-            var from = t.from + Int(Double(t.to - t.from) * fraction)
+            var from = t.from + Int(saturating: Double(t.to - t.from) * fraction)
             from -= from % 2048
             let to = min(end, from + previewBytes)
             if to - from < previewBytes { from = max(0, to - previewBytes); from -= from % 2048 }

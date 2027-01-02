@@ -6,9 +6,8 @@ import Testing
 private typealias H = HTTPTests
 
 private let home = FileManager.default.homeDirectoryForCurrentUser.path
-private let appData = home + "/Projekte/filmhort-app/Testdaten"
-private let movieFile = appData + "/h264_aac.mkv"
-private let hdrFile = appData + "/hevc10_hdr10_ac3_aac_eac3.mkv"
+private let movieFile = TestMedia.loose + "/h264_aac.mkv"
+private let hdrFile = TestMedia.loose + "/hevc10_hdr10_ac3_aac_eac3.mkv"
 private let ffmpeg = testTool("ffmpeg")
 
 /// Send JSON (PUT/POST) with a custom token.
@@ -41,7 +40,7 @@ struct TitleUnitTests {
 
     @Test(.enabled(if: FileManager.default.fileExists(atPath: hdrFile)))
     func techFromMatroska() async throws {
-        let e = try await TechnicalReader.readInto(path: hdrFile, size: 26_095_985)
+        let e = try await TechnicalReader.readInto(path: hdrFile, size: StreamTechTests.size(hdrFile))
         let t = e.tech
         #expect(e.kind == .mkv && t.container == .mkv && t.chapterCount == 3 && abs((t.duration ?? 0) - 30.03) < 0.01)
         #expect(t.video == Tech.Video(codec: .hevc, profile: "main10", width: 1920, height: 1080, frameRate: 23.976, interlaced: false, hdr: [.hdr10],
@@ -110,7 +109,6 @@ struct TitleUnitTests {
         }
     }
 
-    /// Real movies from ~/Testdaten/filme, as soon as kopie.log reports them as finished.
     /// DVD size at 16:9 (like a result of convert_video): stored 720x576, displayed 1024x576.
     @Test(.enabled(if: ffmpeg != nil))
     func displayFromMatroska() async throws {
@@ -133,12 +131,18 @@ struct TitleUnitTests {
         #expect(w.aspectRatio == "1.43:1")
     }
 
-    @Test func techRealMovies() async throws {
+    /// Real movies from ~/Testdaten/movies, as soon as kopie.log reports them as finished; without any the test is skipped.   // language-check: german-data
+    static let realMovies: [String] = {
         let folder = home + "/Testdaten/movies"   // language-check: german-data
         let log = (try? String(contentsOfFile: folder + "/kopie.log", encoding: .utf8)) ?? ""   // language-check: german-data
-        let names = ((try? FileManager.default.contentsOfDirectory(atPath: folder)) ?? []).filter { $0.hasSuffix(".mkv") && log.contains("fertig: \($0)") }   // language-check: german-data
-        for n in names.sorted() {
-            let p = folder + "/" + n
+        return ((try? FileManager.default.contentsOfDirectory(atPath: folder)) ?? []).filter { $0.hasSuffix(".mkv") && log.contains("fertig: \($0)") }   // language-check: german-data
+            .sorted().map { folder + "/" + $0 }
+    }()
+
+    @Test(.enabled(if: !realMovies.isEmpty, "no finished real movies in ~/Testdaten/movies"))   // language-check: german-data
+    func techRealMovies() async throws {
+        for p in Self.realMovies {
+            let n = (p as NSString).lastPathComponent
             let size = try FileManager.default.attributesOfItem(atPath: p)[.size] as! UInt64
             let t = try await TechnicalReader.readInto(path: p, size: size).tech
             #expect(t.video != nil && !t.audio.isEmpty && (t.duration ?? 0) > 3600, "\(n)")

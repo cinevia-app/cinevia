@@ -84,6 +84,11 @@ struct QueryPlanTests {
         // Approval of stills (brief 68): the title list and /stills read the small stills table in full
         "FROM backdrop_image WHERE approval =",
         "FROM variant f JOIN file d ON d.id = f.place WHERE d.missing IS NULL AND d.double_from IS NULL",
+        // Performance check: what the library's films need, read once at the start of a check
+        "SELECT tech FROM variant WHERE role <> 'companion_audio'",
+        "FROM file WHERE missing IS NULL AND double_from IS NULL",
+        // At most 1000 rows
+        "FROM performance_report WHERE",
     ]
 
     @Test func noFullTableScans() async throws {

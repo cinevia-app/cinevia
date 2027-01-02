@@ -104,7 +104,7 @@ struct Tools: Runner {
 
     /// A sentence for the log on start: whether and with what `recognize_subtitles` works.
     var tesseractMessage: String? {
-        guard let tesseract else { return "tesseract missing: recognize_subtitles off (Raspberry Pi and Debian: sudo apt install tesseract-ocr tesseract-ocr-deu)" }
+        guard let tesseract else { return "tesseract missing: recognize_subtitles off (Raspberry Pi and Debian: sudo apt update && sudo apt install -y tesseract-ocr tesseract-ocr-deu)" }
         let v = tesseractVersion ?? "tesseract (version unknown)"
         guard !tesseractLanguages.isEmpty else { return "\(v) at \(tesseract) without language data: recognize_subtitles off" }
         return "\(v) at \(tesseract), languages \(tesseractLanguages.sorted().joined(separator: ", ")): recognize_subtitles on"

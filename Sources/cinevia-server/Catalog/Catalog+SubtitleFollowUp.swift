@@ -28,7 +28,7 @@ extension Catalog {
         var line: String {
             let number: String
             if let items {
-                let runtime = duration.map { "\(Int(($0 / 60).rounded())) min" } ?? "runtime unknown"
+                let runtime = duration.map { "\(Int(saturating: ($0 / 60).rounded())) min" } ?? "runtime unknown"
                 let per = duration.flatMap { $0 > 0 ? Double(items) / ($0 / 120) : nil }.map { ", \(Self.twoDigits($0)) per 2 min" } ?? ""
                 number = "\(items) \(items == 1 ? "entry" : "entries") in \(runtime)\(per)"
             } else {
@@ -41,7 +41,7 @@ extension Catalog {
 
         /// `0.70` (two decimal places, without Foundation: `String(format:)` is missing on Linux).
         static func twoDigits(_ x: Double) -> String {
-            let h = Int((x * 100).rounded())
+            let h = Int(saturating: (x * 100).rounded())
             let rest = h % 100
             return "\(h / 100).\(rest < 10 ? "0" : "")\(rest)"
         }

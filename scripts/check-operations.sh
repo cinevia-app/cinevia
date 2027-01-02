@@ -356,6 +356,38 @@ echo '# own' > "$U11"
 check "update.sh leaves an existing mounts.conf alone" bash -c "scripts/update.sh --root '$R11' --from '$BUILD' > '$W/mounts.log' 2>&1 && grep -qx '# own' '$U11'"
 rm -f "$U11"
 check "install-server.sh restores a missing mounts.conf too" bash -c "scripts/install-server.sh --root '$R11' --from '$BUILD' --without-disks --converter > '$W/mounts.log' 2>&1 && grep -qx 'ReadWritePaths=\"-/mnt/y\"' '$U11'"
+# Way back from 2.x to 1.x: after a failure in the middle of the update, and with --rollback after a successful one
+state_v1() { (cd "$1" && find . \( -type f -o -type l \) ! -name audit.jsonl ! -path './var/lib/cinevia/from-2.x-*' -print | sort | while IFS= read -r f; do
+    printf '%s %s\n' "$f" "$(if [ -L "$f" ]; then readlink "$f"; else shasum -a 256 < "$f"; fi)"; done); }
+old_data() { # old_data ROOT: data folder of a 1.x server
+    local d=$1/var/lib/cinevia
+    mkdir -p "$d/tls" "$d/bilder" "$d/untertitel/dat-1" "$d/aktualisierung"   # language-check: german-data
+    echo catalog > "$d/katalog.sqlite"; echo access > "$d/zugang.sqlite"; echo key > "$d/tls/schluessel.pem"   # language-check: german-data
+    echo poster > "$d/bilder/1.jpg"; echo cues > "$d/untertitel/dat-1/3.vtt"; echo '{}' > "$d/aktualisierung/kanal-vertrauen.json"   # language-check: german-data
+    echo line > "$d/audit.jsonl"; : > "$d/server.sperre"   # language-check: german-data
+}
+ran_v2() { # ran_v2 ROOT: what a 2.x server does to the data folder at its first start
+    local d=$1/var/lib/cinevia
+    mv "$d/katalog.sqlite" "$d/catalog.sqlite"; mv "$d/zugang.sqlite" "$d/access.sqlite"; mv "$d/tls/schluessel.pem" "$d/tls/key.pem"   # language-check: german-data
+    mv "$d/bilder" "$d/images"; mv "$d/untertitel" "$d/subtitles"; mv "$d/aktualisierung" "$d/update"   # language-check: german-data
+    echo converted > "$d/catalog.sqlite"; echo converted > "$d/access.sqlite"; echo more >> "$d/audit.jsonl"
+}
+R13=$W/root-v1d; old_layout "$R13"; old_data "$R13"; state_v1 "$R13" > "$W/v1.before"
+check "1.x: a wrong checksum leaves the installation as it is" bash -c "! scripts/update.sh --root '$R13' --from '$W/wrong-dist' >'$W/v1-sum.log' 2>&1 && grep -q 'checksum of' '$W/v1-sum.log'"
+state_v1 "$R13" > "$W/v1.after"
+check "1.x: configuration and units still under their old names after it" diff "$W/v1.before" "$W/v1.after"
+# A failure in the middle, after the migration: the new server binary cannot be written
+BROKEN=$W/broken-build; cp -R "$BUILD" "$BROKEN"; printf '%s\n' 'install_file() { case "$2" in */cinevia-server) return 1 ;; esac; cp "$1" "$2"; chmod "$3" "$2"; }' >> "$BROKEN/linux/common.sh"
+check "1.x: a failure while installing puts everything back" bash -c "! '$BROKEN/update.sh' --root '$R13' --from '$BROKEN' >'$W/v1-fail.log' 2>&1 && grep -q 'Moving files and units' '$W/v1-fail.log' && grep -q 'The 1.x installation is back' '$W/v1-fail.log'"
+state_v1 "$R13" > "$W/v1.after"
+check "1.x: same files with the same content after the failure" diff "$W/v1.before" "$W/v1.after"
+check "1.x: update, then the 2.x server converts the data" bash -c "scripts/update.sh --root '$R13' --from '$BUILD' >'$W/v1-ok.log' 2>&1 && test -f '$R13/etc/cinevia/configuration.json' && test -d '$R13/var/lib/cinevia-before-2.0'"
+ran_v2 "$R13"
+check "1.x: --rollback brings back programs, configuration and data" bash -c "scripts/update.sh --root '$R13' --rollback >'$W/v1-back.log' 2>&1 && grep -q 'The 1.x installation is back' '$W/v1-back.log'"
+state_v1 "$R13" > "$W/v1.after"
+check "1.x: same files with the same content after --rollback" diff "$W/v1.before" "$W/v1.after"
+check "1.x: what the 2.x server wrote is kept aside, the audit log goes on" bash -c "grep -qx converted '$R13'/var/lib/cinevia/from-2.x-*/catalog.sqlite && grep -qx more '$R13/var/lib/cinevia/audit.jsonl'"
+check "1.x: the update works again afterwards, the one after it removes the copy" bash -c "scripts/update.sh --root '$R13' --from '$BUILD' >/dev/null 2>&1 && test -d '$R13/var/lib/cinevia-before-2.0' && scripts/update.sh --root '$R13' --from '$BUILD' >/dev/null 2>&1 && test ! -e '$R13/var/lib/cinevia-before-2.0'"
 R12=$W/root-v1b; old_layout "$R12"
 check "1.x names: install-server.sh --root over the old layout" bash -c "scripts/install-server.sh --root '$R12' --from '$BUILD' --without-disks --converter > '$W/v1-install.log' 2>&1 || { cat '$W/v1-install.log'; exit 1; }"
 check "1.x names: migrated by install-server.sh, converter.env and configuration kept" migrated "$R12"

@@ -49,14 +49,30 @@ enum Fetch {
     static func fetch(_ url: String, header: [(String, String)] = [], atMost: Int = 16 << 20,
                       timeout: TimeAmount = .seconds(30), withoutCheck: Bool = false, sink: Sink? = nil,
                       trust: ChannelTrustPolicy? = nil, method: HTTPMethod = .GET, body: [UInt8]? = nil) async throws -> Response {
-        var u = url
+        var u = url, header = header
         for _ in 0...5 {
             let a = try await once(u, header: header, atMost: atMost, timeout: timeout, withoutCheck: withoutCheck, sink: sink,
                                      trust: trust, method: method, body: body)
             guard [301, 302, 303, 307, 308].contains(a.status), let place = a.place else { return a }
-            u = place.hasPrefix("http://") || place.hasPrefix("https://") ? place : (parse(u).map { "\($0.tls ? "https" : "http")://\($0.computer)" } ?? "") + place
+            let next = resolve(place, from: u)
+            if !sameOrigin(u, next) { header.removeAll { secretHeaders.contains($0.0.lowercased()) } }
+            u = next
         }
         throw Problem.redirects
+    }
+
+    /// Only for the host they were given for; a redirect elsewhere does not get them.
+    static let secretHeaders: Set<String> = ["authorization", "cookie", "proxy-authorization"]
+
+    static func sameOrigin(_ a: String, _ b: String) -> Bool {
+        guard let a = parse(a), let b = parse(b) else { return false }
+        return a.tls == b.tls && a.computer.lowercased() == b.computer.lowercased() && a.port == b.port
+    }
+
+    /// Target of `Location` (RFC 3986): with scheme as it is, otherwise relative to the address that redirected, whose port stays.
+    static func resolve(_ place: String, from: String) -> String {
+        guard let base = URL(string: from), let target = URL(string: place, relativeTo: base) else { return place }
+        return target.absoluteString
     }
 
     /// SNI only with names (NIOSSL rejects an IP address there).

@@ -106,6 +106,42 @@ private typealias H = HTTPTests
         }
     }
 
+    /// The ID of a locked title is no way to its name: not over the identity, the check reports, the assistant or a device that plays it.
+    @Test func lockedTitleLeaksNoIdentity() async throws {
+        try await H.withServer { u in
+            let phone = try Self.pair(u, "Phone"), tv = try Self.pair(u, "TV"), living = try Self.pair(u, "Living room")
+            let t = try #require(try await phone.get(SearchResult.self, "/titles?limit=200").items.first { $0.title == "gross" })   // language-check: german-data (fixture name)
+            try ProfileTests.fsk(u.services.catalog, t.id, 18)
+            #expect(try await tv.choose(try await Self.child(phone).id).status == 200)
+            for path in ["/titles/\(t.id)/identity", "/titles/\(t.id)/check-reports"] {
+                let r = try await tv.send("GET", path)
+                #expect(r.status == 403 && !String(decoding: r.body, as: UTF8.self).contains("gross"), "\(path) \(r.status)")   // language-check: german-data
+                if r.status == 403 { #expect(try Self.code(r) == "age_rating") }
+                #expect(try await phone.send("GET", path).status == 200, "\(path)")
+            }
+            // Somebody watches it in the living room
+            let stream = try MediaStream(u, token: living.token, seconds: 60)
+            #expect(await stream.waitFor { u.services.events.connected(living.number) })
+            u.services.control.report(living.number, PlaybackState(status: .playing, titleId: t.id, position: 60, duration: 5400, time: "2026-12-29T15:00:00Z"))
+            for (tool, a) in [("get_check_reports", ["title_id": t.id]), ("start_playback", ["title_id": t.id, "device": "ger-\(living.number)"])] {
+                let r = try await MCPTests.call(u, tool, a, token: tv.token)
+                #expect(r["isError"] as? Bool == true && MCPTests.text(r).contains("locked") && !"\(r)".contains("gross"), "\(tool): \(r)")   // language-check: german-data
+            }
+            let start = try await tv.send("POST", "/devices/ger-\(living.number)/playback", #"{"title_id": "\#(t.id)"}"#)
+            #expect(try start.status == 403 && Self.code(start) == "age_rating")
+            let seen = try await MCPTests.call(u, "list_devices", token: tv.token), named = try await MCPTests.call(u, "list_devices", token: phone.token)
+            #expect("\(seen)".contains(t.id) && !"\(seen)".contains("gross") && "\(named)".contains("gross"), "\(seen)")   // language-check: german-data
+            #expect(try await MCPTests.call(u, "get_check_reports", ["title_id": t.id], token: phone.token)["isError"] as? Bool == false)
+            // A parent sends it to the child's TV: refused as before, now without the name
+            let other = try MediaStream(u, token: tv.token, seconds: 60)
+            #expect(await other.waitFor { u.services.events.connected(tv.number) })
+            let sent = try await MCPTests.call(u, "start_playback", ["title_id": t.id, "device": "ger-\(tv.number)"], token: phone.token)
+            #expect(sent["isError"] as? Bool == true && MCPTests.text(sent).contains("Mia"), "\(sent)")
+            await other.closeHandle()
+            await stream.closeHandle()
+        }
+    }
+
     /// Order of the decisions, without the network.
     @Test func order() {
         var p = ProfileLine(number: 2, name: "Mia", fsk: 6, showWithoutFsk: false, standard: false, created: 0, child: true)

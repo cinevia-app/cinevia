@@ -1,3 +1,10 @@
+#if canImport(Darwin)
+import Darwin
+#elseif canImport(Musl)
+import Musl
+#elseif canImport(Glibc)
+import Glibc
+#endif
 #if canImport(FoundationEssentials)
 import FoundationEssentials
 #else
@@ -44,9 +51,24 @@ extension LegacyV1 {
         ("aktualisierung/kanal-vertrauen.json", "update/channel-trust.json"),   // wire-compat for app build 18, remove after 2.0.0
     ])
 
-    /// Renames old entries in `folder`; returns one line per renamed entry (for the log).
+    /// Lock file of a running server before 2.0.0 (current servers: `Backup.lockFile`).
+    static let lockFile = "server.sperre"   // wire-compat for app build 18, remove after 2.0.0
+
+    /// Does a server before 2.0.0 run with this data folder? Opening the existing lock file does not change it.
+    static func oldServerRuns(_ folder: String) -> Bool {
+        let fd = open(folder + "/" + lockFile, O_RDWR | O_CLOEXEC)
+        guard fd >= 0 else { return false }
+        defer { close(fd) }
+        return flock(fd, LOCK_EX | LOCK_NB) != 0 && errno == EWOULDBLOCK
+    }
+
+    /// Renames old entries in `folder`; returns one line per renamed entry (for the log). Nothing while the old server
+    /// still runs: its open databases would be renamed under it.
     static func migrateDataFolder(_ folder: String) -> [String] {
         var lines: [String] = []
+        guard !oldServerRuns(folder) else {
+            return ["Data folder: a server before 2.0 is still running with \(folder) (lock \(lockFile)); nothing renamed"]
+        }
         for (old, new) in dataFiles {
             let o = folder + "/" + old, n = folder + "/" + new
             guard Posix.info(o, episodeLinks: false) != nil, Posix.info(n, episodeLinks: false) == nil else { continue }
@@ -155,20 +177,35 @@ extension LegacyV1 {
         return Data(t.utf8)
     }
 
-    /// Stored JSON with camelCase keys (Codable defaults: channel trust, sources, update state) translated.
+    /// Keys of the update state (`stand.json`) that were neither on the wire nor in configuration.json.  // language-check: german-data
+    static let updateKeys: [String: String] = [
+        "archiv": "archive",   // wire-compat for app build 18, remove after 2.0.0
+        "seit": "since",   // wire-compat for app build 18, remove after 2.0.0
+        "signatur": "signature",   // wire-compat for app build 18, remove after 2.0.0
+    ]
+
+    /// Stored JSON of the server itself (channel trust, sources, update state) translated: camelCase keys, the
+    /// snake_case keys of protocol 1 and its values (`zustand: laeuft`).  // language-check: german-data
     static func camelData(_ data: Data) -> Data {
-        func walk(_ v: JSONValue) -> JSONValue {
+        func walk(_ v: JSONValue, _ parent: String?) -> JSONValue {
             switch v {
             case .object(let o):
                 var r: [String: JSONValue] = [:]
-                for (k, x) in o { r[configurationKeys[k] ?? storedKeys[k] ?? k] = walk(x) }
+                for (k, x) in o {
+                    let n = configurationKeys[k] ?? storedKeys[k] ?? updateKeys[k] ?? key(k, keys)
+                    r[n] = walk(x, n)
+                }
                 return .object(r)
-            case .list(let l): return .list(l.map(walk))
+            case .list(let l): return .list(l.map { walk($0, parent) })
+            case .text(let s):
+                // `reason` holds a code here, in the database it is free text
+                if let p = parent, p != "reason", freeText.contains(p) { return v }
+                return .text(values[s] ?? s)
             default: return v
             }
         }
         guard let v = try? JSONValue.readInto(data) else { return data }
-        let n = walk(v)
+        let n = walk(v, nil)
         guard n != v, let t = try? n.jsonText(pretty: false) else { return data }
         return Data(t.utf8)
     }

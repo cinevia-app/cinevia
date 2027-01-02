@@ -184,7 +184,7 @@ struct CompanionAudioServerTests {
             }
             // each frame of the audio file exactly once (2560 bytes each, a little header per segment)
             let counter = Process(), off = Pipe()
-            counter.executableURL = URL(fileURLWithPath: ffmpeg!.replacing("ffmpeg", with: "ffprobe"))
+            counter.executableURL = URL(fileURLWithPath: testTool("ffprobe")!)
             counter.arguments = ["-v", "error", "-count_packets", "-show_entries", "stream=nb_read_packets", "-of", "csv=p=0", u.base + "/source/" + mka]
             counter.standardOutput = off
             try counter.run()

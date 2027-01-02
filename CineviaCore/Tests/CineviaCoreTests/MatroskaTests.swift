@@ -2,19 +2,17 @@ import Foundation
 import Testing
 @testable import CineviaCore
 
-/// Matroska header against ffprobe (independent reader) for every MKV in the app's test data and in
+/// Matroska header against ffprobe (independent reader) for every loose MKV of the test media and in
 /// ~/Testdaten/movies. Movies only once kopie.log reports them as done.
 @Suite("Matroska header")
 struct MatroskaTests {
     static let home = FileManager.default.homeDirectoryForCurrentUser.path
-    static let appData = home + "/Projekte/filmhort-app/Testdaten"
     static let movies = home + "/Testdaten/movies" // language-check: german-data
-    static let ffprobe = ["/opt/homebrew/bin/ffprobe", "/usr/local/bin/ffprobe", "/usr/bin/ffprobe"]
-        .first { FileManager.default.isExecutableFile(atPath: $0) }
+    static let ffprobe = TestMedia.tool("ffprobe")
 
     static let files: [String] = {
         let fm = FileManager.default
-        var r = ((try? fm.contentsOfDirectory(atPath: appData)) ?? []).filter { $0.hasSuffix(".mkv") }.map { appData + "/" + $0 }
+        var r = ((try? fm.contentsOfDirectory(atPath: TestMedia.loose)) ?? []).filter { $0.hasSuffix(".mkv") }.map { TestMedia.loose + "/" + $0 }
         let log = (try? String(contentsOfFile: movies + "/kopie.log", encoding: .utf8)) ?? "" // language-check: german-data
         r += ((try? fm.contentsOfDirectory(atPath: movies)) ?? []).filter { $0.hasSuffix(".mkv") && log.contains("fertig: \($0)") } // language-check: german-data
             .map { movies + "/" + $0 }
@@ -110,15 +108,15 @@ struct MatroskaTests {
         }
     }
 
-    @Test(.enabled(if: FileManager.default.fileExists(atPath: appData + "/hevc10_hdr10_ac3_aac_eac3.mkv")))
+    @Test(.enabled(if: FileManager.default.fileExists(atPath: TestMedia.loose + "/hevc10_hdr10_ac3_aac_eac3.mkv")))
     func testFileWithEverything() async throws {
-        let k = try await Matroska.header(try LocalFile(path: Self.appData + "/hevc10_hdr10_ac3_aac_eac3.mkv"))
+        let k = try await Matroska.header(try LocalFile(path: TestMedia.loose + "/hevc10_hdr10_ac3_aac_eac3.mkv"))
         let v = try #require(k.tracks.first { $0.kind == .video })
         #expect(v.profileNumber == 2 && v.frameRate == 23.976 && v.video?.color?.transfer == 16)
         #expect(k.tracks.filter { $0.kind == .audio }.map(\.codecID) == ["A_AC3", "A_AAC", "A_EAC3"])
         #expect(k.tracks.filter { $0.kind == .audio }.map(\.language) == ["deu", "eng", "fra"])
         #expect(k.tracks.filter { $0.kind == .subtitles }.map(\.codecID) == ["S_TEXT/UTF8"])
-        #expect(k.chapters.map(\.title) == ["Anfang", "Mitte", "Ende"]) // language-check: german-data
+        #expect(k.chapters.map(\.title) == ["Start", "Middle", "End"])
         #expect(k.chapters.map { $0.start.seconds } == [0, 10, 20])
     }
 

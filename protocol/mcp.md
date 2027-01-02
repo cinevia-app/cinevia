@@ -84,6 +84,7 @@ Claude Code 2.1.319 starts with `server/discover` and then works in `2026-07-28`
 | `help` | none: answers a question or returns a topic, `cinevia://help/{topic}` and the shared help | read | read-only |
 | `continue_watching` | `GET /progress?watched=false`, with the titles | read | read-only |
 | `read_log` | none: the last log lines from memory, redacted | manage | read-only |
+| `read_performance` | `GET /performance/machine` and `GET /performance/reports` | read | read-only |
 | `prepare_action` | none: link to the page `#/confirm` of the web interface, where the user confirms | read | read-only |
 | `open_matches` | `GET /review` | read | read-only |
 | `create_job` | `POST /jobs` | maintain | modifying |
@@ -117,7 +118,7 @@ use only the English names.
 docs/converter.md 11) is part of the server's `kind` enumeration of `create_job` (input `file_id`,
 `parameter.track`, `parameter.language`); the example server does not know this kind and does not offer it.
 
-The server (`/mcp` on the real catalog) offers all tools of the table. In addition it has `help`, `continue_watching`, `read_log`, `prepare_action`, `list_devices`,
+The server (`/mcp` on the real catalog) offers all tools of the table. In addition it has `help`, `continue_watching`, `read_log`, `prepare_action`, `read_performance`, `list_devices`,
 `list_jobs`, `status`, `diagnose`, `create_report` and `pending_pairings`, which the example server does not offer.
 `start_playback` and `control_playback` send `device.command` to the event stream of the paired app and wait a moment
 (12 s and 3 s) for the state it reports; if the app does not carry the command out in that time, the result is an error. `create_jobs` creates jobs per title of a
@@ -169,8 +170,8 @@ tokens, and profiles with PIN and age rating stay with the human at the device; 
 programs (converter, test device, health check, Prometheus, event stream) have their own counterpart.
 
 <!-- parity:start (generated: ruby scripts/protocol-reconciliation.rb --write; source x-mcp/x-mcp-exception in openapi.yaml) -->
-121 operations: 48 with a tool, 2 with a resource only, 71 justified exceptions, 0 gaps.
-44 tools (44 on the server), 8 resources and templates.
+134 operations: 50 with a tool, 2 with a resource only, 82 justified exceptions, 0 gaps.
+45 tools (45 on the server), 8 resources and templates.
 
 | Operation | Permission | MCP counterpart or exception |
 |---|---|---|
@@ -199,6 +200,16 @@ programs (converter, test device, health check, Prometheus, event stream) have t
 | `GET /away` | manage | Exception: setting up the router is done by a human at the router |
 | `PATCH /away` | manage | Exception: opening the home to the internet is decided by a human |
 | `POST /away/check` | manage | Exception: setting up the router is done by a human at the router |
+| `GET /performance/machine` | read | `read_performance` |
+| `POST /performance/runs` | play | Exception: measures between the server and the device that asks; a person starts it in the app |
+| `GET /performance/runs/{run_id}` | play | Exception: measures between the server and the device that asks; a person starts it in the app |
+| `DELETE /performance/runs/{run_id}` | play | Exception: measures between the server and the device that asks; a person starts it in the app |
+| `POST /performance/runs/{run_id}/disks` | play | Exception: measures between the server and the device that asks; a person starts it in the app |
+| `GET /performance/runs/{run_id}/memory` | play | Exception: measures between the server and the device that asks; a person starts it in the app |
+| `GET /performance/runs/{run_id}/film` | play | Exception: measures between the server and the device that asks; a person starts it in the app |
+| `GET /performance/reports` | read | `read_performance` |
+| `POST /performance/reports` | play | Exception: written by the app after a check or a playback |
+| `DELETE /performance/reports` | play | Exception: deleting the history is decided by a human in the app |
 | `GET /me` | token | Exception: information about the caller's own token; with MCP, every tool error names the permissions, and list_profiles names the active profile (active) |
 | `PATCH /me` | control | Exception: switching profiles with a PIN belongs on the device's screen; otherwise the PIN would end up in the model's history |
 | `GET /profiles` | read | `list_profiles` |
@@ -214,6 +225,9 @@ programs (converter, test device, health check, Prometheus, event stream) have t
 | `POST /kids/profiles` | control | Exception: releases and the parent PIN are decided by parents on the device; a model should neither know the PIN nor release anything |
 | `PATCH /kids/profiles/{profile_id}` | control | Exception: releases and the parent PIN are decided by parents on the device; a model should neither know the PIN nor release anything |
 | `DELETE /kids/profiles/{profile_id}` | control | Exception: releases and the parent PIN are decided by parents on the device; a model should neither know the PIN nor release anything |
+| `GET /kids/today` | read | Exception: time rules are decided by parents on the device; a model should not extend the time of a child |
+| `GET /kids/profiles/{profile_id}/today` | control | Exception: time rules are decided by parents on the device; a model should not extend the time of a child |
+| `PATCH /kids/profiles/{profile_id}/today` | control | Exception: time rules are decided by parents on the device; a model should not extend the time of a child |
 | `GET /kids/profiles/{profile_id}/releases` | control | Exception: releases and the parent PIN are decided by parents on the device; a model should neither know the PIN nor release anything |
 | `GET /kids/releases/titles/{title_id}` | control | Exception: releases and the parent PIN are decided by parents on the device; a model should neither know the PIN nor release anything |
 | `PUT /kids/releases/titles/{title_id}` | control | Exception: releases and the parent PIN are decided by parents on the device; a model should neither know the PIN nor release anything |
@@ -3987,7 +4001,7 @@ Output (`structuredContent`):
 
 ### `clean_up_source` (Clean up orphaned sidecars of a source)
 
-Sidecars whose file was moved or deleted (like POST /sources/{id}/cleanup): moves them to the source's .orphaned folder (nothing is deleted) and removes their titles from the catalog. Titles with progress or a watchlist entry attached stay with their sidecar (remains). If the file comes back later, the server restores the sidecar from .orphaned. First show with probe true what would happen; without probe only when the user wants it. GET /sources/{id} (orphaned_sidecars) shows which sidecars are orphaned.
+Sidecars whose file was moved or deleted (like POST /sources/{id}/cleanup): moves them to the source's .orphaned folder (nothing is deleted) and removes their titles from the catalog. Titles with progress or a watchlist entry attached stay with their sidecar (remains). If the file comes back later, the server restores the sidecar from .orphaned. First show with probe true what would happen; without probe only when the user wants it. GET /sources/{id} (orphaned_sidecars) shows which sidecars are orphaned. With kept true it also gives up the files of folders that are empty or whose disk is not mounted (kept_folders of the source), including progress and watchlist: only when the user confirms that these films were really deleted and no disk is missing.
 
 Hints: idempotent.
 Input:
@@ -3996,6 +4010,10 @@ Input:
 {
   "additionalProperties": false,
   "properties": {
+    "kept": {
+      "description": "Also remove the titles of empty or not mounted folders (kept_folders); default false",
+      "type": "boolean"
+    },
     "probe": {
       "description": "Only count, move nothing",
       "type": "boolean"

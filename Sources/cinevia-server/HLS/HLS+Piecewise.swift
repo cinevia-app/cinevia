@@ -132,11 +132,11 @@ extension HLS {
         }
         if prefix == "v" { return try await mkvVideo(i, a, n, l, snapshot: snapshot) }
         guard let t = audioTrack(i, prefix), let au = t.track.audio else { throw Problem.unknown(Message("hls_part_unknown", ["name": .text(prefix)])) }
-        let rate = Int64(au.sampleRate.rounded())
+        let rate = Int64(saturating: au.sampleRate.rounded())
         let blocks = try await Matroska.blocks(l, fromPoint: a.cluster, to: a.readTo, tracks: [t.track.number])
             .filter { $0.time >= a.start && $0.time < a.end }
         let frame = blocks.flatMap(\.images)
-        let beginning = blocks.first.map { i.ns($0.time) * rate / 1_000_000_000 } ?? i.ns(a.start) * rate / 1_000_000_000
+        let beginning = samplePosition(blocks.first.map { i.ns($0.time) } ?? i.ns(a.start), rate)
         let samples = frame.map { r in
             FMP4.Probe(data: r, duration: UInt32(t.codec == .eac3 ? (AC3.dec3(r)?.1 ?? t.samplesPerFrame / 256) * 256 : t.samplesPerFrame),
                        offset: 0, key: true)

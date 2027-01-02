@@ -295,7 +295,7 @@ receives `original` via Range.
 - [F1] Before starting, `GET /progress/{title_id}`. `404` means there is no saved position yet.
   Otherwise offer "Resume at 45:12".
 - [F2] `PUT /progress/{title_id}` on pause, stop, leaving, and during playback at most every 10 s.
-  `changed_at` is the device's clock:
+  `changed_at` is the device's clock (ahead of the server's clock it counts as the server's time):
 
 ```json
 { "position": 600.0, "duration": 6721.0, "file_id": "dat-0001", "changed_at": "2026-11-09T20:00:00Z" }

@@ -50,8 +50,10 @@ extension RequestHandler {
     func progressSet(_ context: ChannelHandlerContext, _ k: HTTPRequestHead, _ id: String, _ content: [UInt8], _ t: AccessGrant.Token) {
         guard let n = titleNumber(context, k, id) else { return }
         guard let m = readInto(ProgressMessage.self, context, k, content) else { return }
-        guard m.position >= 0, m.position.isFinite else { return invalid(context, k, "position", Message("seconds_from_zero")) }
-        if let d = m.duration, !(d >= 0 && d.isFinite) { return invalid(context, k, "duration", Message("seconds_from_zero")) }
+        for (field, s) in [("position", m.position), ("duration", m.duration ?? 0)] {
+            guard s >= 0 else { return invalid(context, k, field, Message("seconds_from_zero")) }
+            guard PlaybackSeconds.plausible(s) else { return invalid(context, k, field, PlaybackSeconds.message) }
+        }
         guard let time = TimeFormat.fromISO(m.changedAt) else { return invalid(context, k, "changed_at", Message("timestamp")) }
         var variant: Int64?
         if let d = m.fileId {
@@ -62,7 +64,10 @@ extension RequestHandler {
         let f = variant
         inPool(context, k, { () throws -> Catalog.ProgressSet? in
             if let f { guard try catalog.file(f, reachable: [:])?.titleId == id else { return nil } }
-            return try catalog.progressSet(title: n, profile: try Self.profile(t, d).number, m, changed: time, variant: f, device: t.device)
+            let p = try Self.profile(t, d)
+            let r = try catalog.progressSet(title: n, profile: p.number, m, changed: time, variant: f, device: t.device)
+            if case .saved = r { try catalog.kidsReport(p, title: n, position: m.position, duration: m.duration, changed: time, now: Posix.now) }
+            return r
         }) { e in
             switch e {
             case nil: self.invalid(context, k, "file_id", Message("file_not_from_title", ["file_id": .text(m.fileId ?? ""), "title_id": .text(id)]))
@@ -124,13 +129,15 @@ extension RequestHandler {
         guard let n = titleNumber(context, k, a.titleId) else { return }
         let catalog = services.catalog, media = services.access.media, d = services
         let now = Posix.now
-        inPool(context, k, { () throws -> (f: [File]?, locked: ProfileLine?, ut: [String: [SubtitleTrack]]) in
+        inPool(context, k, { () throws -> (f: [File]?, locked: ProfileLine?, time: Catalog.KidsRefusal?, ut: [String: [SubtitleTrack]]) in
             let p = try Self.profile(t, d)
-            guard try catalog.sees(p, title: n) else { return (nil, p, [:]) }
+            guard try catalog.sees(p, title: n) else { return (nil, p, nil, [:]) }
+            if let r = try catalog.kidsRefuses(p, .start(title: n), now: now) { return (nil, p, r, [:]) }
             let (f, ut) = try catalog.variantsToNegotiate(title: n)
-            return (f, nil, ut)
+            return (f, nil, nil, ut)
         }) { r in
             if let p = r.locked {
+                if let time = r.time { return self.kidsTimeOver(context, k, p, time) }
                 return self.failure(context, k, .forbidden, "age_rating", Message("age_rating_title", ["title_id": .text(a.titleId)]))
             }
             guard let f = r.f else { return self.failure(context, k, .notFound, "not_found", Message("title_unknown", ["title_id": .text(a.titleId)])) }
@@ -170,7 +177,8 @@ extension RequestHandler {
         let onlyTitle = Set(q.all("title"))
         let catalog = services.catalog, d = services
         inPool(context, k, { () throws -> ReviewList in
-            let all = try catalog.titleSearch(search: nil, status: [.open, .suggestion], kind: nil, series: nil, profile: try Self.profile(t, d),
+            let p = try Self.profile(t, d)
+            let all = try catalog.titleSearch(search: nil, status: [.open, .suggestion], kind: nil, series: nil, profile: p,
                                               limit: Int.max, fromPoint: 0, reachable: catalog.reachability()).items
             let list = (all.filter { $0.status == .open && status.contains(.open) }
                 + all.filter { $0.status == .suggestion && status.contains(.suggestion) })
@@ -182,7 +190,7 @@ extension RequestHandler {
                 items.append(MCPTools.checkItem(t, i, mismatched: i.map { MCPTools.mismatched($0).count } ?? 0,
                                                            candidates: try n.flatMap { try catalog.checkCandidates($0) }))
             }
-            let same = try catalog.duplicatesList(onlyTitle: Set(onlyTitle))
+            let same = try catalog.duplicatesList(onlyTitle: Set(onlyTitle), profile: p)
             return ReviewList(items: items, next: fromPoint + limit < list.count ? "s\(fromPoint + limit)" : nil, total: list.count,
                               perStatus: .init(open: all.filter { $0.status == .open }.count,
                                               suggestion: all.filter { $0.status == .suggestion }.count),

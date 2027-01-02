@@ -84,6 +84,6 @@ public enum SchemaChecker {
     }
 
     static func format(_ d: Double) -> String {
-        d.rounded() == d ? String(Int(d)) : String(d)
+        d.rounded() == d ? String(Int(saturating: d)) : String(d)
     }
 }

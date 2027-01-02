@@ -157,7 +157,7 @@ struct Service: Sendable {
     func run(once: Bool = false) async throws {
         let f = runner.capabilities
         guard !f.kinds.isEmpty else {
-            let m = "This machine cannot convert anything: ffmpeg is missing (Raspberry Pi and Debian: sudo apt install ffmpeg; "
+            let m = "This machine cannot convert anything: ffmpeg is missing (Raspberry Pi and Debian: sudo apt update && sudo apt install -y ffmpeg; "
                 + "otherwise --ffmpeg with the path). Smoothing needs macOS 15.4."
             guard let newDetermine else { throw ServiceError.job(m) }
             proto(m + " The converter waits and looks for ffmpeg every \(Int(toolPause)) s; meanwhile everything that needs "

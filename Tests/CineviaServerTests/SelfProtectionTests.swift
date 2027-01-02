@@ -41,6 +41,18 @@ struct SelfProtectionTests {
         try w.suffices("/unknown", bytes: 1 << 40)   // no measurement, no verdict
     }
 
+    /// The 507 for a result names the limit that was set, not "0 GB".
+    @Test func shortageMessageNamesLimit() {
+        let w = SpaceWatch(folder: [.init(path: "/data", reason: .spaceLow)], atLeast: 1 << 30, freeSpace: { _ in 2 << 30 })
+        do {
+            try w.suffices("/data", bytes: 1600 << 20)
+            Issue.record("expected a shortage")
+        } catch {
+            #expect(error.message.values["at_least_gb"] == .number(1.1))
+            #expect(error.message.values["free_gb"] == .number(2.1))
+        }
+    }
+
     @Test func freeToPresentGoesAfterUp() async throws {
         try await withTempDirectory { v in
             #expect(SpaceWatch.freeToPresent(v + "/does/not/exist") != nil)

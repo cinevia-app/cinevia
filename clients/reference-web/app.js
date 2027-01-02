@@ -914,6 +914,12 @@ async function showSource(id) {
     const z = linkLine(l);
     return el("li", {}, el("span", { class: "path" }, z.path), el("span", { class: z.warning ? "marker error" : "muted" }, z.text));
   }));
+  const kept = q.kept_folders || [];
+  $("kept-part").hidden = !kept.length;
+  $("kept").replaceChildren(...kept.map((k) => el("li", {}, el("span", { class: "path" }, k.path || q.name || q.id),
+    el("span", { class: "marker error" }, tx(["not_mounted", "empty", "unreadable"].includes(k.reason) ? `sources.kept_${k.reason}` : "sources.unreachable")),
+    el("span", { class: "muted" }, tx("sources.files", { count: k.files })))));
+  $("kept-go").hidden = !kept.some((k) => k.reason !== "unreadable");
   const v = q.orphaned_sidecars || [];
   $("orphaned").replaceChildren(...(v.length ? v.map((s) => {
     const z = orphanedLine(s);
@@ -1016,6 +1022,22 @@ async function cleanUpPreview() {
     lock($("cleanup-go"), !(r.moved?.length > 0));
     say(cleanUpLines(r)[0]);
     if (r.moved?.length > 0) $("cleanup-go").focus();
+  } catch (e) { showAdminError(e, "maintain"); }
+}
+
+/** Gives up the files of empty or not mounted folders: counts first, then asks. */
+async function keptGo() {
+  const q = state.source?.data;
+  if (!q) return;
+  report("");
+  try {
+    const p = await cleanUp(state.connection, q.id, { probe: true, kept: true });
+    if (!window.confirm(tx("cleanup.kept_question", { title: p.title_removed.length }))) return;
+    const r = await cleanUp(state.connection, q.id, { kept: true });
+    report(fieldText(r, "message"));
+    state.list.items = [];
+    await showSource(q.id);
+    showCleanUp(r);
   } catch (e) { showAdminError(e, "maintain"); }
 }
 
@@ -2386,6 +2408,7 @@ function wire() {
   $("tmdb-turn-off").addEventListener("click", tmdbTurnOff);
   $("cleanup-preview").addEventListener("click", cleanUpPreview);
   $("cleanup-go").addEventListener("click", cleanUpGo);
+  $("kept-go").addEventListener("click", keptGo);
   $("findings-load").addEventListener("click", findingsShow);
   $("scan-go").addEventListener("click", scanGo);
   $("content-load").addEventListener("click", () => showContent());

@@ -414,7 +414,7 @@ enum Match {
         guard count > 1 else { return nil }
         var candidates = d.pieces.filter { (15 * 60...90 * 60).contains($0.duration) }
         var watched = Set<String>()
-        candidates = candidates.filter { watched.insert($0.content ?? "\(Int($0.duration.rounded()))").inserted }
+        candidates = candidates.filter { watched.insert($0.content ?? "\(Int(saturating: $0.duration.rounded()))").inserted }
         let sum = candidates.reduce(0) { $0 + $1.duration }
         if candidates.count > count { candidates.removeAll { abs($0.duration * 2 - sum) < 60 } }
         if candidates.count > count {

@@ -20,14 +20,20 @@ final class Events: @unchecked Sendable {
         var onlyFor: Int64?
         /// Fully encoded SSE block (`id:`, `event:`, `data:`, empty line).
         var block: [UInt8]
+        /// The block for a profile with an age rating, where the data contain free text that may name a film; nil: the same.
+        var limited: [UInt8]? = nil
     }
 
     typealias Recipient = @Sendable ([UInt8]) -> Void
+    /// Gets both forms of such an event and picks one: the profile may change while the stream is open.
+    typealias Choice = @Sendable (_ full: [UInt8], _ limited: [UInt8]) -> Void
 
     struct Subscription {
         var types: [String]
         var loop: EventLoop
         var sendMessage: Recipient
+        /// Without it an event with two forms goes out in the limited one.
+        var choose: Choice? = nil
         /// Token and device with which the stream was opened. A device counts as connected
         /// as long as one of its streams is open.
         var token: Int64? = nil
@@ -58,19 +64,25 @@ final class Events: @unchecked Sendable {
         filter.isEmpty || filter.contains { type == $0 || ($0.hasSuffix(".") && type.hasPrefix($0)) || type.hasPrefix($0 + ".") }
     }
 
-    /// Sends an event to all matching subscribers; with `onlyFor` only to the streams of this device.
+    /// Sends an event to all matching subscribers; with `onlyFor` only to the streams of this device. `limited`: the data for
+    /// profiles with an age rating, if they differ.
     /// Returns the time (RFC 3339) of the event.
     @discardableResult
-    func sendMessage(_ type: EventType, _ data: [String: JSONValue], onlyFor: Int64? = nil, now: Int64 = Posix.now) -> String {
+    func sendMessage(_ type: EventType, _ data: [String: JSONValue], onlyFor: Int64? = nil, limited: [String: JSONValue]? = nil, now: Int64 = Posix.now) -> String {
         let consumer: [Subscription]
         let block: [UInt8]
         lock.lock()
         next += 1
         let n = next
-        let e = Event(id: String(n), type: type, time: TimeFormat.iso(now), data: data)
-        let json = (try? WireProtocol.encoder.encode(e)).map { String(decoding: $0, as: UTF8.self) } ?? "{}"
-        block = Array("id: \(n)\nevent: \(type.rawValue)\ndata: \(json)\n\n".utf8)
-        let item = Entry(number: n, time: now, type: type.rawValue, onlyFor: onlyFor, block: block)
+        let time = TimeFormat.iso(now)
+        func encoded(_ data: [String: JSONValue]) -> [UInt8] {
+            let e = Event(id: String(n), type: type, time: time, data: data)
+            let json = (try? WireProtocol.encoder.encode(e)).map { String(decoding: $0, as: UTF8.self) } ?? "{}"
+            return Array("id: \(n)\nevent: \(type.rawValue)\ndata: \(json)\n\n".utf8)
+        }
+        block = encoded(data)
+        let short = limited.map(encoded)
+        let item = Entry(number: n, time: now, type: type.rawValue, onlyFor: onlyFor, block: block, limited: short)
         ring.append(item)
         let limit = now - retain
         if let i = ring.firstIndex(where: { $0.time >= limit }), i > 0 { ring.removeFirst(i) }
@@ -78,9 +90,14 @@ final class Events: @unchecked Sendable {
         consumer = subscriptions.values.filter { $0.will(item) }
         let other = onlyFor == nil ? observer : []
         lock.unlock()
-        for a in consumer { a.loop.execute { a.sendMessage(block) } }
+        for a in consumer {
+            a.loop.execute {
+                guard let short else { return a.sendMessage(block) }
+                if let choose = a.choose { choose(block, short) } else { a.sendMessage(short) }
+            }
+        }
         for b in other { b(type.rawValue, data) }
-        return e.time
+        return time
     }
 
     func observe(_ b: @escaping @Sendable (String, [String: JSONValue]) -> Void) {
@@ -91,22 +108,23 @@ final class Events: @unchecked Sendable {
 
     /// Creates a subscription and at the same time fetches the missed events (under the same lock, so that
     /// none gets lost between catching up and subscribing).
-    /// `firstStream`: the device of the token was not connected until now.
-    func subscribe(types: [String], last: String?, loop: EventLoop, token: Int64? = nil, device: Int64? = nil,
-                    closeNow: (@Sendable () -> Void)? = nil,
+    /// `firstStream`: the device of the token was not connected until now. `limited`: catch up in the form for a profile with an
+    /// age rating.
+    func subscribe(types: [String], last: String?, loop: EventLoop, token: Int64? = nil, device: Int64? = nil, limited: Bool = true,
+                    closeNow: (@Sendable () -> Void)? = nil, choose: Choice? = nil,
                     _ sendMessage: @escaping Recipient) -> (subscription: UInt64, catchUp: CatchUp, firstStream: Bool) {
         lock.withLock {
             let id = nextSubscription
             nextSubscription += 1
             let earliest = device.map { g in !subscriptions.values.contains { $0.device == g } } ?? false
-            let subscription = Subscription(types: types, loop: loop, sendMessage: sendMessage, token: token, device: device, closeNow: closeNow)
+            let subscription = Subscription(types: types, loop: loop, sendMessage: sendMessage, choose: choose, token: token, device: device, closeNow: closeNow)
             subscriptions[id] = subscription
             guard let last else { return (id, .nothing, earliest) }
             guard let n = UInt64(last.withoutBorder(" ")) else { return (id, .gap, earliest) }
             if n >= next { return (id, n == next ? .nothing : .gap, earliest) }
             // Gap if the next event after `n` is no longer in the ring
             guard let first = ring.first, first.number <= n + 1 else { return (id, .gap, earliest) }
-            return (id, .blocks(ring.filter { $0.number > n && subscription.will($0) }.map(\.block)), earliest)
+            return (id, .blocks(ring.filter { $0.number > n && subscription.will($0) }.map { limited ? $0.limited ?? $0.block : $0.block }), earliest)
         }
     }
 
@@ -167,6 +185,6 @@ final class Events: @unchecked Sendable {
         let n = lock.withLock { next }
         let e = Event(id: String(n), type: .streamGap, time: TimeFormat.iso(now), data: [:])
         let json = (try? WireProtocol.encoder.encode(e)).map { String(decoding: $0, as: UTF8.self) } ?? "{}"
-        return Array("id: \(n)\nevent: strom.luecke\ndata: \(json)\n\n".utf8)
+        return Array("id: \(n)\nevent: \(EventType.streamGap.rawValue)\ndata: \(json)\n\n".utf8)
     }
 }

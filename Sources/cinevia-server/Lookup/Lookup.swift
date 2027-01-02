@@ -256,14 +256,28 @@ final class Lookup: @unchecked Sendable {
         var description: String?
     }
 
+    static func commonsApi(_ name: String) -> String {
+        "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=extmetadata"
+            + "&iiextmetadatafilter=LicenseShortName%7CLicenseUrl%7CArtist%7CCategories%7CImageDescription&titles=File%3A" + name
+    }
+
+    /// Did Commons give no answer for an image of this candidate (network error, 429, 5xx)? Then backdrop, poster or its rating
+    /// are only provisional, and the lookup has to ask again. A final answer, also "not found", is in the cache. Ask after
+    /// `rated`, `poster` and `backdrop`; `poster` is the one of the candidate before the rating.
+    func imagesOpen(_ k: Candidate?, poster: String?) -> Bool {
+        guard let k else { return false }
+        func open(_ key: String) -> Bool { (try? store.item(key)) == .some(nil) }
+        func image(_ u: String?) -> Bool { u.map { !$0.hasPrefix("https://image.tmdb.org/") && open($0) } ?? false }
+        if k.imageReason == "unchecked", let file = poster.flatMap(Self.commonsFile), open(Self.commonsApi(file)) { return true }
+        return image(k.backdrop) || image(k.poster)
+    }
+
     func imageSpecs(_ u: String?) async -> ImageSpecs? {
         guard let u else { return nil }
         if u.hasPrefix("https://image.tmdb.org/") { return ImageSpecs(attribution: .tmdb) }
         guard let name = Self.commonsFile(u) else { return nil }
         var a = ImageSpecs(attribution: ImageAttribution(source: "commons", page: "https://commons.wikimedia.org/wiki/File:" + name))
-        let api = "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=extmetadata"
-            + "&iiextmetadatafilter=LicenseShortName%7CLicenseUrl%7CArtist%7CCategories%7CImageDescription&titles=File%3A" + name
-        if let (status, text, _) = try? await store.text(api, distance: .milliseconds(200), valid: Self.isJSON), status == 200, let text {
+        if let (status, text, _) = try? await store.text(Self.commonsApi(name), distance: .milliseconds(200), valid: Self.isJSON), status == 200, let text {
             if let m = Self.commonsLicense(text) { a.attribution.license = m.license; a.attribution.licenseUrl = m.url; a.attribution.author = m.author }
             if let m = Self.commonsMetadata(text) {
                 a.categories = m["Categories"] ?? ""
@@ -570,7 +584,7 @@ final class Lookup: @unchecked Sendable {
         let titleAndYear = title.comparisonSource == .existing && year
         let label = evidence.contains { $0.field == .discTitle && $0.source == .disc && $0.matches == true }
         guard checksum || titleAndYear || label else { return nil }
-        var values: [String: JSONValue] = ["minutes": .whole(Int(((actual - expected) / 60).rounded())), "percent": .whole(Int((100 * (actual / expected - 1)).rounded()))]
+        var values: [String: JSONValue] = ["minutes": .whole(Int(saturating: ((actual - expected) / 60).rounded())), "percent": .whole(Int(saturating: (100 * (actual / expected - 1)).rounded()))]
         // the word only if it carries the hint (more than 8 %): otherwise the rule applies as before
         if let word, actual > expected * (1 + otherVariantFraction) { values["variant"] = .text(word) }
         return Message("runtime_other_variant", values)
@@ -585,7 +599,7 @@ final class Lookup: @unchecked Sendable {
         // part of a variant (server session 65, owner 16.11.2026): all parts together vs. the runtime; if the sum matches,
         // the evidence matches with hint `runtime_parts`; if it is longer, the other-variant rules apply to the sum.
         if !matches, let t = parts, t.count > 1, let s = nextDuration(k, actual: t.sum, pal: pal) {
-            let minutes = JSONValue.whole(Int((t.sum / 60).rounded()))
+            let minutes = JSONValue.whole(Int(saturating: (t.sum / 60).rounded()))
             if runtimeMatches(actual: t.sum, expected: s, pal: pal) {
                 return Evidence(field: .runtime, source: .disc, value: .number(actual), comparisonSource: durationSource(k, s), comparisonValue: .number(s),
                              tolerance: 180, matches: true, hint: Message("runtime_parts", ["parts": .whole(t.count), "minutes": minutes]))
@@ -621,7 +635,7 @@ final class Lookup: @unchecked Sendable {
     }
 
     /// Leading articles that a disc label often omits ("EMPIRE_STRIKES_BACK" for "The Empire Strikes Back").
-    static let article: Set<String> = ["the", "a", "on", "der", "die", "das", "one", "eine"]   // language-check: german-data
+    static let article = Search.articles
 
     /// Like `sameWork`, plus without leading articles on both sides (server session 56). Only for disc labels and
     /// disc titles vs. a title: there the article is often missing; when comparing titles with each other it counts.
@@ -740,9 +754,9 @@ final class Lookup: @unchecked Sendable {
             r.append(j == kj ? Message("candidate_year_equal", ["year": .whole(kj)]) : Message(abs(j - kj) == 1 ? "candidate_year_near" : "candidate_year_different", w))
         }
         if let v = durationToComparison(k, a) {
-            let d = v.actual, kd = v.expected, m = Int((kd / 60).rounded())
+            let d = v.actual, kd = v.expected, m = Int(saturating: (kd / 60).rounded())
             r.append(runtimeMatches(actual: d, expected: kd, pal: a.pal) ? Message("candidate_runtime_matches", ["minutes": .whole(m)])
-                     : Message("candidate_runtime_different", ["minutes": .whole(m), "file_minutes": .whole(Int((d / 60).rounded()))]))
+                     : Message("candidate_runtime_different", ["minutes": .whole(m), "file_minutes": .whole(Int(saturating: (d / 60).rounded()))]))
         }
         if (a.series ? k.tmdbSeries : k.tmdbId) != nil { r.append(Message("candidate_tmdb_id")) }
         if k.series != a.series { r.append(Message(k.series ? "candidate_is_series" : "candidate_is_movie")) }

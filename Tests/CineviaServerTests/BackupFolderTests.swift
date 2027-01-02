@@ -1,5 +1,6 @@
 import Foundation
 import CineviaProtocol
+import Logging
 @testable import cinevia_server
 import Testing
 
@@ -96,5 +97,18 @@ struct BackupFolderTests {
         #expect(w.check().isEmpty)
         w.redirect(.backupSpaceLow, after: "/new")
         #expect(w.check().first?.path == "/new" && w.isTight(.backupSpaceLow))
+    }
+
+    /// GET /settings names the last backup right after a restart, not only after the next night.
+    @Test func lastBackupSurvivesRestart() async throws {
+        try await withTempDirectory { v in
+            let data = v + "/data", after = data + "/backups"
+            try Posix.folderCreate(data)
+            let k = try Catalog(path: data + "/catalog.sqlite")
+            for day in 0..<2 { try Backup.save(data: data, after: after, catalog: k, now: 1_762_745_400 + Int64(day) * 86400) }
+            let settings = SettingsStore(configuration: Configuration(), fromFile: [], path: data + "/settings.json", catalog: k, data: data)
+            Backup.dailyStart(data: data, folder: after, configuration: nil, keep: 7, settings: settings, catalog: k, audit: nil, logger: Logger(label: "test"))
+            #expect(settings.readFile().lastBackup == "2025-11-11T03:30:00Z backup-2025-11-11T033000Z")
+        }
     }
 }

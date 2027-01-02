@@ -138,7 +138,7 @@ enum TechnicalReader {
                 if t.video?.displayWidth == nil, let ci = try? await disc.clipInfo(clip),
                    let a = ci.streams.first(where: { $0.kind == .video })?.aspectRatio, let h = t.video?.height, h > 0 {
                     let d: Double? = a == 2 ? 4.0 / 3 : a == 3 ? 16.0 / 9 : nil
-                    if let d { t.video?.display(width: Int((Double(h) * d).rounded()), height: h) }
+                    if let d { t.video?.display(width: Int(saturating: (Double(h) * d).rounded()), height: h) }
                 }
             }
             return Outcome(tech: t, kind: kind, playlist: p.name,
@@ -329,7 +329,7 @@ enum TechnicalReader {
             let (b, h) = (Int(vv.width), Int(vv.height))
             if let dw = vv.displayWidth, let dh = vv.displayHeight, dw > 0, dh > 0 {
                 if vv.displayUnit == 0 { t.video?.display(width: dw, height: dh) }
-                else { t.video?.display(width: Int((Double(h) * Double(dw) / Double(dh)).rounded()), height: h) }
+                else { t.video?.display(width: Int(saturating: (Double(h) * Double(dw) / Double(dh)).rounded()), height: h) }
             } else {
                 t.video?.display(width: b, height: h)
             }
@@ -474,7 +474,7 @@ enum TechnicalReader {
         x.video = Tech.Video(codec: v.mpeg == 1 ? "mpeg1" : .mpeg2, width: v.width, height: v.height, frameRate: v.frameRate,
                                 hdr: [.sdr])
         // display from the IFO (4:3 or 16:9), height as stored
-        x.video?.display(width: Int((Double(v.height) * (v.aspectRatio == "16:9" ? 16.0 / 9 : 4.0 / 3)).rounded()), height: v.height)
+        x.video?.display(width: Int(saturating: (Double(v.height) * (v.aspectRatio == "16:9" ? 16.0 / 9 : 4.0 / 3)).rounded()), height: v.height)
         for a in t.audio {
             let codec: AudioCodec = switch a.format {
             case .ac3: .ac3
@@ -556,6 +556,6 @@ enum TechnicalReader {
 
     static func bitrate(_ size: UInt64, _ duration: Double?) -> Int? {
         guard let duration, duration > 1 else { return nil }
-        return Int((Double(size) * 8 / duration).rounded())
+        return Int(saturating: (Double(size) * 8 / duration).rounded())
     }
 }

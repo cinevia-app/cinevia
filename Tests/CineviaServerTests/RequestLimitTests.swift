@@ -55,6 +55,85 @@ struct RequestLimitTests {
         }
     }
 
+    /// The same for every number the protocol knows: each numeric field of a body and each numeric parameter of
+    /// `openapi.yaml` with extreme values, then everything that reads what was stored on the way.
+    @Test func extremeNumbersInEveryField() async throws {
+        try await HTTPTests.withServer(adjust: { d, _ in d.claimWait = 0 }) { u in
+            let api = try OpenAPIRequests()
+            let z = u.services.access, now = Posix.now
+            let tv = try z.deviceCreate(name: "TV", kind: "tv", platform: "tvos", client: "", now: now)
+            let (row, token) = try z.create(name: "tv", permissions: Permission.allCases, device: tv.number, now: now)
+            let title = try #require(MCPTests.structure(try await MCPTests.call(u, "search_titles"))["items"] as? [[String: Any]]).compactMap { $0["id"] as? String }
+            let file = try #require(u.ids["klein.mkv"]), number = try #require(AccessGrant.number(file, prefix: "dat-"))
+            // A job in progress, so that the converter's reports count
+            try u.services.catalog.db.withLock {
+                try u.services.catalog.db.run("""
+                    INSERT INTO job (id, kind, status, creation, created, started, title, variant, editor_token, deadline, deadline_to)
+                    VALUES (1, 'convert_video', 'running', '{"kind":"convert_video","title_id":"\(title[0])","file_id":"\(file)","parameter":{"duration":5400}}',
+                            \(now), \(now), \(AccessGrant.number(title[0], prefix: "tit-")!), \(number), \(row.number), 300, \(now + 300))
+                    """)
+            }
+            let ids = ["title_id": title[0], "file_id": file, "source_id": "source", "device_id": tv.id, "job_id": "job-1", "profile_id": "pro-1", "list": "watchlist"]
+            // What would end the test instead of the server
+            let without: Set<String> = ["GET /events", "POST /setup", "DELETE /devices/{device_id}", "DELETE /tokens/{token_id}"]
+            let operations = api.operations(ids: ids).filter { !without.contains($0.name) }
+            #expect(operations.count > 30, "\(operations.count)")
+            for f in ["PUT /progress/{title_id}", "PUT /devices/{device_id}/state", "POST /devices/{device_id}/commands", "PUT /jobs/{job_id}/progress",
+                      "POST /playback/negotiate", "PATCH /settings", "PUT /titles/{title_id}/check-reports", "PUT /titles/{title_id}/identity"] {
+                #expect(operations.contains { $0.name == f }, "\(f)")
+            }
+            // `chapters`: the test's film is no real one (`file_unreadable`), whatever the number
+            for op in operations {
+                let status = try await Self.many(u, op.calls, token: token)
+                #expect(status.count == op.calls.count && !status.contains(0), "\(op.name): \(status.count) of \(op.calls.count)")
+                for (c, s) in zip(op.calls, status) where s >= 500 && s != 501 && s != 503 && !op.name.hasSuffix("/chapters") { Issue.record("\(op.name) \(c.path) \(c.body ?? ""): \(s)") }
+                #expect(try await HTTPTests.curl(u, "/api/v2/health", register: false).status == 200, "\(op.name)")
+            }
+            for p in ["/titles", "/titles/\(title[0])", "/titles/\(title[0])/check-reports", "/progress", "/devices", "/jobs", "/jobs/overview", "/review", "/settings", "/kids",
+                      "/profiles", "/audit", "/metrics", "/export", "/files/\(file)", "/files/\(file)/offset"] {
+                #expect(try await HTTPTests.curl(u, "/api/v2" + p).status == 200, "\(p)")
+            }
+            for (tool, a) in [("continue_watching", [:]), ("list_devices", [:]), ("list_jobs", [:]), ("jobs_overview", [:]), ("check_title", ["title_id": title[0]]),
+                              ("get_check_reports", ["title_id": title[0]]), ("get_settings", [:]), ("open_matches", [:])] as [(String, [String: Any])] {
+                #expect(try await MCPTests.call(u, tool, a)["isError"] as? Bool == false, "\(tool)")
+            }
+            #expect(try await HTTPTests.curl(u, "/api/v2/health", register: false).status == 200)
+        }
+    }
+
+    /// Refused before the body, the request was answered a second time at its end: a client that keeps the connection got it as the
+    /// answer to its next request.
+    @Test func refusedUploadAnswersOnce() async throws {
+        try await HTTPTests.withServer { u in
+            for (path, token, status) in [("/api/v2/jobs/job-1/result", u.token, 411), ("/api/v2/jobs/x/result", u.token, 404), ("/api/v2/jobs/job-1/result", "wrong", 411)] {
+                // The second request on the same connection gets its own answer
+                let answers = try await Self.many(u, [.init(method: "put", path: path, body: nil), .init(method: "get", path: "/api/v2/health", body: nil)], token: token)
+                #expect(answers == [status, 200], "\(path): \(answers)")
+            }
+            #expect(try await HTTPTests.curl(u, "/api/v2/health", register: false).status == 200)
+        }
+    }
+
+    /// Many requests with one curl on one connection; returns the status of each.
+    static func many(_ u: HTTPTests.Environment, _ calls: [OpenAPIRequests.Call], token: String) async throws -> [Int] {
+        func quoted(_ s: String) -> String { "\"" + s.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") + "\"" }
+        let file = u.base + "/many-\(UUID().uuidString)"
+        try calls.map { c in
+            var l = ["url = " + quoted(u.url(c.path)), "request = \(c.method.uppercased())", "header = " + quoted("Authorization: Bearer \(token)"),
+                     "silent", "insecure", "http1.1", "globoff", "max-time = 20", "output = /dev/null", #"write-out = "%{http_code}\n""#]
+            if let b = c.body { l += ["header = \"content-type: application/json\"", "data-binary = " + quoted(b)] }
+            return l.joined(separator: "\n")
+        }.joined(separator: "\nnext\n").write(toFile: file, atomically: true, encoding: .utf8)
+        defer { try? FileManager.default.removeItem(atPath: file) }
+        let p = Process(), out = u.base + "/many.txt"
+        FileManager.default.createFile(atPath: out, contents: nil)
+        p.executableURL = URL(fileURLWithPath: "/usr/bin/curl")
+        p.arguments = ["-K", file]
+        p.standardOutput = try FileHandle(forWritingTo: URL(fileURLWithPath: out))
+        try await p.runLet()
+        return try String(contentsOfFile: out, encoding: .utf8).split(separator: "\n").compactMap { Int($0) }
+    }
+
     @Test func cpuCounterFromProcStat() {
         let z = LoadStatus.cpuCounter("cpu  100 0 50 800 40 5 5 0 0 0\ncpu0 1 2 3 4 5\n")
         #expect(z?.total == 1000 && z?.iowait == 40)

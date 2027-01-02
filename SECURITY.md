@@ -45,6 +45,11 @@ The server is meant for a home or office network. What it protects and how:
   directory (mode 0600, append-only; kept for `auditDays` days, default 90, and up to `auditMegabyte`,
   default 50 MB, oldest segment dropped first, so a burst of failed attempts no longer pushes out the
   history) and can be read with `GET /api/v2/audit` (permission `manage`).
+- **Performance check and playback log:** a check needs `play`, one runs at a time and only while nothing is playing, it
+  ends by itself after 45 seconds without a sign of life, and it only reads: random bytes from memory and pieces of
+  film files of the sources, never a path from the request. The results and the playback log (which title when, how long,
+  stalls and their cause) stay in the data directory, 30 days and 1000 entries at most. A device sees its own ones,
+  all of them only with `manage`. Nothing of it leaves the server; through the port for access from outside it is not available.
 - **Authorisation:** permissions per token (`read`, `play`, `control`, `maintain`, `convert`,
   `manage`, `measure`); no permission implies another (protocol/permissions.md). `measure` allows only
   `GET /metrics`, so the token in a Prometheus configuration cannot read the catalogue.

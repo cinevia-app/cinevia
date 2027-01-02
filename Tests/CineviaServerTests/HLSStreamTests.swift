@@ -26,7 +26,7 @@ struct HLSStreamTests {
         let p = o + "/\(prefix).mp4"
         try Data(b).write(to: URL(fileURLWithPath: p))
         let pr = Process(), off = Pipe()
-        pr.executableURL = URL(fileURLWithPath: ffmpeg!.replacing("ffmpeg", with: "ffprobe"))
+        pr.executableURL = URL(fileURLWithPath: testTool("ffprobe")!)
         pr.arguments = ["-v", "error", "-count_frames", "-show_entries", "stream=nb_read_frames", "-of", "csv=p=0", p]
         pr.standardOutput = off
         try pr.run()
@@ -103,13 +103,11 @@ struct HLSStreamTests {
         #expect(HLS.possible(d))
     }
 
-    /// Real streams: app test data, test media and whatever `HLS_STROEME` names (separated by `:`, for example
+    /// Real streams: test media (with the loose files) and whatever `HLS_STROEME` names (separated by `:`, for example
     /// a Blu-ray clip from the Pi via `/content`, truncated is fine too).
     static let real: [String] = {
-        let app = FileManager.default.homeDirectoryForCurrentUser.path + "/Projekte/filmhort-app/Testdaten"
-        let media = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../check/test-media").standardized.path
-        var r = ["h264_ac3.m2ts", "h264_ac3_dvb.ts", "hevc10_hdr10_ac3_eac3.m2ts"].map { app + "/" + $0 }
-            + ["h264-1080p23976-sdr-m2ts.m2ts", "h264-1080i2997-pulldown-m2ts.m2ts"].map { media + "/" + $0 }
+        var r = ["h264_ac3.m2ts", "h264_ac3_dvb.ts", "hevc10_hdr10_ac3_eac3.m2ts"].map { TestMedia.loose + "/" + $0 }
+            + ["h264-1080p23976-sdr-m2ts.m2ts", "h264-1080i2997-pulldown-m2ts.m2ts"].map { TestMedia.folder + "/" + $0 }
         r += (ProcessInfo.processInfo.environment["HLS_STROEME"] ?? "").split(separator: ":").map(String.init)
         return r.filter { FileManager.default.fileExists(atPath: $0) }
     }()
@@ -117,7 +115,7 @@ struct HLSStreamTests {
     /// Packets per PID according to ffprobe (without decoding).
     static func packets(_ path: String) async throws -> [Int: Int] {
         let pr = Process(), off = Pipe()
-        pr.executableURL = URL(fileURLWithPath: ffmpeg!.replacing("ffmpeg", with: "ffprobe"))
+        pr.executableURL = URL(fileURLWithPath: testTool("ffprobe")!)
         pr.arguments = ["-v", "error", "-count_packets", "-show_entries", "stream=id,nb_read_packets", "-of", "csv=p=0", path]
         pr.standardOutput = off
         try pr.run()

@@ -14,7 +14,7 @@ struct ExportCommand: AsyncParsableCommand {
 
     func run() async throws {
         let v = Posix.absolute(place.data ?? Configuration.standardDataDirectory())
-        Move.report(v)
+        try Move.report(v)
         guard Posix.info(v + "/catalog.sqlite") != nil else { throw ValidationError("No catalog in \(v)") }
         let catalog = try Catalog(path: v + "/catalog.sqlite")
         var only: Catalog.Source?
@@ -54,7 +54,7 @@ struct ImportCommand: AsyncParsableCommand {
 
     func run() async throws {
         let v = Posix.absolute(place.data ?? Configuration.standardDataDirectory())
-        Move.report(v)
+        try Move.report(v)
         try Certificate.createDirectoryOn(v)
         let text = file == "-" ? (readLine(strippingNewline: false).map { first in
             var s = first
@@ -119,7 +119,7 @@ struct FollowUpCommand: AsyncParsableCommand {
 
     func run() async throws {
         let v = Posix.absolute(place.data ?? Configuration.standardDataDirectory())
-        Move.report(v)
+        try Move.report(v)
         guard Posix.info(v + "/catalog.sqlite") != nil else { throw ValidationError("No catalog in \(v)") }
         let text = file == "-" ? (readLine(strippingNewline: false).map { first in
             var s = first
@@ -152,19 +152,19 @@ struct SaveCommand: AsyncParsableCommand {
 
     func run() async throws {
         let v = Posix.absolute(place.data ?? Configuration.standardDataDirectory())
-        Move.report(v)
+        try Move.report(v)
         if let keep, keep < 1 { throw ValidationError("--keep at least 1") }
         let (target, snapshot) = try Backup.save(data: v, after: Posix.absolute(after), configuration: configuration.map(Posix.absolute))
         let bytes = snapshot.files.reduce(Int64(0)) { $0 + $1.bytes }
         print("\(snapshot.files.count) files, \(bytes / 1024) KiB, \(snapshot.title ?? 0) titles -> \(target)")
         for e in snapshot.files { print("  \(e.name)  \(e.bytes)  \(e.sha256.prefix(16))") }
-        if let keep {
-            for n in try Backup.cleanup(Posix.absolute(after), keep: keep) { print("removed: \(n)") }
-        }
         // Dry run as after the daily backup (server session 44); the finding applies to the next start
         let (g, content) = Backup.dryRun(target)
         print("Checked: \(g.result), \(g.finding ?? "")\(content.map { " (\($0.text))" } ?? "")")
         try? Backup.checkedWrite(g, data: v)
+        if let keep {
+            for n in try Backup.cleanup(Posix.absolute(after), keep: keep, restorable: g.result == BackupChecked.ok) { print("removed: \(n)") }
+        }
         if g.result != BackupChecked.ok { throw ExitCode(1) }
     }
 }
@@ -182,7 +182,7 @@ struct RestoreCommand: AsyncParsableCommand {
 
     func run() async throws {
         let v = Posix.absolute(place.data ?? Configuration.standardDataDirectory())
-        Move.report(v)
+        try Move.report(v)
         var source = Posix.absolute(from)
         if Posix.info(source + "/" + Backup.statusFile) == nil, let new = Backup.statuses(source).last { source += "/" + new }
         let w = try Backup.restore(from: source, data: v, withoutConfiguration: withoutConfiguration, probe: probe)

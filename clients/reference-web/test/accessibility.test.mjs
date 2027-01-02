@@ -49,9 +49,10 @@ const program = process.env.CINEVIA_SERVER
   || [".build/debug/cinevia-server", ".build/release/cinevia-server"].map((p) => join(repo, p)).find((p) => existsSync(p));
 if (!missing && !program) missing = "cinevia-server not built (swift build --product cinevia-server) and CINEVIA_SERVER empty";
 const skip = missing && !required ? missing : false;
-// Enqueue (DVD in a disc image) only with the generated test media and hdiutil; the CI has neither
+// Enqueue (DVD in a disc image) only with the generated test media and hdiutil; the CI has both, there a missing one is an error
 const withDvd = process.env.ACCESSIBILITY_WITHOUT_DVD !== "1" && process.platform === "darwin" && existsSync(join(repo, "check/test-media/dvd-pal-subtitles/VIDEO_TS"));   // language-check: german-data (repo paths)
 const withoutDvd = withDvd ? false : "without a DVD disc image (check/test-media.sh and hdiutil missing)";   // language-check: german-data (repo path)
+if (!missing && required && withoutDvd) missing = withoutDvd;
 
 // MARK: Throwaway server
 

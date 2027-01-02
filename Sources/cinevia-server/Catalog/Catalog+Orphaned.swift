@@ -183,8 +183,9 @@ extension Catalog {
     /// `POST /sources/{id}/cleanup`. With `probe` only count. Otherwise, per orphaned sidecar whose
     /// titles have neither progress nor watchlist attached: move the sidecar to `.orphaned/<path>`,
     /// take the recorded file with its variants out of the catalog, remove titles without another variant
-    /// (event `title.removed`). Sidecars with progress or watchlist stay in place.
-    func cleanup(_ q: Source, probe: Bool) throws -> Cleanup {
+    /// (event `title.removed`). Sidecars with progress or watchlist stay in place. With `kept` also the files of folders
+    /// that are empty or not mounted (`keptGiveUp`).
+    func cleanup(_ q: Source, probe: Bool, kept: Bool = false) throws -> Cleanup {
         let all = try orphaned(q)
         var remains: [Cleanup.Remains] = []
         var method: [Orphaned] = []
@@ -231,6 +232,7 @@ extension Catalog {
             }
             for t in removed { events?.sendMessage(.titleRemoved, ["title_id": .text(Self.titleId(t))]) }
         }
+        if kept { removed += try keptGiveUp(q, probe: probe).filter { !removed.contains($0) } }
         let values: [String: JSONValue] = ["moved": .whole(moved.count), "target": .text(Self.orphanedFolder),
                                          "title": .whole(removed.count), "remains": .whole(remains.count)]
         return Cleanup(probe: probe, sourceId: q.id, target: Self.orphanedFolder, moved: moved,

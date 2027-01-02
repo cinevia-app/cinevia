@@ -4,11 +4,11 @@ import Testing
 @testable import cinevia_server
 
 /// `tech` of loose streams (abgleich.md T1) via the tech reader: test media from check/test-media.sh
-/// and a VOB from the app's test data; without the files the cases are skipped.
+/// and its loose files; without the files the cases are skipped.
 @Suite(.timeLimit(.minutes(3))) struct StreamTechTests {
     static let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../..").standardized.path
     static let m2ts = root + "/check/test-media/h264-1080p23976-sdr-m2ts.m2ts"
-    static let vob = FileManager.default.homeDirectoryForCurrentUser.path + "/Projekte/filmhort-app/Testdaten/ntsc_2997.vob"
+    static let vob = TestMedia.loose + "/ntsc_2997.vob"
 
     static func size(_ p: String) -> UInt64 { (try? FileManager.default.attributesOfItem(atPath: p)[.size] as? UInt64) ?? 0 }
 
@@ -43,21 +43,45 @@ import Testing
         #expect(e.tech.container == .m2ts && e.tech.video == nil && e.tech.duration == nil)
     }
 
-
-    static let appData = NSHomeDirectory() + "/Projekte/filmhort-app/Testdaten"
+    static let pulldown = TestMedia.loose + "/ntsc_pulldown.vob"
+    static let fields = TestMedia.loose + "/ntsc_fields.vob"
 
     /// Soft pulldown in a loose VOB: signal 29.97, film 23.976, progressive; real fields stay interlaced.
-    @Test(.enabled(if: FileManager.default.fileExists(atPath: appData + "/ntsc_pulldown.vob")))
+    @Test(.enabled(if: FileManager.default.fileExists(atPath: pulldown)))
     func pulldownInVOB() async throws {
-        let p = try await TechnicalReader.readInto(path: Self.appData + "/ntsc_pulldown.vob", size: Self.size(Self.appData + "/ntsc_pulldown.vob"))
+        let p = try await TechnicalReader.readInto(path: Self.pulldown, size: Self.size(Self.pulldown))
         #expect(p.tech.video?.movieFrameRate == 23.976 && p.tech.video?.interlaced == false, "\(String(describing: p.tech.video))")
-        let h = try await TechnicalReader.readInto(path: Self.appData + "/ntsc_halbbilder.vob", size: Self.size(Self.appData + "/ntsc_halbbilder.vob")) // language-check: german-data
+        let h = try await TechnicalReader.readInto(path: Self.fields, size: Self.size(Self.fields))
         #expect(h.tech.video?.movieFrameRate == nil && h.tech.video?.interlaced == true, "\(String(describing: h.tech.video))")
+    }
+
+    /// Catalogs from before the pulldown was found at every bitrate: NTSC program streams without a film rate are read once more, nothing else.
+    @Test func ntscReadOnceMore() async throws {
+        try await withTempDirectory { v in
+            let q = v + "/q", video = #"{"codec":"mpeg2","width":720,"height":H,"frame_rate":29.97R}"#
+            let files = [("fields.vob", "480", ""), ("disc.iso", "480", ""), ("film.vob", "480", #","movie_frame_rate":23.976"#), ("pal.vob", "576", ""), ("remux.mkv", "480", "")]
+            for (i, f) in files.enumerated() { try writeFile(q + "/" + f.0, [UInt8](repeating: UInt8(i), count: i + 1)) }
+            var k = try Catalog(path: v + "/catalog.sqlite")
+            try await k.ingest(Catalog.sources(off: [q]))
+            for f in files {
+                let tech = #"{"container":"vob","video":"# + video.replacing("H", with: f.1).replacing("R", with: f.2) + "}"
+                try k.db.run("UPDATE variant SET tech = '\(tech)' WHERE place IN (SELECT id FROM file WHERE path = '\(f.0)')")
+            }
+            func again() throws -> [String] {
+                try k.db.run("UPDATE file SET tech_status = 'read'")
+                k = try Catalog(path: v + "/catalog.sqlite")
+                return try k.db.texts("SELECT path FROM file WHERE tech_status IS NULL AND ? ORDER BY path", "1")
+            }
+            #expect(try again() == [])
+            try k.db.run("DELETE FROM meta WHERE key = 'pulldown_bitrate'")
+            #expect(try again() == ["disc.iso", "fields.vob"])
+            #expect(try again() == [])
+        }
     }
 
     /// DVD disc image: interlacing and pulldown from VTS_01_1.VOB. The mini DVD (PAL) once as generated and once
     /// with the pulldown VOB in the same place (the IFO still says 25 frames/s: no 3:2, but progressive).
-    @Test(.enabled(if: FileManager.default.fileExists(atPath: appData + "/ntsc_pulldown.vob")))
+    @Test(.enabled(if: FileManager.default.fileExists(atPath: pulldown)))
     func dvdDiscImageSampling() async throws {
         let fm = FileManager.default
         let o = NSTemporaryDirectory() + "dvd-\(UUID().uuidString)"
@@ -79,7 +103,7 @@ import Testing
         }
         let pal = try await discImage(nil)
         #expect(pal?.frameRate == 25 && pal?.interlaced != nil && pal?.movieFrameRate == nil, "\(String(describing: pal))")
-        let pd = try await discImage(Self.appData + "/ntsc_pulldown.vob")
+        let pd = try await discImage(Self.pulldown)
         #expect(pd?.interlaced == false && pd?.movieFrameRate == nil, "\(String(describing: pd))")
     }
 

@@ -48,7 +48,7 @@ enum FMP4 {
     static func videoItem(_ type: String, width: Int, height: Int, configuration: [UInt8]) -> [UInt8] {
         var b = [UInt8](repeating: 0, count: 6) + u16(1)                 // reserved, data_reference_index
         b += [UInt8](repeating: 0, count: 16)                             // pre_defined, reserved
-        b += u16(UInt16(width)) + u16(UInt16(height))
+        b += u16(UInt16(clamping: width)) + u16(UInt16(clamping: height))
         b += u32(0x00480000) + u32(0x00480000) + u32(0) + u16(1)          // 72 dpi, reserved, frame_count
         b += [UInt8](repeating: 0, count: 32)                             // compressorname
         b += u16(0x0018) + u16(0xFFFF)                                    // depth, pre_defined
@@ -58,8 +58,8 @@ enum FMP4 {
     static func audioItem(_ type: String, channels: Int, sampleRate: Int, configuration: [UInt8]) -> [UInt8] {
         var b = [UInt8](repeating: 0, count: 6) + u16(1)
         b += [UInt8](repeating: 0, count: 8)
-        b += u16(UInt16(min(channels, 2))) + u16(16) + u16(0) + u16(0)     // ISO: channelcount 2
-        b += u32(UInt32(min(sampleRate, 65535)) << 16)
+        b += u16(UInt16(clamping: min(channels, 2))) + u16(16) + u16(0) + u16(0)     // ISO: channelcount 2
+        b += u32(UInt32(UInt16(clamping: sampleRate)) << 16)
         return box(type, b + configuration)
     }
 
@@ -88,7 +88,7 @@ enum FMP4 {
         }
         let tkhd = fullBox("tkhd", version: 0, flags: 3, u32(0) + u32(0) + u32(trackId) + u32(0) + u32(0) + [UInt8](repeating: 0, count: 8)
                            + u16(0) + u16(0) + u16(isVideo ? 0 : 0x0100) + u16(0) + identityMatrix
-                           + u32(UInt32(width) << 16) + u32(UInt32(height) << 16))
+                           + u32(UInt32(UInt16(clamping: width)) << 16) + u32(UInt32(UInt16(clamping: height)) << 16))
         let mdhd = fullBox("mdhd", version: 0, flags: 0, u32(0) + u32(0) + u32(s.timeBase) + u32(0) + languageCode(s.language) + u16(0))
         let hdlr = fullBox("hdlr", version: 0, flags: 0, u32(0) + Array((isVideo ? "vide" : "soun").utf8) + [UInt8](repeating: 0, count: 12)
                            + Array((isVideo ? "Video" : "Audio").utf8) + [0])

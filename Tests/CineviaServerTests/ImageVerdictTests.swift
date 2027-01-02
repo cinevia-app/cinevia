@@ -159,4 +159,40 @@ struct ImageVerdictTests {
             #expect(k.poster != nil && k.imageReason == nil)
         }
     }
+
+    /// Commons does not answer: `unchecked`, and a later lookup checks again. The title does not wait for a change.
+    @Test func uncheckedIsRetried() async throws {
+        try await withTempDirectory { v in
+            try writeFile(v + "/movies/Small (2001).mkv", [1])
+            let k = try Catalog(path: v + "/k.sqlite")
+            k.sidecarsOn = false
+            try await k.ingest(Catalog.sources(off: [v + "/movies"]))
+            let n = try ExportTests.number(k, "small")
+            _ = try k.identityChange(n, IdentityChange(wikidataId: .set("Q501")), ifEqual: nil, from: "test", now: 1)
+            let line = CandidatesImageTests.line("Q501", "Small", extra: #","image":{"value":"http://commons.wikimedia.org/wiki/Special:FilePath/Small.jpg"}"#)
+            let common: [(String, Fetch.Response)] = [
+                ("FilePath/", .init(status: 200, type: "image/png", body: BackgroundTests.png(640, 949))),
+                ("wd%3AQ501", .init(status: 200, type: "application/sparql-results+json", body: Array(CandidatesImageTests.sparql([line]).utf8))),
+                ("query.wikidata.org", .init(status: 200, body: Array(emptySparqlResponse.utf8)))]
+            let store = try Store(directory: v)
+            store.pauseWithoutSpec = 0
+            store.fetcher = NetworkFallback([("w/api.php", .init(status: 503, body: []))] + common).fetcher()
+            let a = Lookup(store: store, tmdbKey: nil)
+            _ = await k.lookUp(a)
+            #expect(try k.title(n, reachable: [:])?.0.images?.posterReason == "image_unchecked")
+            let asked = store.fetches
+            _ = await k.lookUp(a)
+            #expect(store.fetches == asked)   // not again right away
+            k.imageRetrySeconds = 0
+
+            let network = NetworkFallback([("w/api.php", .init(status: 200, type: "application/json", body: Array(Self.specs("Film posters", "x").utf8)))] + common)
+            store.fetcher = network.fetcher()
+            _ = await k.lookUp(a)
+            let images = try k.title(n, reachable: [:])?.0.images
+            #expect(images?.posterOrigin == "lookup" && images?.posterReason == nil, "\(String(describing: images))")
+            let fetches = store.fetches
+            _ = await k.lookUp(a)
+            #expect(store.fetches == fetches)   // checked: nothing left to do
+        }
+    }
 }

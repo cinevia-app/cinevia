@@ -1,5 +1,5 @@
 {
-  "source_sha256": "bac1d9a242b07d4efe6ee130c9876f2b04ff43c7462b55f5c48720270cc1ca91",
+  "source_sha256": "2e21da2222fc204b30b40ba423440fee8a3ec1bf79507e48e691e63879cd5a20",
   "schemas": [
     "CatalogExport",
     "Problem",
@@ -15,6 +15,10 @@
     "KidsUnlock",
     "ChildCreation",
     "ChildChange",
+    "ChildDayRule",
+    "ChildTimes",
+    "ChildToday",
+    "ChildTodayChange",
     "ChildRelease",
     "ReleaseChange",
     "ReleaseEntry",
@@ -52,6 +56,24 @@
     "PairingWaiting",
     "AwayInfo",
     "AwayChange",
+    "MachineStatus",
+    "ServerLink",
+    "SourceDisk",
+    "DiskProbe",
+    "DiskProbeList",
+    "TransferProbe",
+    "PlayerStatus",
+    "Demand",
+    "PerformanceRun",
+    "PerformanceMeasurement",
+    "PerformanceFinding",
+    "PerformancePlayable",
+    "PerformanceResult",
+    "PlaybackSample",
+    "PlaybackStall",
+    "PlaybackLog",
+    "PerformanceReport",
+    "PerformanceReportList",
     "AwayCheck",
     "Invitation",
     "InvitationCreation",
@@ -95,6 +117,7 @@
     "SubtitleImages",
     "Chapter",
     "Source",
+    "KeptFiles",
     "SourceLink",
     "OrphanedSidecar",
     "OrphanedSidecarItem",
@@ -184,6 +207,14 @@
       "disc_image_missing",
       "source_unreachable",
       "being_copied"
+    ],
+    "ChildTimes.unit": [
+      "pieces",
+      "minutes"
+    ],
+    "ChildToday.reason": [
+      "amount",
+      "hours"
     ],
     "ChildRelease.rule": [
       "released",
@@ -281,6 +312,91 @@
       "paired",
       "expired",
       "discarded"
+    ],
+    "DiskProbe.failure": [
+      "unreachable",
+      "no_files",
+      "read_error",
+      "timeout"
+    ],
+    "PlayerStatus.link": [
+      "wired",
+      "wifi",
+      "cellular",
+      "other"
+    ],
+    "Demand.kind": [
+      "dvd",
+      "bluray",
+      "uhd"
+    ],
+    "PerformanceFinding.code": [
+      "disk_slow",
+      "disk_seeks_slow",
+      "disk_sleeps",
+      "disk_unreachable",
+      "usb_slow",
+      "network_drive_slow",
+      "raid_degraded",
+      "raid_syncing",
+      "server_link_slow",
+      "server_link_errors",
+      "server_on_wifi",
+      "server_busy_foreign",
+      "server_busy_own",
+      "server_slow",
+      "server_disks_busy_foreign",
+      "server_hot",
+      "server_voltage",
+      "server_swapping",
+      "wifi_slow",
+      "wifi_unsteady",
+      "network_slow",
+      "network_unsteady",
+      "network_delay",
+      "away_slow",
+      "player_hot",
+      "player_no_4k",
+      "frame_rate_not_matched"
+    ],
+    "PerformanceFinding.area": [
+      "disk",
+      "server",
+      "network",
+      "player",
+      "screen"
+    ],
+    "PerformanceFinding.weight": [
+      "problem",
+      "hint"
+    ],
+    "PerformancePlayable.kind": [
+      "dvd",
+      "bluray",
+      "uhd"
+    ],
+    "PerformancePlayable.grade": [
+      "good",
+      "tight",
+      "poor",
+      "unknown"
+    ],
+    "PlaybackStall.cause": [
+      "wifi",
+      "network",
+      "away",
+      "disk",
+      "disk_foreign",
+      "server_foreign",
+      "server_own",
+      "server_unreachable",
+      "player",
+      "player_hot",
+      "unknown"
+    ],
+    "PerformanceReport.kind": [
+      "check",
+      "playback"
     ],
     "AwayCheck.status": [
       "reachable",
@@ -471,6 +587,11 @@
       "nfs_mount",
       "smb_mount",
       "server_federation"
+    ],
+    "KeptFiles.reason": [
+      "not_mounted",
+      "empty",
+      "unreadable"
     ],
     "SourceLink.kind": [
       "folder",
@@ -713,7 +834,8 @@
       "pin_set",
       "show_without_fsk",
       "standard",
-      "symbol"
+      "symbol",
+      "times"
     ],
     "KidsArea": [
       "enabled",
@@ -738,7 +860,37 @@
       "fsk",
       "name",
       "only_released",
-      "symbol"
+      "symbol",
+      "times"
+    ],
+    "ChildDayRule": [
+      "from",
+      "minutes",
+      "pieces",
+      "to"
+    ],
+    "ChildTimes": [
+      "enabled",
+      "school_day",
+      "time_zone",
+      "unit",
+      "weekend"
+    ],
+    "ChildToday": [
+      "evening",
+      "from",
+      "limited",
+      "minutes_left",
+      "pieces_left",
+      "reason",
+      "stop_by",
+      "to",
+      "together_until"
+    ],
+    "ChildTodayChange": [
+      "evening",
+      "more",
+      "together"
     ],
     "ChildRelease": [
       "name",
@@ -992,6 +1144,162 @@
       "approval",
       "enabled",
       "port"
+    ],
+    "MachineStatus": [
+      "background",
+      "clock_percent",
+      "container",
+      "cores",
+      "disks",
+      "foreign_cpu_percent",
+      "foreign_iowait_percent",
+      "memory_available",
+      "memory_total",
+      "model",
+      "network",
+      "own_cpu_percent",
+      "playback_running",
+      "swap_in_per_second",
+      "temperature_celsius",
+      "undervoltage"
+    ],
+    "ServerLink": [
+      "errors",
+      "full_duplex",
+      "name",
+      "received_packets",
+      "sent_packets",
+      "speed_mbit",
+      "wireless"
+    ],
+    "SourceDisk": [
+      "busy_percent",
+      "free_bytes",
+      "name",
+      "network_drive",
+      "raid",
+      "raid_degraded",
+      "raid_syncing",
+      "reachable",
+      "read_wait_ms",
+      "source_id",
+      "usb_mbit"
+    ],
+    "DiskProbe": [
+      "failure",
+      "first_access_ms",
+      "name",
+      "seek_ms",
+      "seek_ms_max",
+      "sequential_mbit",
+      "slowest_mbit",
+      "source_id",
+      "uncached"
+    ],
+    "DiskProbeList": [
+      "items"
+    ],
+    "TransferProbe": [
+      "average_mbit",
+      "bytes",
+      "idle_ms",
+      "interrupted",
+      "jitter_ms",
+      "loaded_ms",
+      "per_second_mbit",
+      "seconds",
+      "worst_second_mbit"
+    ],
+    "PlayerStatus": [
+      "audio_channels",
+      "audio_output",
+      "away",
+      "decodes_4k",
+      "hdr",
+      "link",
+      "link_quality",
+      "low_power",
+      "matches_frame_rate",
+      "model",
+      "system",
+      "thermal"
+    ],
+    "Demand": [
+      "average_mbit",
+      "films",
+      "kind",
+      "peak_mbit"
+    ],
+    "PerformanceRun": [
+      "demands",
+      "expires_seconds",
+      "run_id"
+    ],
+    "PerformanceMeasurement": [
+      "demands",
+      "disks",
+      "film",
+      "machine",
+      "network",
+      "player"
+    ],
+    "PerformanceFinding": [
+      "area",
+      "code",
+      "source",
+      "target",
+      "value",
+      "weight"
+    ],
+    "PerformancePlayable": [
+      "grade",
+      "kind"
+    ],
+    "PerformanceResult": [
+      "bottleneck",
+      "findings",
+      "incomplete",
+      "playable"
+    ],
+    "PlaybackSample": [
+      "cpu_percent",
+      "network_buffer_mb",
+      "picture_lead",
+      "position",
+      "received_mbit"
+    ],
+    "PlaybackStall": [
+      "at",
+      "background",
+      "cause",
+      "position",
+      "samples",
+      "seconds"
+    ],
+    "PlaybackLog": [
+      "average_mbit",
+      "demand",
+      "dropped_frames",
+      "file_id",
+      "more_stalls",
+      "player",
+      "seconds",
+      "stalls",
+      "start_ms",
+      "started_at",
+      "title_id"
+    ],
+    "PerformanceReport": [
+      "check",
+      "created_at",
+      "device_name",
+      "id",
+      "kind",
+      "playback",
+      "result"
+    ],
+    "PerformanceReportList": [
+      "items"
     ],
     "AwayCheck": [
       "address",
@@ -1412,6 +1720,7 @@
       "bandwidth",
       "files",
       "id",
+      "kept_folders",
       "kind",
       "last_scanned",
       "links",
@@ -1427,6 +1736,11 @@
       "bits_per_second",
       "measured_at",
       "site"
+    ],
+    "KeptFiles": [
+      "files",
+      "path",
+      "reason"
     ],
     "SourceLink": [
       "kind",
@@ -2195,6 +2509,8 @@
     "profile_default",
     "kids_area_off",
     "parent_pin_needed",
+    "kids_time_over",
+    "kids_times_off",
     "internal"
   ],
   "reasonCodes": [
@@ -3011,6 +3327,116 @@
       }
     },
     {
+      "place": "GET /performance/machine response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "POST /performance/runs response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "GET /performance/runs/{run_id} response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "DELETE /performance/runs/{run_id} response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "POST /performance/runs/{run_id}/disks response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "GET /performance/runs/{run_id}/memory response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "GET /performance/runs/{run_id}/film response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "GET /performance/reports response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "POST /performance/reports response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "DELETE /performance/reports response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
       "place": "PATCH /me request example",
       "type": "ProfileSelection",
       "value": {
@@ -3333,6 +3759,63 @@
     },
     {
       "place": "DELETE /kids/profiles/{profile_id} response 404 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "not_found",
+        "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "GET /kids/today response 403 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Forbidden",
+        "status": 403,
+        "code": "permission_missing",
+        "detail": "This action requires the permission 'maintain'."
+      }
+    },
+    {
+      "place": "GET /kids/profiles/{profile_id}/today response 404 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "code": "not_found",
+        "detail": "Title tit-9999 does not exist."
+      }
+    },
+    {
+      "place": "PATCH /kids/profiles/{profile_id}/today request example",
+      "type": "ChildTodayChange",
+      "value": {
+        "more": true
+      }
+    },
+    {
+      "place": "PATCH /kids/profiles/{profile_id}/today response 400 example",
+      "type": "Problem",
+      "value": {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "code": "invalid_request",
+        "detail": "Field tmdb_id: integer expected",
+        "fields": [
+          {
+            "field": "tmdb_id",
+            "message": "integer expected"
+          }
+        ]
+      }
+    },
+    {
+      "place": "PATCH /kids/profiles/{profile_id}/today response 404 example",
       "type": "Problem",
       "value": {
         "type": "about:blank",
@@ -7715,6 +8198,39 @@
       }
     },
     {
+      "place": "components/schemas/ChildTimes",
+      "type": "ChildTimes",
+      "value": {
+        "enabled": true,
+        "unit": "pieces",
+        "school_day": {
+          "pieces": 1,
+          "minutes": 45,
+          "from": "16:00",
+          "to": "18:30"
+        },
+        "weekend": {
+          "pieces": 2,
+          "minutes": 90,
+          "from": "08:00",
+          "to": "19:00"
+        },
+        "time_zone": "Europe/Berlin"
+      }
+    },
+    {
+      "place": "components/schemas/ChildToday",
+      "type": "ChildToday",
+      "value": {
+        "limited": true,
+        "pieces_left": 1,
+        "minutes_left": 85,
+        "from": "16:00",
+        "to": "18:30",
+        "evening": false
+      }
+    },
+    {
       "place": "components/schemas/ChildRelease",
       "type": "ChildRelease",
       "value": {
@@ -7841,6 +8357,356 @@
         "port": 48443,
         "addresses": [
           "home.example.org"
+        ]
+      }
+    },
+    {
+      "place": "components/schemas/MachineStatus",
+      "type": "MachineStatus",
+      "value": {
+        "model": "Raspberry Pi 5 Model B Rev 1.0",
+        "cores": 4,
+        "memory_total": 8443527168,
+        "memory_available": 4198400000,
+        "swap_in_per_second": 0,
+        "temperature_celsius": 46.3,
+        "clock_percent": 100,
+        "undervoltage": false,
+        "own_cpu_percent": 3.5,
+        "foreign_cpu_percent": 21.4,
+        "foreign_iowait_percent": 6.2,
+        "network": {
+          "name": "eth0",
+          "wireless": false,
+          "speed_mbit": 1000,
+          "full_duplex": true,
+          "received_packets": 9000000,
+          "sent_packets": 8000000,
+          "errors": 12
+        },
+        "disks": [
+          {
+            "source_id": "qu-films",
+            "name": "films",
+            "reachable": true,
+            "network_drive": false,
+            "usb_mbit": 5000,
+            "raid": "raid1",
+            "raid_degraded": false,
+            "raid_syncing": false,
+            "busy_percent": 12,
+            "read_wait_ms": 8.4,
+            "free_bytes": 2199023255552
+          }
+        ],
+        "background": [
+          "checksums"
+        ],
+        "playback_running": false,
+        "container": false
+      }
+    },
+    {
+      "place": "components/schemas/DiskProbe",
+      "type": "DiskProbe",
+      "value": {
+        "source_id": "qu-films",
+        "name": "films",
+        "sequential_mbit": 1240,
+        "slowest_mbit": 1105,
+        "seek_ms": 14.2,
+        "seek_ms_max": 31.7,
+        "first_access_ms": 18.9,
+        "uncached": true
+      }
+    },
+    {
+      "place": "components/schemas/TransferProbe",
+      "type": "TransferProbe",
+      "value": {
+        "average_mbit": 61.5,
+        "worst_second_mbit": 22.1,
+        "seconds": 10,
+        "bytes": 76875000,
+        "idle_ms": 4.1,
+        "loaded_ms": 38.5,
+        "jitter_ms": 6.2,
+        "interrupted": false,
+        "per_second_mbit": [
+          48.2,
+          63.9,
+          66.1,
+          22.1,
+          64.8,
+          65.0,
+          66.3,
+          61.7,
+          65.4,
+          64.6
+        ]
+      }
+    },
+    {
+      "place": "components/schemas/PlayerStatus",
+      "type": "PlayerStatus",
+      "value": {
+        "model": "AppleTV14,1",
+        "system": "tvOS 26.2",
+        "link": "wifi",
+        "away": false,
+        "thermal": "nominal",
+        "low_power": false,
+        "decodes_4k": true,
+        "matches_frame_rate": true,
+        "hdr": true,
+        "audio_output": "HDMI",
+        "audio_channels": 6
+      }
+    },
+    {
+      "place": "components/schemas/Demand",
+      "type": "Demand",
+      "value": {
+        "kind": "bluray",
+        "average_mbit": 28.4,
+        "peak_mbit": 46.1,
+        "films": 212
+      }
+    },
+    {
+      "place": "components/schemas/PerformanceRun",
+      "type": "PerformanceRun",
+      "value": {
+        "run_id": "pr-1x7k2m",
+        "expires_seconds": 45,
+        "demands": [
+          {
+            "kind": "dvd",
+            "average_mbit": 6,
+            "peak_mbit": 10,
+            "films": 0
+          },
+          {
+            "kind": "bluray",
+            "average_mbit": 28.4,
+            "peak_mbit": 46.1,
+            "films": 212
+          },
+          {
+            "kind": "uhd",
+            "average_mbit": 64.2,
+            "peak_mbit": 121.5,
+            "films": 38
+          }
+        ]
+      }
+    },
+    {
+      "place": "components/schemas/PerformanceReport",
+      "type": "PerformanceReport",
+      "value": {
+        "id": "pf-12",
+        "created_at": "2026-12-30T21:58:00Z",
+        "device_name": "Living room",
+        "kind": "playback",
+        "playback": {
+          "title_id": "tit-0001",
+          "file_id": "dat-1",
+          "started_at": "2026-12-30T20:00:00Z",
+          "seconds": 6900,
+          "start_ms": 820,
+          "demand": {
+            "kind": "uhd",
+            "average_mbit": 64.2,
+            "peak_mbit": 121.5,
+            "films": 38
+          },
+          "average_mbit": 63.8,
+          "dropped_frames": 0,
+          "player": {
+            "model": "AppleTV14,1",
+            "system": "tvOS 26.2",
+            "link": "wifi",
+            "away": false,
+            "thermal": "nominal",
+            "low_power": false,
+            "decodes_4k": true,
+            "matches_frame_rate": true,
+            "hdr": true,
+            "audio_output": "HDMI",
+            "audio_channels": 6
+          },
+          "stalls": [
+            {
+              "at": "2026-12-30T20:41:07Z",
+              "position": 2467.2,
+              "seconds": 3.4,
+              "cause": "wifi",
+              "background": [
+
+              ],
+              "samples": [
+                {
+                  "position": 2466.1,
+                  "received_mbit": 11.2,
+                  "network_buffer_mb": 0.1,
+                  "picture_lead": 0.2,
+                  "cpu_percent": 31
+                }
+              ]
+            }
+          ],
+          "more_stalls": 0
+        }
+      }
+    },
+    {
+      "place": "components/schemas/PerformanceReportList",
+      "type": "PerformanceReportList",
+      "value": {
+        "items": [
+          {
+            "id": "pf-13",
+            "created_at": "2026-12-31T10:12:00Z",
+            "device_name": "Living room",
+            "kind": "check",
+            "check": {
+              "machine": {
+                "model": "Raspberry Pi 5 Model B Rev 1.0",
+                "cores": 4,
+                "memory_total": 8443527168,
+                "memory_available": 4198400000,
+                "swap_in_per_second": 0,
+                "temperature_celsius": 46.3,
+                "clock_percent": 100,
+                "undervoltage": false,
+                "own_cpu_percent": 3.5,
+                "foreign_cpu_percent": 21.4,
+                "foreign_iowait_percent": 6.2,
+                "network": {
+                  "name": "eth0",
+                  "wireless": false,
+                  "speed_mbit": 1000,
+                  "full_duplex": true,
+                  "received_packets": 9000000,
+                  "sent_packets": 8000000,
+                  "errors": 12
+                },
+                "disks": [
+                  {
+                    "source_id": "qu-films",
+                    "name": "films",
+                    "reachable": true,
+                    "network_drive": false,
+                    "usb_mbit": 5000,
+                    "raid": "raid1",
+                    "raid_degraded": false,
+                    "raid_syncing": false,
+                    "busy_percent": 12,
+                    "read_wait_ms": 8.4,
+                    "free_bytes": 2199023255552
+                  }
+                ],
+                "background": [
+                  "checksums"
+                ],
+                "playback_running": false,
+                "container": false
+              },
+              "disks": [
+                {
+                  "source_id": "qu-films",
+                  "name": "films",
+                  "sequential_mbit": 1240,
+                  "slowest_mbit": 1105,
+                  "seek_ms": 14.2,
+                  "seek_ms_max": 31.7,
+                  "first_access_ms": 18.9,
+                  "uncached": true
+                }
+              ],
+              "network": {
+                "average_mbit": 61.5,
+                "worst_second_mbit": 22.1,
+                "seconds": 10,
+                "bytes": 76875000,
+                "idle_ms": 4.1,
+                "loaded_ms": 38.5,
+                "jitter_ms": 6.2,
+                "interrupted": false
+              },
+              "film": {
+                "average_mbit": 61.5,
+                "worst_second_mbit": 22.1,
+                "seconds": 10,
+                "bytes": 76875000,
+                "idle_ms": 4.1,
+                "loaded_ms": 38.5,
+                "jitter_ms": 6.2,
+                "interrupted": false
+              },
+              "player": {
+                "model": "AppleTV14,1",
+                "system": "tvOS 26.2",
+                "link": "wifi",
+                "away": false,
+                "thermal": "nominal",
+                "low_power": false,
+                "decodes_4k": true,
+                "matches_frame_rate": true,
+                "hdr": true,
+                "audio_output": "HDMI",
+                "audio_channels": 6
+              },
+              "demands": [
+                {
+                  "kind": "dvd",
+                  "average_mbit": 6,
+                  "peak_mbit": 10,
+                  "films": 0
+                },
+                {
+                  "kind": "bluray",
+                  "average_mbit": 28.4,
+                  "peak_mbit": 46.1,
+                  "films": 212
+                },
+                {
+                  "kind": "uhd",
+                  "average_mbit": 64.2,
+                  "peak_mbit": 121.5,
+                  "films": 38
+                }
+              ]
+            },
+            "result": {
+              "bottleneck": {
+                "code": "wifi_slow",
+                "area": "network",
+                "weight": "problem",
+                "value": 61.5,
+                "target": 151.9
+              },
+              "findings": [
+
+              ],
+              "playable": [
+                {
+                  "kind": "dvd",
+                  "grade": "good"
+                },
+                {
+                  "kind": "bluray",
+                  "grade": "tight"
+                },
+                {
+                  "kind": "uhd",
+                  "grade": "poor"
+                }
+              ],
+              "incomplete": false
+            }
+          }
         ]
       }
     },
@@ -8019,6 +8885,15 @@
             "measured_at": "2026-11-08T03:00:00Z"
           }
         ]
+      }
+    },
+    {
+      "place": "components/schemas/KeptFiles",
+      "type": "KeptFiles",
+      "value": {
+        "path": "",
+        "reason": "empty",
+        "files": 214
       }
     },
     {

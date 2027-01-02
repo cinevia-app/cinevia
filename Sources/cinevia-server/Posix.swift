@@ -129,18 +129,50 @@ enum Posix {
         return (fd, 0)
     }
 
-    /// Names in a directory, without "." and "..".
-    static func items(_ path: String) -> [String] {
-        guard let d = opendir(path) else { return [] }
+    /// Names in a directory, without "." and ".."; empty if it cannot be read (`list` tells the difference).
+    static func items(_ path: String) -> [String] { list(path).names }
+
+    /// Like `items`, plus the `errno` of `opendir` or `readdir` (0: read completely; otherwise `names` is incomplete).
+    static func list(_ path: String) -> (names: [String], failure: CInt) {
+        guard let d = opendir(path) else { return ([], errno) }
         defer { closedir(d) }
         var names: [String] = []
-        while let e = readdir(d) {
+        var failure: CInt = 0
+        while true {
+            errno = 0   // `readdir` returns NULL at the end and on an error
+            guard let e = readdir(d) else { failure = errno; break }
             let name = withUnsafePointer(to: &e.pointee.d_name) {
                 String(cString: UnsafeRawPointer($0).assumingMemoryBound(to: CChar.self))
             }
             if name != "." && name != ".." { names.append(name) }
         }
-        return names.sorted()
+        return (names.sorted(), failure)
+    }
+
+    /// Does this `errno` say that there is nothing at the path? Everything else (permissions, read error, network
+    /// drive gone) says nothing about whether the file still exists.
+    static func isAbsent(_ failure: CInt) -> Bool { [ENOENT, ENOTDIR, ELOOP].contains(failure) }
+
+    /// `errno` of `stat` (following links), 0 if it works.
+    static func statFailure(_ path: String) -> CInt {
+        var st = stat()
+        return stat(path, &st) == 0 ? 0 : errno
+    }
+
+    /// Is a file system mounted at `path` (followed through links)? The folder then lies on another device than its parent.
+    static func isMount(_ path: String) -> Bool {
+        realPath(path).map(isMount(real:)) ?? false
+    }
+
+    static func isMount(real: String) -> Bool {
+        guard real != "/", let i = real.lastIndex(of: "/"),
+              let a = fileStatus(real), let b = fileStatus(i == real.startIndex ? "/" : String(real[..<i])) else { return false }
+        return a.st_dev != b.st_dev
+    }
+
+    /// Nothing in these names that somebody put there: hidden items and what the file system creates itself do not count.
+    static func nothingVisible(_ names: [String]) -> Bool {
+        names.allSatisfy { $0.hasPrefix(".") || ["lost+found", "System Volume Information", "$RECYCLE.BIN"].contains($0) }
     }
 
     /// All regular files under `root`, paths relative. Hidden items (".") and
@@ -159,16 +191,20 @@ enum Posix {
     /// the rule allows it, and lists in `links` every folder link as well as the file links that lead out of the
     /// sources or were not followed (paths relative to `root`). Loops: a folder link whose target is
     /// the folder itself or one above it (on the path the walk came along) is not followed.
-    static func pass(under root: String, rule: LinkRule?, source: String)
-        -> (files: [(path: String, info: FileInfo)], orphaned: [String], links: [Linked]) {
-        var result: [(String, FileInfo)] = []
+    static func pass(under root: String, rule: LinkRule?, source: String) -> Pass {
+        var result: [(path: String, info: FileInfo)] = []
+        var unreadable: [String] = [], empty: [String] = [], mounts: [String] = []
         var orphaned: [String] = []
         var links: [Linked] = []
         /// `realHere`: the folder without links; `chain`: the folders without links through which the walk came
         /// at each followed link (including the root).
         func run(_ rel: String, _ realHere: String, _ chain: [String]) {
             let full = rel.isEmpty ? root : root + "/" + rel
-            let all = items(full)
+            let (all, failure) = list(full)
+            guard failure == 0 || isAbsent(failure) else { unreadable.append(rel); return }
+            // The root and the target of a followed link can be mount points whose disk is missing
+            if rel.isEmpty || isLink(full), nothingVisible(all) { empty.append(rel) }
+            if isMount(real: realHere) { mounts.append(rel) }
             let names = Set(all)
             for name in all where !name.hasPrefix(".") {
                 guard let file = SidecarPerFile.fileName(of: name) else { continue }
@@ -188,6 +224,8 @@ enum Posix {
                 let p = root + "/" + r
                 let link = isLink(p)
                 guard let i = info(p) else {
+                    let failure = statFailure(p)
+                    if failure != 0, !isAbsent(failure) { unreadable.append(r) }
                     // Link without target (disk not mounted): report it so that the files below stay in the catalog
                     if link, rule != nil {
                         // Whether folder or file cannot be seen without a target: go by the extension
@@ -225,7 +263,20 @@ enum Posix {
         }
         let realRoot = realPath(root) ?? root
         run("", realRoot, [])
-        return (result, orphaned, links)
+        return Pass(files: result, orphaned: orphaned, links: links, unreadable: unreadable, empty: empty, mounts: mounts)
+    }
+
+    /// Result of `pass`, all paths relative to its root ("" is the root itself).
+    struct Pass {
+        var files: [(path: String, info: FileInfo)]
+        var orphaned: [String]
+        var links: [Linked]
+        /// Folders and files that exist but could not be looked at (permissions, read error): not "gone".
+        var unreadable: [String]
+        /// The root and targets of followed links in which nothing visible lies.
+        var empty: [String]
+        /// Folders on which a file system is mounted.
+        var mounts: [String]
     }
 
     /// Converter results lie here, relative to the root of the source of the original.

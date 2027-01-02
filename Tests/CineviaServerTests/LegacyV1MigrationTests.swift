@@ -1,5 +1,7 @@
 import ArgumentParser
 import Foundation
+import Logging
+import NIOConcurrencyHelpers
 import Testing
 import CineviaProtocol
 @testable import cinevia_server
@@ -99,6 +101,41 @@ struct LegacyV1MigrationTests {
         guard case let .object(o) = new else { Issue.record("no object"); return }
         #expect(o["title"] == .text("Das Boot"))
         #expect(o["titel"] == nil)
+    }
+
+    /// Files as a 1.x server wrote them (snake_case keys and values of protocol 1, not the camelCase of configuration.json).
+    @Test("Channel trust and update state of 1.x are read")
+    func oldChannelTrustAndUpdateStateAreRead() throws {
+        let data = NSTemporaryDirectory() + "legacy-update-\(UUID().uuidString)", d = data + "/update"
+        let old = data + "/aktualisierung"
+        try FileManager.default.createDirectory(atPath: old, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(atPath: data) }
+        let channel = "https://updates.example.org/freigaben.json", fingerprint = Base64.encode([UInt8](repeating: 7, count: 32))
+        try #"{"fingerabdruck": "\#(fingerprint)", "gesetzt_am": "2026-11-13T10:00:00Z", "kanal": "\#(channel)", "von": "tok-1"}"#
+            .write(toFile: old + "/kanal-vertrauen.json", atomically: true, encoding: .utf8)
+        try #"""
+        {"stand": {"version": "1.0.0", "kanal": "\#(channel)", "zuletzt_geprueft": "2026-12-18T03:10:00Z", "zustand": "laeuft",
+          "schritt": "einspielen", "weg": "automatisch", "verfuegbar": {"version": "9.9.9", "datum": "2026-12-18", "hinweis": "fertig"}},
+         "archiv": {"plattform": "linux-x86_64", "url": "https://updates.example.org/a.tar.gz", "sha256": "00", "groesse": 5, "signatur": "xx"},
+         "ziel": "2.0.0", "seit": 1766020000}
+        """#.write(toFile: old + "/stand.json", atomically: true, encoding: .utf8)
+        _ = LegacyV1.migrateDataFolder(data)
+        let trust = try #require(ChannelTrustPolicy.forValue(channel: channel, fingerprint: nil, caFile: nil, folder: d))
+        #expect(trust.source == .web && trust.snapshot.fingerprint == fingerprint && trust.snapshot.setAt == "2026-11-13T10:00:00Z")
+
+        var environment = Updater.Environment(channel: channel, folder: d, program: "/usr/local/bin/cinevia-server")
+        environment.version = "2.0.0"
+        let done = NIOLockedValueBox<[String]>([])
+        let u = Updater(environment, logger: Logger(label: "test"), proto: { kind, _, _ in done.withLockedValue { $0.append(kind) } })
+        #expect(u.snapshot.state == .done)
+        #expect(u.snapshot.lastChecked == "2026-12-18T03:10:00Z")
+        #expect(u.snapshot.available?.version == "9.9.9" && u.snapshot.available?.hint == "fertig")
+        #expect(done.withLockedValue { $0 } == ["update_done"])
+        // What the current server writes goes through the same translation: unchanged
+        let current = try Data(contentsOf: URL(fileURLWithPath: d + "/snapshot.json"))
+        #expect(LegacyV1.camelData(current) == current)
+        let saved = try JSONDecoder().decode(Updater.Saved.self, from: current)
+        #expect(saved.archive?.signature == "xx" && saved.archive?.size == 5 && saved.since == 1_766_020_000 && saved.target == "2.0.0")
     }
 
     /// Servers before 0.3.0 had no `result_target`, `message_code` and `result_info`: the migration stopped there

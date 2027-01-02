@@ -179,7 +179,7 @@ enum HLS {
         var audio: [AudioTrack] = []
         for s in audioTracks {
             guard let codec = audioCodec(s.codecID), let a = s.audio, let frame = first[s.number] else { continue }
-            let rate = Int(a.sampleRate.rounded())
+            let rate = Int(saturating: a.sampleRate.rounded())
             switch codec {
             case .ac3:
                 guard let dac3 = AC3.dac3(frame) else { continue }
@@ -320,7 +320,7 @@ enum HLS {
         if let b = bandwidth(i) {
             attr = "BANDWIDTH=\(b.peak),AVERAGE-BANDWIDTH=\(b.medium)"
         } else {
-            attr = "BANDWIDTH=\(Int(Double(d.tech.bitrate ?? 20_000_000) * 1.1))"
+            attr = "BANDWIDTH=\(Int(saturating: Double(d.tech.bitrate ?? 20_000_000) * 1.1))"
         }
         if let v { attr += ",RESOLUTION=\(v.width)x\(v.height)" }
         if let r = v?.frameRate { attr += ",FRAME-RATE=\(String(format3: r))" }
@@ -356,14 +356,14 @@ enum HLS {
         }
         guard duration > 0, bytes > 0 else { return nil }
         let medium = bytes * 8 / duration
-        return (Int(max(peak, medium).rounded(.up)), Int(medium.rounded()))
+        return (Int(saturating: max(peak, medium).rounded(.up)), Int(saturating: medium.rounded()))
     }
 
     /// Media playlist; `prefix` is `v`, `a<track>`, `u<track>` or `s<n>` (WebVTT, without init segment).
     static func playlist(_ i: Index, prefix: String, access: String?, playlist: Int? = nil, angle: Int = 1) -> String {
         let durations = i.sections.map { Double(i.ns($0.end - $0.start)) / 1e9 }
         let text = prefix.hasPrefix("u") || prefix.hasPrefix("s")
-        var z = ["#EXTM3U", "#EXT-X-VERSION:7", "#EXT-X-TARGETDURATION:\(Int((durations.max() ?? 1).rounded(.up)))",
+        var z = ["#EXTM3U", "#EXT-X-VERSION:7", "#EXT-X-TARGETDURATION:\(Int(saturating: (durations.max() ?? 1).rounded(.up)))",
                  "#EXT-X-PLAYLIST-TYPE:VOD", "#EXT-X-MEDIA-SEQUENCE:0", "#EXT-X-INDEPENDENT-SEGMENTS"]
         if !text { z.append("#EXT-X-MAP:URI=\"\(prefix)-init.mp4\(attachment(access, playlist, angle))\"") }
         for (n, d) in durations.enumerated() {
@@ -426,15 +426,15 @@ enum HLS {
                                               item: i.videoItem, language: "und"))  // language-check: german-data
         }
         guard let t = audioTrack(i, prefix), let a = t.track.audio else { throw Problem.unknown(Message("hls_part_unknown", ["name": .text(prefix)])) }
-        return FMP4.initSegment(FMP4.MediaTrack(kind: .audio(sampleRate: Int(a.sampleRate.rounded()), channels: a.channels),
-                                          timeBase: UInt32(a.sampleRate.rounded()), item: t.item, language: t.track.language))
+        return FMP4.initSegment(FMP4.MediaTrack(kind: .audio(sampleRate: Int(saturating: a.sampleRate.rounded()), channels: a.channels),
+                                          timeBase: UInt32(saturating: a.sampleRate.rounded()), item: t.item, language: t.track.language))
     }
 }
 
 extension String {
     /// At most three decimal places, without Foundation.
     init(format3 d: Double) {
-        let thousandths = Int64((d * 1000).rounded())
+        let thousandths = Int64(saturating: (d * 1000).rounded())
         let whole = thousandths / 1000, rest = thousandths % 1000
         var after = String(String(rest + 1000).dropFirst())
         while after.hasSuffix("0") { after.removeLast() }

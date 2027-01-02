@@ -45,7 +45,7 @@ extension Catalog {
                 let p = s.text(1)
                 guard ["video", "disc_image"].contains(MediaKind.kind(p)), !p.hasSuffix(".part"),
                       subfolder.map({ Self.liesUnder(p, $0) }) ?? true else { continue }
-                r.append(Place(id: s.number(0), source: q.name, path: p, size: UInt64(s.number(2)), changed: s.number(3),
+                r.append(Place(id: s.number(0), source: q.name, path: p, size: UInt64(clamping: s.number(2)), changed: s.number(3),
                              fullPath: q.path + "/" + p, sourcePath: q.path))
             }
             return r

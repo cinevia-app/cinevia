@@ -565,6 +565,7 @@ def main():
     import dvd_subtitles
     import dvd_angles
     import bdmv_angles
+    import loose
     extras = {m.NAME: m for m in (bdmv, dvd, dvd_subtitles, bdmv_subtitles, dvd_angles, bdmv_angles)}
     selected = lambda n: a.only is None or n in a.only
     if a.action == "generate":
@@ -583,15 +584,21 @@ def main():
                 if selected(module.NAME):
                     print("generating", module.NAME, file=sys.stderr)
                     write_expected(a.target, module.generate(a.target, tmp))
+            if selected(loose.NAME):
+                print("generating", loose.NAME, file=sys.stderr)
+                loose.generate(a.target, tmp, ffmpeg)
         return
     bad = 0
-    names = [m["name"] for m in MEDIA] + list(extras)
+    names = [m["name"] for m in MEDIA] + list(extras) + [loose.NAME]
     for n in names:
         if not selected(n):
             continue
-        expected = json.load(open(os.path.join(a.target, n + ".expected.json"), encoding="utf-8"))
-        module = extras.get(n)
-        errors = module.verify(expected, a.target) if module else verify(expected, a.target)
+        if n == loose.NAME:
+            errors = loose.verify(a.target)
+        else:
+            expected = json.load(open(os.path.join(a.target, n + ".expected.json"), encoding="utf-8"))
+            module = extras.get(n)
+            errors = module.verify(expected, a.target) if module else verify(expected, a.target)
         print(("ok    " if not errors else "ERROR ") + " " + n)
         for f in errors:
             print("       " + f)

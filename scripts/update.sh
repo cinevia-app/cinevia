@@ -98,16 +98,30 @@ if [ -n "$JOB" ]; then
     exit 1
 fi
 
-# Older names (German units and files, the converter under its old name): migrate first, so that the
-# programs below are found under their new names (the former product name: install-server.sh, see below)
-migrate_old_installation names
+# At the end, however it ends: remove the work folder; after a failure in the middle of the way from 1.x to 2.x put the 1.x
+# installation back (its server knows neither the new file names nor the converted databases)
+WORK=""
+finish() {
+    local status=$?
+    trap - EXIT
+    [ -n "$WORK" ] && rm -rf "$WORK"
+    if [ "$status" != 0 ] && [ "${LEGACY_V1_SAVED_NOW:-0}" = 1 ]; then
+        legacy_v1_put_back || warn "the 1.x installation is not completely back; the copy is in ${LEGACY_V1_SAVED:-}"
+        printf 'Error: %s\n' "${FAILED_BECAUSE:-the update failed; the previous version is back}" >&2
+    fi
+    exit "$status"
+}
+trap finish EXIT
+
+# The converter of a 1.x installation still has its old name here
+old_converter() { declare -F legacy_v1_old_converter >/dev/null && legacy_v1_old_converter; }
 
 PROGRAMS=()
 case "$ONLY" in
     server) PROGRAMS=("$SERVER_BIN") ;;
     converter) PROGRAMS=("$CONVERTER_BIN") ;;
     "") for p in $SERVER_BIN $CONVERTER_BIN; do
-            if [ -f "$(target $BIN_DIR/$p)" ] || { [ "$DRY_RUN" = 1 ] && [ "$p" = "$CONVERTER_BIN" ] && [ "${LEGACY_V1_CONVERTER_UNIT:-0}" = 1 ]; }; then
+            if [ -f "$(target $BIN_DIR/$p)" ] || { [ "$p" = "$CONVERTER_BIN" ] && old_converter; }; then
                 PROGRAMS+=("$p")
             fi
         done ;;
@@ -121,16 +135,25 @@ fi
 
 service_active() { [ -z "$ROOT_DIR" ] && [ "$DRY_RUN" = 0 ] && systemctl is-active --quiet "$1"; }
 
-# Server healthy with version $1? GET /api/v2/server via localhost (without curl: only is-active)
+# Server healthy with version $1? GET /api/v2/server via localhost (without curl: only is-active). A service that is
+# still starting (first ingest, database conversion) gets time as long as its process lives, at most START_AT_MOST
+# seconds; one that has ended for good, starts for the fourth time or answers wrongly for 30 s has failed.
+START_AT_MOST=${CINEVIA_START_AT_MOST:-900}
 server_reports() {
-    local expected=$1 url answer
+    local expected=$1 url answer state restarts first="" ready=0 end=$((SECONDS + START_AT_MOST))
     url="$(scheme_from "$CONF")://127.0.0.1:$(port_from "$CONF")/api/v2/server"
-    for _ in $(seq 1 30); do
+    while [ "$SECONDS" -lt "$end" ] && [ "$ready" -lt 30 ]; do
         sleep 1
-        systemctl is-active --quiet "$SERVER_BIN" || continue
+        state=$(systemctl show -p ActiveState --value "$SERVER_BIN" 2>/dev/null || true)
+        restarts=$(systemctl show -p NRestarts --value "$SERVER_BIN" 2>/dev/null || true)
+        [ -n "$first" ] || first=${restarts:-0}
+        [ $((${restarts:-0} - first)) -lt 3 ] || return 1
+        case "$state" in failed|inactive) return 1 ;; active) ;; *) continue ;; esac
         command -v curl >/dev/null || return 0
         answer=$(curl -sk -m 3 "$url" 2>/dev/null || true)
         case "$answer" in *"\"version\":\"$expected\""*|*"\"version\" : \"$expected\""*) return 0 ;; esac
+        # With Type=notify "active" means that the server listens; without it only an answer says so
+        if [ -n "$answer" ] || [ "$(systemctl show -p Type --value "$SERVER_BIN" 2>/dev/null)" = notify ]; then ready=$((ready + 1)); fi
     done
     return 1
 }
@@ -146,7 +169,7 @@ start_migrated() {
 
 restart_program() { # restart_program PROGRAM VERSION
     local p=$1 v=$2
-    if ! service_active "$p" && ! start_migrated "$p"; then
+    if ! service_active "$p" && ! start_migrated "$p" && ! { [ "$p" = "$SERVER_BIN" ] && [ "${LEGACY_V1_SERVER_ACTIVE:-0}" = 1 ]; }; then
         run_system systemctl daemon-reload
         say "$p.service is not running, no restart (systemctl start $p)"; return 0
     fi
@@ -158,6 +181,11 @@ restart_program() { # restart_program PROGRAM VERSION
 
 # ---------------------------------------------------------------- rollback
 if [ "$ROLLBACK" = 1 ]; then
+    # From 2.x to the 1.x it was updated from: names and data as well, not only the program
+    if [ "${PROGRAMS[0]}" = "$SERVER_BIN" ] && declare -F legacy_v1_is_saved_server >/dev/null && legacy_v1_is_saved_server "$(target "$BIN_DIR/$SERVER_BIN.previous")"; then
+        legacy_v1_put_back
+        exit 0
+    fi
     for p in "${PROGRAMS[@]}"; do
         prev=$(target $BIN_DIR/$p.previous)
         [ -f "$prev" ] || { warn "$prev is missing, $p stays"; continue; }
@@ -177,7 +205,6 @@ fi
 
 # ---------------------------------------------------------------- fetch
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/update.XXXXXX")
-trap 'rm -rf "$WORK"' EXIT
 if [ -n "$URL" ]; then
     command -v curl >/dev/null || die "curl is missing"
     for p in "${PROGRAMS[@]}"; do
@@ -212,6 +239,10 @@ for p in "${PROGRAMS[@]}"; do
 done
 
 # ---------------------------------------------------------------- install
+# Older names (German units and files, the converter under its old name): copy for the way back, then migrate, only now
+# that the new files are there and checked (the former product name: install-server.sh, see above)
+if declare -F legacy_v1_save >/dev/null; then legacy_v1_save; fi
+migrate_old_installation names
 for i in "${!PROGRAMS[@]}"; do
     p=${PROGRAMS[$i]} v=${VERSIONS[$i]}
     bin=$(target $BIN_DIR/$p) unit=$(target "$UNIT_DIR/$p.service")
@@ -228,12 +259,22 @@ for i in "${!PROGRAMS[@]}"; do
     if [ "$p" = "$CONVERTER_BIN" ]; then allow_converter_mounts; fi
     run_system systemctl daemon-reload
     if ! restart_program "$p" "$v"; then
+        if [ "${LEGACY_V1_SAVED_NOW:-0}" = 1 ]; then
+            FAILED_BECAUSE="$p does not report $v after the restart; the previous version is back with its configuration and data"
+            die "$FAILED_BECAUSE"
+        fi
         warn "$p does not report $v after the restart, back to the previous version"
         run mv -f "$bin.previous" "$bin"
         [ -f "$unit.previous" ] && run cp -p "$unit.previous" "$unit"
         setup_watchdog "$p"; run_system systemctl daemon-reload
         run systemctl restart "$p.service" || true
         die "Update of $p failed (journalctl -u $p -n 50)"
+    fi
+    # The new version runs: a later failure (converter, web client) no longer takes the server back. The copy stays for
+    # --rollback until the next update
+    if [ "$p" = "$SERVER_BIN" ]; then
+        if [ "${LEGACY_V1_SAVED_NOW:-0}" = 1 ]; then LEGACY_V1_SAVED_NOW=0
+        elif [ -n "${LEGACY_V1_SAVED:-}" ]; then run rm -rf "$(target "$LEGACY_V1_SAVED")"; fi
     fi
     say "$p: $v installed (previous version: $p.previous, back with --rollback)"
 done

@@ -15,9 +15,11 @@ extension MCPTools {
         return (access, events, control)
     }
 
-    func devices() async throws -> [Device] {
+    /// As `profile` may see them (default: that of the caller).
+    func devices(for profile: ProfileLine? = nil) async throws -> [Device] {
         let (access, events, control) = try path(), k = catalog
-        return try await inPool { try access.devices().map { RequestHandler.device($0, catalog: k, events: events, control: control) } }
+        let p = if let profile { profile } else { try await self.profile(MCPCaller.token) }
+        return try await inPool { try access.devices().map { try RequestHandler.device($0, catalog: k, events: events, control: control, for: p) } }
     }
 
     /// `ger-3` or the name, ignoring case and diacritics ("living room", "Wohnzimmer").
@@ -44,7 +46,7 @@ extension MCPTools {
     /// Sends the command and waits for the state the app reports afterwards. `confirmed` false: nothing suitable came in time.
     private func deliver(_ command: JSONValue, to d: Device, from t: AccessGrant.Token, wait: Duration,
                          until: @Sendable (PlaybackState) -> Bool) async throws -> (id: String, state: PlaybackState, confirmed: Bool) {
-        let (_, events, control) = try path()
+        let (_, events, control) = try path(), k = catalog, own = try await profile(t)
         guard let n = AccessGrant.number(d.id, prefix: "ger-"), events.connected(n) else { throw Self.unreachable(d) }
         let id = control.newCommandId(), before = control.reports(n)
         _ = events.sendMessage(.deviceCommand, ["command_id": .text(id), "device_id": .text(d.id), "command": command], onlyFor: n)
@@ -52,15 +54,19 @@ extension MCPTools {
         let end = ContinuousClock.now + wait
         while ContinuousClock.now < end {
             try await Task.sleep(for: .milliseconds(50))
-            if control.reports(n) > before, let z = control.state(n), until(z) { return (id, z, true) }
+            if control.reports(n) > before, let z = control.state(n), until(z) { return (id, try await inPool { try k.shown(z, for: own) }, true) }
         }
-        return (id, control.state(n) ?? PlaybackState(status: .empty, time: TimeFormat.iso(Posix.now)), false)
+        let last = control.state(n) ?? PlaybackState(status: .empty, time: TimeFormat.iso(Posix.now))
+        return (id, try await inPool { try k.shown(last, for: own) }, false)
     }
 
     func playbackStart(_ e: W.PlaybackStartInput, from t: AccessGrant.Token) async throws -> W.PlaybackStartOutput {
         let (access, _, _) = try path(), k = catalog
-        if let p = e.position, p < 0 { throw ToolError("position: not negative.") }
+        if let p = e.position, !(p >= 0) { throw ToolError("position: not negative.") }
+        if let p = e.position, !PlaybackSeconds.plausible(p) { throw ToolError("position: \(PlaybackSeconds.message.text)") }
         let title = try Self.titleNumber(e.titleId)
+        // The caller's own age rating first: a child does not start a locked film on another device
+        try await unlocked(title, for: try await profile(t))
         let d = try Self.find(e.device, in: try await devices())
         guard d.connected else { throw Self.unreachable(d) }
         guard let number = AccessGrant.number(d.id, prefix: "ger-") else { throw Self.unreachable(d) }
@@ -69,7 +75,7 @@ extension MCPTools {
             guard let raw = try k.title(title, reachable: k.reachability())?.0 else { throw ToolError("Title \(e.titleId) does not exist (IDs from search_titles).") }
             let profile = try k.effectiveProfile(try access.profileNumber(device: number))
             guard try k.sees(profile, title: title) else {
-                throw ToolError("\(raw.identity.title) is locked for the profile \(profile.name) of \(d.name) (age rating). Only the user can change that, on the device.")
+                throw ToolError("Title \(e.titleId) is locked for the profile \(profile.name) of \(d.name) (age rating). Only the user can change that, on the device.")
             }
             let (f, s) = try k.variantsToNegotiate(title: title)
             let p = try k.progress(title: title, profile: profile.number)
@@ -135,7 +141,7 @@ extension MCPTools {
 
     // MARK: Jobs as a tool
 
-    func jobsList(_ e: W.JobsListInput) async throws -> Listing<Job> {
+    func jobsList(_ e: W.JobsListInput, profile: ProfileLine) async throws -> Listing<Job> {
         if let s = e.status?.first(where: { !$0.isKnown }) {
             throw ToolError("status: \(JobStatus.known.map(\.rawValue).joined(separator: ", ")), not \(s.rawValue).")
         }
@@ -146,13 +152,13 @@ extension MCPTools {
             from = n
         }
         let k = catalog, limit = min(max(e.limit ?? 20, 1), 100), first = from
-        return try await inPool { try k.jobs(status: e.status ?? [], kind: e.kind, limit: limit, fromPoint: first, now: Posix.now) }
+        return try await inPool { try k.jobs(status: e.status ?? [], kind: e.kind, limit: limit, fromPoint: first, now: Posix.now, profile: profile) }
     }
 
     // MARK: Texts
 
     static func clock(_ s: Double?) -> String {
-        let n = Int(max(0, s ?? 0))
+        let n = Int(saturating: max(0, s ?? 0))
         func two(_ v: Int) -> String { v < 10 ? "0\(v)" : "\(v)" }
         return n >= 3600 ? "\(n / 3600):\(two(n / 60 % 60)):\(two(n % 60))" : "\(n / 60):\(two(n % 60))"
     }
@@ -169,14 +175,15 @@ extension MCPTools {
         }
     }
 
-    func deviceEntries() async throws -> [DeviceEntry] {
-        let all = try await devices(), k = catalog
+    /// The name of a title that is locked for `profile` stays out; the ID is what REST shows as well.
+    func deviceEntries(for profile: ProfileLine) async throws -> [DeviceEntry] {
+        let all = try await devices(for: profile), k = catalog
         return try await inPool {
             try all.map { d in
                 var d = d
                 d.capabilities = nil
                 guard d.connected, let z = d.state, let t = z.titleId, ![.empty, .finished].contains(z.status),
-                      let n = AccessGrant.number(t, prefix: "tit-"), let e = try k.title(n, reachable: k.reachability())?.0.identity
+                      let n = AccessGrant.number(t, prefix: "tit-"), try k.sees(profile, title: n), let e = try k.title(n, reachable: k.reachability())?.0.identity
                 else { return DeviceEntry(device: d) }
                 let name = e.series.map { s in "\(s.title) S\(s.season)E\(s.episode)" + (s.episodeTitle.map { " \($0)" } ?? "") }
                     ?? e.title + (e.year.map { " (\($0))" } ?? "")
